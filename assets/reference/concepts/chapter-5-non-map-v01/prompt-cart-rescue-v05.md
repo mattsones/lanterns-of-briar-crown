@@ -1,0 +1,5 @@
+# Cart Rescue v05
+
+Built-in image generation. Reference image is Cart Rescue v04.
+
+Small targeted edit of the exact original Cart Rescue v04 image. Make the small timber cart slightly wider across the bed (about one handspan or 15–20 percent), while keeping it compact. The near sideboard, including both near corners and the visible wheels, satchel and brake, stays in exactly the same place. The far left corner of the low rear end board moves only a little to the left, and the far rail moves the matching short amount away from the near rail. Reveal a little more floor of the cart beside Lio, but the cart remains a close-fitting single-person vehicle, the same length and height, and the front ends in the exact same location so neither end moves closer to the characters or the doorway. Preserve the precise perspective, the modest parallel wheels and their axles, Lio's SHORT wrist chain hooked to the cart close to him, the green lamps, room and table, and both characters and the gap between their reaching fingers. Preserve all framing, depth, and painterly detail. No other changes.

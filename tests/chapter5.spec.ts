@@ -272,11 +272,11 @@ test("workshop cover conceals bench knowledge until the workers leave, and inter
   payload.companion = { ...payload.companion, id: "moss", name: "Moss", recruited: true };
   await importPayload(page, payload);
   await go(page, "workshop");
-  await expect(page.getByTestId("ch5-feedback")).toContainText("cross the lit aisle on successive strokes");
+  await expect(page.getByTestId("ch5-feedback")).toContainText("each moving on the clack of the returning lever");
   await inspect(page);
   const story = page.getByTestId("ch5-scene-narrative");
   await expect(story).toContainText("cooling rack");
-  await expect(story).toContainText("press to cover a whisper across the aisle");
+  await expect(story).toContainText("ready to whisper as the lever comes back up");
   await expect(story).not.toContainText(/lock shim|root brace|coupling|Thornroot Sentry|DESSA FLINT|confrontation|repair/i);
   await expect(choice(page, "ch5-take-shim")).toHaveCount(0);
   await expect(choice(page, "ch5-disable-workshop")).toHaveCount(0);
@@ -306,7 +306,9 @@ test("the worker's diversion expires on departure; returning to bind the supervi
   await load(page, spike({ node: "workshop", view: "workshop", hubPassages: 3 }));
   const before = (await saved(page)).player;
   await expect(page.getByTestId("ch5-scene-narrative")).toContainText("chain draws taut");
+  await expect(page.getByTestId("ch5-scene-narrative")).toContainText("clips to an iron eye on the frame");
   await choice(page, "ch5-resolve-workshop").click();
+  await expect(page.getByTestId("ch5-feedback")).toContainText("The cuff stays locked around his wrist.");
   await expect(choice(page, "ch5-free-workshop-porter")).toHaveCount(0);
   await choice(page, "ch5-take-shim").click(); await choice(page, "ch5-take-seals").click();
   await expect(page.getByTestId("ch5-feedback")).toContainText("PRINCESS ELOWEN");
@@ -314,6 +316,7 @@ test("the worker's diversion expires on departure; returning to bind the supervi
   expect((await saved(page)).chapter5).toMatchObject({ workshopResolved: false, workshopResolution: "bypassed", porterFreed: false });
   await reload(page); await go(page, "workshop");
   await expect(page.getByTestId("ch5-scene-narrative")).toContainText("pair have returned");
+  await expect(page.getByTestId("ch5-scene-narrative")).toContainText("clips his lead back to the press");
   await expect(choice(page, "ch5-resolve-workshop")).toHaveCount(0);
   await expect(choice(page, "ch5-free-workshop-porter")).toHaveCount(0);
   await choice(page, "ch5-contain-dessa").click();

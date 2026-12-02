@@ -58,12 +58,18 @@
 
 ### Continuity check for pieces 25–42
 
-Owner review resumes at **25. Working Seal Press**. All 18 remaining candidates were checked against the approved cast and current evidence art. All 18 still await owner review.
+Owner review resumes at **33. Immediate Reunion**. First Grille Sight v07 and Cart Rescue v12 are accepted. Pieces 33–42 still await owner review.
 
 | Piece | Candidate update |
 |---|---|
-| 25. Working Seal Press v02 | Matches Dessa’s approved face, neck, shoulders and muscular arms. Orren is still cuffed at the press. |
-| 26. Wash-Yard Diversion v02 | Carries Dessa’s approved build into the trough scene with Orren. |
+| 25. Working Seal Press v04 | Accepted on November 25, 2026. Shows the lever press and the detachable lead clipped to the frame, with the corrected hands from v03. |
+| 26. Wash-Yard Diversion v03 | Accepted on November 25, 2026. Shows the approved lever press and Dessa holding Orren’s detached lead while his cuff stays locked. |
+| 27. Orren Released v03 | Accepted on November 25, 2026. The north stair starts at floor level, the east route has a separate doorway, and Mara wraps Orren’s right wrist beside the lever press. |
+| 28. Signal Platform v03 | Accepted on November 26, 2026. Sets the guard stair at the north edge, keeps the crossing open, and matches the green guard-hall light and separate amber guide lamp. |
+| 28–29. Signal Platform v04 and Bound Guide Shutter v03 | Accepted on November 28, 2026. Both show the same wall-mounted oil guide lamp, bound shutter, and pair of channels. The platform follows the approved v03 layout. |
+| 30. First Grille Sight v07 | Accepted on December 1, 2026. Matches the cart and seat from Cart Rescue v12 and the route table from Crown Table v03. Lio sits with his back to the loading stairs and the writing board across his knees. |
+| 31. Crown Table v03 | Accepted on December 1, 2026. Tight confrontation framing keeps doorways out of view. The lamp and route map share one rectangular tabletop. The Sentry's workshop feed cord and the closed-shutter lighting carry over. |
+| 32. Cart Rescue v12 | Accepted on December 1, 2026. Mara reaches from the foreground with her knee clear of the cart. Refined faces and hands, flat stone walls with an oblique east exit, and ordinary paving lead into the south loading opening. Lio's writing board tumbles through open air past the cart, clear of the wall and reaching hands. See the [camera study](../../assets/reference/concepts/chapter-5-non-map-v01/cart-rescue-camera-study.png). |
 | 35. Service-Court Rest v02 | Matches Sella’s approved complexion and Lio’s recovery look, with predawn light before the party leaves. |
 | 37. Garrick’s Clearing v02 | Matches Garrick’s approved complexion, with his graying beard and patched cape. |
 | 41. Bramblecross Welcome v03 | Keeps Lio seated beside Mara and replaces the second Lio-like figure in the background with a distinct local villager. |

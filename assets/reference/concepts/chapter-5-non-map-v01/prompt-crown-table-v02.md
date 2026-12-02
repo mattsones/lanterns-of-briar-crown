@@ -1,0 +1,11 @@
+# Crown Table v02
+
+Built-in image generation.
+
+Edit the first reference, Crown Table v01. It is the composition to preserve. Reference 2 is the approved earlier view through the grille, used only for the architecture, stone and illumination of the same chamber. Reference 3 is the approved Sentry, used only for the shoulder-mounted brass cord fitting and mechanical feed cord. Preserve the 16:9 composition of reference 1 and the tight eye-level two shot precisely: same crop, same faces, expressions, proportions, pointing gesture and hands, same big route map, ink, dividers, lamp, table and paperwork in the foreground. Keep Bracken's approved gray temples, dark coat, green lining and thorn clasp, and the Sentry's familiar visor and timber, roots, leather and brass. Make the following localized background and hardware edits. Replace the tall exterior arched window and tall paper shelves on the left with continuous dark dressed stone in the same mossy cool palette as reference 2. Clear the rear of the large storage cupboard and raised platform. On the right, replace the ascending stairs and rail with a tall broad rectangular loading doorway starting exactly at paving level and opening onto a stair that descends AWAY from the chamber. The viewer sees the uninterrupted stone threshold and deep shadow under the sloping ceiling, with no visible stair treads, risers, balustrade or raised wall in front. Farther back, to its left, retain the small separate rectangular flush east escape doorway if visible behind Bracken's shoulder. Match door profiles and green bracketed wall sconces to reference 2. Guide lamp is shuttered, so keep muted green wall-lamp pools and darker paving with no amber shaft or exterior sunlight. Retain the local warmth of the little shaded table lamp. Add the restrained but readable mechanical feed line to the Sentry: one braided cord attached at a small brass shoulder guide like reference 3, running behind the Sentry into a small pulley or feed aperture in the stone wall. Keep it physically connected, without crossing faces or turning into extra limbs. Only the original two figures in frame. Preserve the restrained painterly realism and deliberate focus of reference 1. No text overlays.
+
+References
+
+- Crown Table v01
+- First Grille Sight v06
+- Thornroot Sentry portrait v01

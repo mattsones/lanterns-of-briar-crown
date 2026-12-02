@@ -1,0 +1,5 @@
+# Working Seal Press v03
+
+Built-in image generation edit of `lower-seal-workshop-v02.png` with Dessa’s approved portrait v03 as reference.
+
+Targeted edit of the workshop illustration in image 1. Remove the entire stray bare hand at the BOTTOM LEFT of the press, immediately to the left of the bolted vertical upright and below Orren's cuffed forearm. Where that orphan hand was, reconstruct only the uninterrupted apron, visible upright and wood bench, matching adjacent textures. Orren keeps the single visible cuffed hand gripping the wheel; his other hand is fully out of view. On the right retain both of Dessa's hands where they brace her on the wooden workbench, each connected to its own visible forearm. Repaint both as substantial manual worker hands in keeping with her physique and reference portrait in image 2: broad palms, thicker slightly shorter fingers, sturdy knuckles, short unpolished nails, subtle work wear, plausible anatomy. Preserve their poses and expressions, her proportions, the press, central red wax seal, wax trays, workshop, lighting, framing and 16:9 crop. No other changes and no new hands.

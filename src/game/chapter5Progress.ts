@@ -72,7 +72,7 @@ export function resolveChapter5Workshop(s: Chapter5SaveState, method: Exclude<Wo
   if (s.brackenDefeated && method !== "surrendered") return s;
   return { ...s, workshopResolved: true, workshopResolution: method,
     rowanContainmentUsed: method === "contained" || s.rowanContainmentUsed,
-    feedback: method === "contained" ? (s.workshopResolved && s.workshopResolution === "bypassed" ? "You retreat behind the cooling rack and wait for the pair to return from the quenching trough. The woman sets the scrubbed batch beside the press and bends over it. " : "") + CHAPTER_5_AFTERMATH.containDessa : method === "surrendered" ? CHAPTER_5_AFTERMATH.workshopSurrender : getChapter5WorkshopDiversion(s.porterAtWorkshop) };
+    feedback: method === "contained" ? (s.workshopResolved && s.workshopResolution === "bypassed" ? "You retreat behind the cooling rack and wait for the pair to return from the quenching trough. The man sets the scrubbed batch beside the press. " + (s.porterAtWorkshop ? "The woman clips his lead back to the frame. " : "") + "She bends over the batch. " : "") + CHAPTER_5_AFTERMATH.containDessa : method === "surrendered" ? CHAPTER_5_AFTERMATH.workshopSurrender : getChapter5WorkshopDiversion(s.porterAtWorkshop) };
 }
 export function isChapter5WorkshopSecure(s: Chapter5SaveState) {
   return s.workshopResolved && s.workshopResolution !== null && ["contained", "fought", "surrendered"].includes(s.workshopResolution);
