@@ -2,19 +2,21 @@
 
 ## Maps
 
+After testing, remove the small on-map icons and waypoint dots from the painted Briarhold maps. Keep the movement stops and routes they mark.
+
 | Map | Current status | Remaining work |
 |---|---|---|
 | Outer Approach | Painted and playable | Keep the existing off-road shelter, wet runoff, gate and grate states. Include in the final illustrated playthrough. |
-| Main-floor hub and sheltered court | Closed/open v03 painted and walkable in the art review | Register the pair and their shared thresholds in the game. Carry over the court stop, separate records and workshop stairs, guard approach, search lamp, timber passage and court states. |
-| Records room | Approved v06 painted and playable | Finish matching portrait and desk-state overlays when the non-map batch is promoted. |
-| Seal workshop | Approved v02 painted and playable | Promote cast and prop art once accepted. Its stair, lamplit crossing, rack cover and signal exit are playable. |
-| Signal platform | Approved walkable layout | **Paint next.** Make the square guide-closed/open pair. Preserve the exposed crossing from the workshop stair, the screened controls on the east side, the yard opening, the guard stair sightline and the separate amber guide lamp. Compare both against the same routes on desktop and at both phone sizes before registration. |
-| Rescue room and cells | Closed/open v02 painted and playable | Bind the approved cast art by encounter role. Finish the separate state overlays where the existing fallbacks still carry them. |
+| Main-floor hub and sheltered court | Closed/open v03 painted and playable | Include the separate stairs, guard approach, searching lamp and timber passage, and court stops in the illustrated playthrough. |
+| Records room | Approved v06 painted and playable | The officer and Sella portraits follow the existing desk and cover states. |
+| Seal workshop | Approved v02 painted and playable | The cast, shim and seal evidence art are wired. Its stair, lamplit crossing, rack cover and signal exit are playable. |
+| Signal platform and tower | Approved v06 maps playable with [guide closed](../../assets/maps/briarhold-signal-tower-landing-closed-v06.webp), [guide open](../../assets/maps/briarhold-signal-tower-landing-open-v06.webp), and the [upper deck](../../assets/maps/briarhold-signal-tower-deck-v06.webp) | Include the climb, officer timing, and separate guide action in the illustrated playthrough. The [lower landing](../../assets/scenes/signal-landing-v01.webp), [open guide scene](../../assets/scenes/signal-landing-open-v01.webp), [bound shutter](../../assets/scenes/bound-guide-shutter-v04.webp), [signal deck](../../assets/scenes/signal-platform-v05.webp) and [Crown Table](../../assets/scenes/crown-table-v04.webp) follow the new layout. |
+| Rescue room and cells | Closed/open v02 painted and playable | The cast portraits and dropped sabre overlay follow the existing encounter and rescue states. |
 | Rainroot return | Schematic | Draw the site and scale master before painting. Establish the long eastward route, Garrick's clearing, high detour, tusker hollow, bridge reconvergence and arrival. Reuse Bramblecross. |
 
 ## Non-map review batch
 
-[Open the art review](../../assets/reference/concepts/chapter-5-non-map-v01/review.html). The assets are review candidates. The source PNGs, prompts and smaller review files are adjacent to the gallery.
+[Open the art review](../../assets/reference/concepts/chapter-5-non-map-v01/review.html). The review is complete. The source PNGs, prompts and smaller review files are adjacent to the gallery. The game uses optimized production exports of the accepted art.
 
 | Group | Assets in the batch |
 |---|---|
@@ -58,7 +60,7 @@
 
 ### Continuity check for pieces 25–42
 
-Owner review resumes at **33. Immediate Reunion**. First Grille Sight v07 and Cart Rescue v12 are accepted. Pieces 33–42 still await owner review.
+Owner review is complete through **42. Private Case Reading**. First Grille Sight v07 and Cart Rescue v12 are accepted.
 
 | Piece | Candidate update |
 |---|---|
@@ -70,17 +72,24 @@ Owner review resumes at **33. Immediate Reunion**. First Grille Sight v07 and Ca
 | 30. First Grille Sight v07 | Accepted on December 1, 2026. Matches the cart and seat from Cart Rescue v12 and the route table from Crown Table v03. Lio sits with his back to the loading stairs and the writing board across his knees. |
 | 31. Crown Table v03 | Accepted on December 1, 2026. Tight confrontation framing keeps doorways out of view. The lamp and route map share one rectangular tabletop. The Sentry's workshop feed cord and the closed-shutter lighting carry over. |
 | 32. Cart Rescue v12 | Accepted on December 1, 2026. Mara reaches from the foreground with her knee clear of the cart. Refined faces and hands, flat stone walls with an oblique east exit, and ordinary paving lead into the south loading opening. Lio's writing board tumbles through open air past the cart, clear of the wall and reaching hands. See the [camera study](../../assets/reference/concepts/chapter-5-non-map-v01/cart-rescue-camera-study.png). |
-| 35. Service-Court Rest v02 | Matches Sella’s approved complexion and Lio’s recovery look, with predawn light before the party leaves. |
-| 37. Garrick’s Clearing v02 | Matches Garrick’s approved complexion, with his graying beard and patched cape. |
-| 41. Bramblecross Welcome v03 | Keeps Lio seated beside Mara and replaces the second Lio-like figure in the background with a distinct local villager. |
-| 42. Private Case Reading v02 | Brings the ledger, die and wax evidence, and blue-cord docket into line with the approved icons. |
+| 33. Immediate Reunion v02 | Accepted on December 3, 2026. Keeps Mara and Lio's embrace and matches the Cart Rescue v12 chamber and wagon. The cart's brake is down and the open cuff rests on the paving. |
+| 34. Adjoining Cells v02 | Accepted on December 3, 2026. Hesta steadies herself inside the far cell after its door opens, with both boots behind the sill. The nearer cell holds the pallet and tied blanket bundle. |
+| 34. Adjoining Cells v03 | Accepted on December 3, 2026. Makes Hesta's ankle injury visible through her stance inside the same far cell. |
+| 35. Service-Court Rest v02 | Accepted on December 3, 2026. Matches Sella’s approved complexion and Lio’s recovery look, with predawn light before the party leaves. |
+| 36. Dawn Departure v02 | Accepted on December 6, 2026. Preserves the wide sunrise view and makes the five travelers recognizable. Mara supports Lio, Orren carries water, Sella carries the papers, and Hesta leads. |
+| 37. Garrick’s Clearing v02 | Accepted on December 6, 2026. Matches Garrick’s approved complexion, with his graying beard and patched cape. |
+| 38. High Fir Trail v02 | Accepted on December 6, 2026. Shows the narrow, root-strewn ridge path above the valley in late afternoon. |
+| 39. Tusker Hollow v01 | Accepted on December 6, 2026, after comparison with the Rainroot Tusker enemy portrait. |
+| 40. Return Bridge v04 | Accepted on December 6, 2026. Mara and Lio pause at an intact timber footbridge over a rocky Rainroot stream. The full-body framing shows their boots on the plank deck below a separate waist-high rail. |
+| 41. Bramblecross Welcome v03 | Accepted on December 6, 2026. Keeps Lio seated beside Mara and replaces the second Lio-like figure in the background with a distinct local villager. |
+| 42. Private Case Reading v03 | Accepted on December 6, 2026. The folded instruction matches its plain wax closure, and the royal die and raised wax impression show the lettered rims and corresponding chip and wax bump. |
+| 42. Private Case Reading v04 | Accepted on December 7, 2026. Places the documents and wax impression flat on the table and the die on its side. The game uses this perspective revision. |
 
 The other candidates passed this continuity check as shown. Review the signal-platform illustrations alongside the future map painting for architectural fit.
 
 ## After art review
 
-- Accept or revise the new character designs before promoting the scenes that reuse them. Bind approved elite and ordinary guards by encounter role. Preserve the earlier paper-and-wax Seal-Forged Sentry.
-- Select and bind scene art by story state. Check the freed and occupied records/workshop views, contested and quiet interior passages, first grille sight, rescue, rest, return and ending. Use portraits and short scene reuse where a long independent illustration adds no new information. Keep the legacy near-cell Orren state separate from Hesta’s new-save scene.
-- Use the sabre icon as the basis for the separate dropped-loot overlay. Register the reward, skill and evidence art with the existing fallbacks. Keep the cart, cuff and brake, detainee positions, unlocked drawer, lamp shutter, tool pickup, feed, and closed/open cell state independent wherever they change in play.
+- Scene art follows the story state. The game shows the cell illustration for the new-save layout after the doors open and preserves text and map overlays for the legacy near-cell Orren state.
+- The cast portraits follow their map and encounter roles. The inventory and collection art uses the approved loot and evidence icons, and Measured Cut remains text-only in combat.
 - Keep the signal chart, exact four pane symbols and legible evidence in the existing UI. Check the open shutter, active transmission and guard views once the map lighting pair is ready.
 - Verify selected art in the desktop and both phone frames, then run the illustrated release-candidate gate and uninterrupted human playthrough.

@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { CH5_APPROACH_MAP, CH5_RESCUE_MAP, getChapter5PaintedLayout } from "../src/data/chapter5Maps";
 import { getChapter5MapNeighbors, moveChapter5OnMap, walkChapter5MapTo } from "../src/game/chapter5Map";
-import { buildChapter5SaveState, canLeaveChapter5Scene, leaveChapter5Scene, normalizeChapter5Save, type Chapter5SaveState } from "../src/game/chapter5Runtime";
+import { bluffChapter5GuardBay, buildChapter5SaveState, canLeaveChapter5Scene, chooseChapter5WorkshopApproach, enterChapter5GuardChallenge, leaveChapter5Scene, normalizeChapter5Save, sneakPastChapter5Workshop, type Chapter5SaveState } from "../src/game/chapter5Runtime";
 import { parseDiskSaveText, serializeDiskSave } from "../src/game/save";
 
 const payload = () => parseDiskSaveText(readFileSync("public/saves/chapter-4-complete.json", "utf8")).payload;
@@ -45,33 +45,113 @@ test("approach arrows save intermediate footsteps without inventing scenes, roll
   expect(moveChapter5OnMap(clicked, "down").seenScenes.ridge).toBe(clicked.seenScenes.ridge);
 });
 
+test("main-floor paths keep the cover, stair turn, guard bend and court approach distinct", () => {
+  const base = { ...grille(), node: "landing" as const, lioSeen: false,
+    briarhold: { ...grille().briarhold, innerDoorOpened: false } };
+  const down = (s: Chapter5SaveState) => moveChapter5OnMap(s, "down");
+  const right = (s: Chapter5SaveState) => moveChapter5OnMap(s, "right");
+  expect(down(base)).toBe(base);
+  expect(() => normalizeChapter5Save({ ...base, mapWaypoint: "h06" })).toThrow();
+  const passage = right(base);
+  expect(passage.mapWaypoint).toBe("h01");
+  const turn = down(passage);
+  expect(turn.mapWaypoint).toBe("h03");
+  expect(down(turn)).toMatchObject({ node: "hub", mapWaypoint: "w00", seenScenes: {}, hubPassages: 0 });
+  const cover = right(passage);
+  expect(cover).toMatchObject({ node: "hub", view: "hub" });
+  const bend = down(right(cover));
+  expect(bend.mapWaypoint).toBe("guardBend");
+  expect(roundTrip(bend)).toEqual(bend);
+  const peek = right(bend);
+  expect(peek).toMatchObject({ view: "guardPeek", mapWaypoint: "guardBend" });
+  expect(roundTrip(peek)).toEqual(peek);
+  const challenge = enterChapter5GuardChallenge(peek);
+  expect(challenge).toMatchObject({ node: "door", view: "guardChallenge", mapWaypoint: "guardBay" });
+  expect(roundTrip(challenge)).toEqual(challenge);
+  expect(leaveChapter5Scene(challenge)).toBe(challenge);
+  expect(moveChapter5OnMap(challenge, "up")).toBe(challenge);
+  const roll = { stat: "Heart", dc: 12, roll: 1, bonus: 0, total: 1, success: false, label: "Heart check" };
+  const failed = bluffChapter5GuardBay(challenge, roll);
+  expect(failed).toMatchObject({ view: "guardChallenge", briarhold: { alert: "alerted" } });
+  expect(bluffChapter5GuardBay(failed, roll)).toBe(failed);
+  const bay = bluffChapter5GuardBay(challenge, { ...roll, roll: 20, total: 20, success: true });
+  expect(bay.briarhold).toMatchObject({ guardsDistracted: true, spareKeyFound: false, innerDoorOpened: false });
+  expect(bay.mapWaypoint).toBe("guardBay");
+  const door = moveChapter5OnMap(bay, "up");
+  expect(door.node).toBe("door");
+  expect(right(door).node).toBe("door");
+  const gallery = right({ ...door, briarhold: { ...door.briarhold, innerDoorOpened: true } });
+  expect(gallery).toMatchObject({ node: "door", mapWaypoint: "r00", lioSeen: false });
+  expect(roundTrip(gallery)).toEqual(gallery);
+  expect(moveChapter5OnMap(gallery, "up").view).toBe("grille");
+  expect(down(bay).node).toBe("signalLanding");
+
+  const rescued = { ...base, lioSeen: true, brackenDefeated: true, carriageStage: "rescued" as const,
+    briarhold: { ...base.briarhold, innerDoorOpened: true } };
+  const approach = down(rescued);
+  expect(approach.mapWaypoint).toBe("courtApproach");
+  expect(roundTrip(approach)).toEqual(approach);
+  const threshold = moveChapter5OnMap(down(approach), "left");
+  expect(threshold.mapWaypoint).toBe("h06");
+  expect(moveChapter5OnMap(threshold, "left").node).toBe("gathering");
+});
+
 test("the painted workshop retains the hub and signal connections through its cover stop", () => {
   const hub = { ...grille(), node: "hub" as const, hubPassages: 3 };
-  const stair = walkChapter5MapTo(hub, "w00");
+  const passage = moveChapter5OnMap(hub, "left");
+  expect(passage.mapWaypoint).toBe("h01");
+  const turn = moveChapter5OnMap(passage, "down");
+  expect(turn.mapWaypoint).toBe("h03");
+  const stair = moveChapter5OnMap(turn, "down");
+  expect(stair.mapWaypoint).toBe("w00");
   expect(roundTrip(stair)).toEqual(stair);
-  expect(moveChapter5OnMap(stair, "up")).toEqual(hub);
-  const crossing = moveChapter5OnMap(moveChapter5OnMap(stair, "down"), "down");
-  expect(crossing.mapWaypoint).toBe("w02");
-  expect(moveChapter5OnMap(crossing, "right")).toBe(crossing);
-  const workshop = moveChapter5OnMap(crossing, "down");
+  expect(moveChapter5OnMap(stair, "up")).toEqual(turn);
+  const plan = moveChapter5OnMap(stair, "down");
+  expect(plan).toMatchObject({ node: "workshop", view: "workshopPlan", mapWaypoint: "w01" });
+  expect(roundTrip(plan)).toEqual(plan);
+  expect(moveChapter5OnMap(plan, "down")).toBe(plan);
+  expect(chooseChapter5WorkshopApproach(plan, "back")).toMatchObject({ node: "hub", view: null, mapWaypoint: "w00" });
+  const roll = { stat: "Precision", dc: 12, roll: 1, bonus: 0, total: 1, success: false, label: "Precision check" };
+  const caught = sneakPastChapter5Workshop(plan, roll);
+  expect(caught).toMatchObject({ node: "workshop", view: "workshopCaught", mapWaypoint: "w02", briarhold: { alert: "alerted" } });
+  expect(roundTrip(caught)).toEqual(caught);
+  expect(moveChapter5OnMap(caught, "right")).toBe(caught);
+  expect(sneakPastChapter5Workshop(caught, roll)).toBe(caught);
+  const slippedPast = sneakPastChapter5Workshop(plan, { ...roll, roll: 20, total: 20, success: true });
+  expect(slippedPast).toMatchObject({ node: "signalLanding", briarhold: plan.briarhold });
+  const workshop = chooseChapter5WorkshopApproach(plan, "cover");
   expect(workshop).toMatchObject({ node: "workshop", view: "workshop", mapWaypoint: null });
   expect(walkChapter5MapTo(workshop, "hub").node).toBe("hub");
-  expect(walkChapter5MapTo(workshop, "lanterns").node).toBe("lanterns");
+  const landing = walkChapter5MapTo(workshop, "signalLanding");
+  expect(landing).toMatchObject({ node: "signalLanding", view: "signalLanding" });
+  const ladder = moveChapter5OnMap(landing, "right");
+  expect(ladder.mapWaypoint).toBe("s00");
+  expect(roundTrip(ladder)).toEqual(ladder);
+  const deck = moveChapter5OnMap(ladder, "right");
+  expect(deck).toMatchObject({ node: "lanterns", view: "lanterns" });
+  expect(walkChapter5MapTo(deck, "door")).toBe(deck);
+  const stepOff = moveChapter5OnMap(moveChapter5OnMap(deck, "right"), "up");
+  expect(stepOff.mapWaypoint).toBe("s02");
+  expect(roundTrip(stepOff)).toEqual(stepOff);
+  expect(moveChapter5OnMap(stepOff, "left").node).toBe("signalLanding");
+  expect(walkChapter5MapTo(landing, "door").node).toBe("door");
   expect(() => normalizeChapter5Save({ ...hub, mapWaypoint: "w03" })).toThrow();
 });
 
 test("records footsteps preserve pre-entry knowledge and return through the same stair", () => {
   const hub = { ...grille(), node: "hub" as const, lioSeen: false, hubPassages: 3,
     briarhold: { ...grille().briarhold, innerDoorOpened: false } };
-  const ready = walkChapter5MapTo(hub, "l00");
+  const upperStair = moveChapter5OnMap(hub, "up");
+  expect(upperStair.mapWaypoint).toBe("h02");
+  const ready = moveChapter5OnMap(upperStair, "up");
   expect(ready).toMatchObject({ node: "hub", mapWaypoint: "l00", view: null });
   expect(roundTrip(ready)).toEqual(ready);
-  expect(moveChapter5OnMap(ready, "down")).toEqual(hub);
-  const threshold = moveChapter5OnMap(ready, "up");
-  expect(threshold).toMatchObject({ node: "hub", mapWaypoint: "l01", view: null });
-  expect(threshold.seenScenes.ledger).toBeUndefined();
-  const cover = moveChapter5OnMap(threshold, "left");
+  expect(moveChapter5OnMap(ready, "down")).toEqual(upperStair);
+  expect(normalizeChapter5Save({ ...ready, mapWaypoint: "l01" })).toEqual(ready);
+  expect(ready.seenScenes.ledger).toBeUndefined();
+  const cover = moveChapter5OnMap(ready, "up");
   expect(cover).toMatchObject({ node: "ledger", mapWaypoint: null, view: "ledger" });
+  expect(moveChapter5OnMap(cover, "down")).toMatchObject({ mapWaypoint: "l00", view: null });
   expect(walkChapter5MapTo(hub, "ledger")).toEqual(cover);
   expect(walkChapter5MapTo(cover, "hub").node).toBe("hub");
   expect(() => normalizeChapter5Save({ ...hub, node: "workshop", mapWaypoint: "l00" })).toThrow();
@@ -93,7 +173,7 @@ test("rescue arrows observe the north grille, return through E, and respect boss
   expect(walkChapter5MapTo({ ...s, view: null }, "cells")).toEqual({ ...s, view: null });
   const back = walkChapter5MapTo({ ...s, view: null }, "door");
   expect(back).toMatchObject({ node: "door", mapWaypoint: null });
-  expect(getChapter5PaintedLayout(back)).toBeNull();
+  expect(getChapter5PaintedLayout(back)?.id).toBe("briarholdHub");
   expect(back.lioSeen).toBe(true);
   const locked = { ...grille(), node: "door" as const, briarhold: { ...grille().briarhold, innerDoorOpened: false } };
   expect(walkChapter5MapTo(locked, "grille").node).toBe("door");
@@ -117,7 +197,7 @@ test("legacy map locations resume at their named anchors and inconsistent waypoi
   for (const invalid of [{ ...approach(), mapWaypoint: "r00" }, { ...grille(), mapWaypoint: "a01" },
     { ...approach(), mapWaypoint: "a01", view: "overlook" }, { ...grille(), mapWaypoint: "r00", lioSeen: false },
     { ...approach(), mapWaypoint: 3 }, { ...approach(), mapWaypoint: "unknown" }]) expect(() => normalizeChapter5Save(invalid)).toThrow();
-  expect(getChapter5PaintedLayout({ ...grille(), node: "hub" })).toBeNull();
+  expect(getChapter5PaintedLayout({ ...grille(), node: "hub" })?.id).toBe("briarholdHub");
   expect(getChapter5PaintedLayout({ ...grille(), departed: true })).toBeNull();
 });
 

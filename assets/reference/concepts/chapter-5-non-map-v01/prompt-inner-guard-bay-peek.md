@@ -1,0 +1,11 @@
+# Inner guard-bay peek
+
+Generated with the built-in image generator for the Chapter 5 guard-bay peek scene.
+
+## Two guards
+
+Storybook fantasy game scene, landscape 3:2. First-person view peeking around the outer end of a thick stone partition into Briarhold's inner guard bay. Reference 1 is the approved overhead plan for geometry; look diagonally into the small upper-right room from just below and left of its entrance. Reference 2 is the painterly interior and shows this bay on the far right; use the same dark dressed masonry, floor texture, and wall-mounted green glass lantern, but show this compact bay up close. Reference 3 is the uniform reference: two distinct Thornseal guards in plain olive padded coats, brown leather chest panels, belts and small steel caps, with subtle matching gear. Composition: the shadowed stone edge is close and fills the left quarter of the image, with a visible corner at the floor, framing the view from cover. There is a short stretch of bare gray flagstones between the viewer and the two guards, seated in simple wooden chairs under the small iron-bracketed green lamp affixed to the bay's back wall. Both guards are relaxed, angled toward one another and looking away from the viewer. The closed iron-bound wooden inner door with a readable lock is behind them on the adjoining right wall, seen obliquely. Ground-level eye-line while leaning out from cover; quiet and tense, authentic room scale, textured oil-painted storybook realism, restrained green light with visible detail and cool shadow. No foreground character, no observer's hand in frame, no extra guards, no visible stairs, no text or overlays.
+
+## One guard
+
+Make the single-guard story variant of this exact Briarhold corner-peek illustration. Remove the bearded guard on the left completely, leaving his original wooden chair empty in that same position, with believable exposed chair and wall behind it. Keep the seated guard on the right and his duty keys, have him glance subtly toward the closed door to his right as if listening, away from the hidden viewer. Hold the exact camera angle, floor, shadowed foreground stone corner, green wall lamp, chairs, right-hand door, palette, framing and painterly style. No new characters or props.

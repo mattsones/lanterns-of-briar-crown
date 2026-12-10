@@ -76,8 +76,10 @@ export function getChapter5FullArrival(s: Chapter5SaveState, node: Chapter5Node)
     cells: s.porterFreed && s.wardenFreed
       ? "You return along the cell passage. Both doors stand open, with the retaining bar lowered against the outer wall. The benches are empty, with a folded scrap of sacking left against the nearer wall."
       : s.cellsOpened
-        ? `The lowered retaining bar rests against the wall. You approach the open doors to help ${s.porterFreed || s.wardenFreed ? "the remaining prisoner" : "the waiting prisoners"} into the passage.`
-        : "Lio leads you through a narrow opening beside the carriage rail. At the end of the passage, two people rise behind adjoining barred doors.",
+        ? `The lowered retaining bar rests against the wall. You approach the open doors to help ${s.porterAtWorkshop || s.porterFreed || s.wardenFreed ? "the remaining prisoner" : "the waiting prisoners"} into the passage.`
+        : s.porterAtWorkshop
+          ? "Lio leads you through a narrow opening beside the carriage rail. At the end of the passage, a woman rises behind the bars of the farther cell. The nearer cell holds a folded blanket."
+          : "Lio leads you through a narrow opening beside the carriage rail. At the end of the passage, two people rise behind adjoining barred doors.",
     gathering: "The service court lies behind a high retaining wall, sheltered from the receiving road. You bring each freed prisoner here while the remaining rooms are checked.",
     dawn: "The party gathers at the eastern trailhead as daylight reaches the highest branches.",
     returnRidge: "The waystation falls out of sight. You spend the morning following the ridge east, helping one another across washed banks and stopping beside the streams to refill the shared jug.",

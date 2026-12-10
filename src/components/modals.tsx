@@ -1181,6 +1181,13 @@ export function BattleModal({ battle, player, companion, heroSkills, heroAttack,
           <div>
             <h2 id="battle-title" className="text-2xl font-bold">Battle • {selectedEnemy?.name || "Enemy side"}</h2>
             <div className="text-sm text-white/70">{livingEnemies.length} of {battle.totalEnemies} enemies standing • {turnText}</div>
+            {battle.rewardKey === "ch5-signalOfficer" && !battle.finished ? (
+              <p role="status" className="mt-1 text-sm text-amber-200">
+                {battle.signalOfficerAlarmStep === 2 ? "The inner post has been alerted."
+                  : battle.signalOfficerAlarmStep === 1 ? "Stop him now. He’ll call for help on his next turn."
+                    : "Stop him before his second turn to keep the post unaware."}
+              </p>
+            ) : null}
           </div>
           <Button onClick={finishBattle} disabled={!battle.finished}>
             {battle.finished ? (victory ? "Claim Victory" : "You Died • Return") : "Battle in Progress"}

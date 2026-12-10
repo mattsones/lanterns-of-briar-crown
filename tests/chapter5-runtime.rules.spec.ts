@@ -16,6 +16,19 @@ const officerCheck = (success: boolean): SkillCheckResult => ({ stat: "Precision
   roll: success ? 16 : 1, bonus: 2, total: success ? 18 : 3, success,
   label: `Precision Check: ${success ? 16 : 1} + 2 = ${success ? 18 : 3} vs 12` });
 
+test("Briarhold art follows encounter identity even when enemies share a stat block", () => {
+  const state = buildChapter5SaveState();
+  const portrait = (kind: typeof state.pendingBattle) =>
+    buildChapter5BattleEnemies({ ...state, pendingBattle: kind })[0].artwork?.src;
+  expect(portrait("gate")).toContain("rainroot-local-guard-v01.webp");
+  expect(portrait("door")).toContain("thornseal-guard-v02.webp");
+  expect(portrait("investigator")).toBe(portrait("door"));
+  expect(portrait("officer")).toContain("records-officer-v02.webp");
+  expect(portrait("workshop")).toContain("dessa-flint-v03.webp");
+  expect(portrait("tuskers")).toContain("rainroot-tusker-v01.webp");
+  expect(buildEnemy("seal_forged_sentry").artwork?.src).toContain("seal-forged-sentry-v01.webp");
+});
+
 test("Briarhold formation Guard expires unless renewed, leaving alternating openings", () => {
   const enemies = prepareBattleEnemies(["bracken_voss", "thornroot_sentry", "thornseal_guard", "thornseal_guard"].map(buildEnemy));
   const before = JSON.parse(JSON.stringify(enemies));
@@ -60,13 +73,13 @@ test("Rowan's boss-fight self-protection requires a conscious Shielding Step and
 
 test("opening the guide lamp exposes the party to guards at the post, preserves personnel, and cannot repeat", () => {
   for (const alert of ["quiet", "suspicious", "alerted"] as const) for (const removed of ["none", "silent", "open"] as const) {
-    const s = { ...buildChapter5SaveState(), started: true, node: "lanterns" as const, view: "lanterns" as const,
+    const s = { ...buildChapter5SaveState(), started: true, node: "signalLanding" as const, view: "signalLanding" as const,
       goldChannelUncovered: true, briarhold: { ...enterBriarhold(buildChapter5SaveState().briarhold, "culvert"), alert, investigatorRemoved: removed } };
     const before = structuredClone(s);
     expect(getBriarholdInnerPostGuards(s.briarhold)).toBe(removed === "none" ? 2 : 1);
     const lit = restoreChapter5GuideLamp(s);
     expect(lit.briarhold).toEqual({ ...s.briarhold, lanternsRestored: true, alert: "alerted" });
-    expect(lit.feedback).toContain("At the lamps!");
+    expect(lit.feedback).toContain("On the landing!");
     expect(lit.pendingBattle).toBeNull();
     expect(getBriarholdBossProfile(lit.briarhold)).toMatchObject({ falseOrderPenalty: 0, enemyIds: ["bracken_voss", "thornroot_sentry", ...Array(removed === "silent" ? 1 : 2).fill("thornseal_guard")] });
     expect(restoreChapter5GuideLamp(lit)).toBe(lit);
@@ -81,28 +94,29 @@ test("opening the guide lamp exposes the party to guards at the post, preserves 
 });
 
 test("leaving the lamp closed defers the choice; diversion, defeated posts, and returning guards respect its light", () => {
-  const s = { ...buildChapter5SaveState(), started: true, node: "lanterns" as const, view: "lanterns" as const,
+  const s = { ...buildChapter5SaveState(), started: true, node: "signalLanding" as const, view: "signalLanding" as const,
     goldChannelUncovered: true, briarhold: enterBriarhold(buildChapter5SaveState().briarhold, "culvert") };
   const dark = leaveChapter5GuideLampClosed(s);
   expect(dark).toMatchObject({ view: null, goldChannelUncovered: true, briarhold: s.briarhold });
-  const diverted = transmitChapter5Signal({ ...dark, view: "lanterns", panes: ["red", "amber", "blue"] });
+  const diverted = transmitChapter5Signal({ ...dark, node: "lanterns", view: "lanterns", signalOfficerDefeated: true, panes: ["red", "amber", "blue"] });
   expect(getBriarholdInnerPostGuards(diverted.briarhold)).toBe(0);
-  const lit = restoreChapter5GuideLamp(diverted);
+  expect(restoreChapter5GuideLamp(diverted)).toBe(diverted);
+  const lit = restoreChapter5GuideLamp({ ...diverted, node: "signalLanding", view: "signalLanding" });
   expect(lit.briarhold).toEqual({ ...diverted.briarhold, lanternsRestored: true });
   expect(lit.briarhold.alert).toBe("quiet");
   for (const panes of [["green", "green", "blue"], ["red", "red", "red"]] as const) {
-    const returned = transmitChapter5Signal({ ...lit, panes: [...panes] });
+    const returned = transmitChapter5Signal({ ...lit, node: "lanterns", view: "lanterns", panes: [...panes] });
     expect(returned).toMatchObject({ view: "lanterns", briarhold: { alert: "alerted", lanternsRestored: true,
       guardsDistracted: false, investigatorPending: false, investigatorRemoved: "none" } });
     expect(returned.feedback).toContain("come");
-    expect(returned.feedback).toContain("At the lamps!");
+    expect(returned.feedback).toContain("the guide shutter has been opened");
   }
   const defeated = restoreChapter5GuideLamp({ ...s, briarhold: { ...s.briarhold, doorDetailDefeated: true, alert: "alerted" } });
   expect(defeated.briarhold.alert).toBe("alerted");
-  expect(defeated.feedback).not.toContain("At the lamps!");
+  expect(defeated.feedback).not.toContain("On the landing!");
   const afterBoss = restoreChapter5GuideLamp({ ...s, brackenDefeated: true });
   expect(afterBoss.briarhold.alert).toBe("quiet");
-  expect(afterBoss.feedback).not.toContain("At the lamps!");
+  expect(afterBoss.feedback).not.toContain("On the landing!");
   // Existing lit checkpoints retain their earned alert; loading creates no sighting.
   expect(normalizeChapter5Save({ ...s, briarhold: { ...s.briarhold, lanternsRestored: true } }).briarhold.alert).toBe("quiet");
 });
@@ -115,18 +129,18 @@ test("room knowledge follows observed landmarks, survives saves, and respects le
   expect(survey).toContain("turning out of sight");
   expect(survey).not.toMatch(/records room|signal platform|Crown Table|Thornseal Workshop|Bracken/);
   expect(getChapter5Landmark(s, "ledger")?.label).toBe("Upper workroom");
-  expect(getChapter5Landmark(s, "lanterns")?.label).toBe("Narrow stair");
+  expect(getChapter5Landmark(s, "signalLanding")?.label).toBe("Narrow stair");
   const room = moveChapter5({ ...s, view: null }, "ledger");
   expect(getChapter5Landmark(room, "ledger")?.label).toBe("Records room");
   const p = payload(); p.chapter5 = { ...s, seenScenes: room.seenScenes };
   const restored = parseDiskSaveText(serializeDiskSave("Observed records room", p)).payload.chapter5;
   expect(getChapter5Landmark(restored, "ledger")?.label).toBe("Records room");
   expect(getChapter5SceneParagraphs(restored).join(" ")).toContain("records room");
-  expect(getChapter5Landmark(restored, "lanterns")?.label).toBe("Narrow stair");
-  const platform = moveChapter5({ ...restored, node: "workshop", view: null }, "lanterns");
-  expect(getChapter5SceneParagraphs({ ...s, seenScenes: platform.seenScenes }).join(" ")).toContain("signal platform");
+  expect(getChapter5Landmark(restored, "signalLanding")?.label).toBe("Narrow stair");
+  const platform = moveChapter5({ ...restored, node: "workshop", view: null }, "signalLanding");
+  expect(getChapter5SceneParagraphs({ ...s, seenScenes: platform.seenScenes }).join(" ")).toContain("landing beneath the signal tower");
   const old = normalizeChapter5Save({ ...s, ledgerResolved: true, workshopResolved: true, briarhold: { ...s.briarhold, lanternsRestored: true } });
-  for (const [node, label] of [["ledger", "Records room"], ["workshop", "Seal workshop"], ["lanterns", "Signal platform"]] as const) {
+  for (const [node, label] of [["ledger", "Records room"], ["workshop", "Seal workshop"], ["signalLanding", "Signal tower landing"]] as const) {
     expect(getChapter5Landmark(old, node)?.label).toBe(label);
   }
   expect(getChapter5SceneParagraphs({ ...s, briarhold: { ...s.briarhold, innerDoorOpened: true } }).join(" ")).not.toContain("inspection grille");
@@ -199,9 +213,9 @@ test("new scenes open on movement, unchanged revisits skip, and local changes re
   hub = moveChapter5({ ...afterOpening, view: null }, "hub");
   expect(moveChapter5({ ...hub, view: null }, "ledger").view).toBeNull();
 
-  const lantern = moveChapter5({ ...s, node: "workshop" }, "lanterns");
-  const withoutChart = moveChapter5({ ...lantern, view: null }, "workshop");
-  expect(moveChapter5({ ...withoutChart, view: null }, "lanterns").view).toBeNull();
+  const lantern = moveChapter5({ ...s, node: "signalLanding" }, "lanterns");
+  const withoutChart = moveChapter5({ ...lantern, view: null }, "signalLanding");
+  expect(moveChapter5({ ...withoutChart, node: "signalLanding", view: null }, "lanterns").view).toBeNull();
   expect(moveChapter5({ ...withoutChart, view: null, chartRead: true }, "lanterns").view).toBe("lanterns");
 
   const moss = { ...payload().companion, id: "moss" as const, hp: 0 };

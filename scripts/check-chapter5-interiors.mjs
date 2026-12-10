@@ -5,7 +5,7 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import {interiorModel as model} from './lib/chapter5-interior-model.mjs';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),output=path.join(root,'assets/reference/concept/environments/chapter-5-interior-masters-v01');
 const url=pathToFileURL(path.join(output,'briarhold-interior-review-v01.html')).href;
-const browser=await chromium.launch({headless:true}),checks=[],paintedHubChecks=[],errors=[],requests=[];
+const browser=await chromium.launch({headless:true}),checks=[],paintedHubChecks=[],paintedSignalChecks=[],errors=[],requests=[];
 const check=(ok,message)=>{if(!ok)throw new Error(message);};
 try{
   for(const [name,frame]of Object.entries(model.frames)){
@@ -95,6 +95,33 @@ try{
     await page.keyboard.press('ArrowLeft');
     check(await page.locator('#node').inputValue()==='ledger',name+': painted records cover');
     await page.locator('#stage').screenshot({path:path.join(output,'../briarhold-records-paint-v01','review-v06-'+name+'.png')});
+    await page.goto(url+'?map=lanterns&paint=1');
+    await page.selectOption('#frame',name);
+    await page.check('#paths');
+    const signalBounds=await page.locator('#stage svg').boundingBox();
+    check(signalBounds.width===frame.mapWidth&&signalBounds.height===frame.mapWidth,name+': signal platform must keep its square crop');
+    const signalClosed=await readHubPainting();
+    for(const state of ['closed','open']){
+      await page.goto(url+'?map=lanterns&paint=1&guide='+Number(state==='open'));
+      await page.selectOption('#frame',name);
+      const painting=await readHubPainting();
+      check(painting.width===2048&&painting.height===2048,name+': '+state+' signal painting dimensions');
+      check((painting.src===signalClosed.src)===(state==='closed'),name+': wrong guide shutter state');
+      check(await page.locator('#navigation polyline').count()>0,name+': painted signal navigation overlay missing');
+      await page.click('[data-map="workshop"]');
+      await page.selectOption('#node','workshopSignal');
+      await page.getByRole('button',{name:'Up to signal platform',exact:true}).click();
+      check(await page.locator('#node').inputValue()==='signalWorkshop',name+': wrong workshop landing');
+      await page.locator('h1').click();
+      for(const [key,node] of [['ArrowRight','s01'],['ArrowRight','signalCrossing'],['ArrowRight','lanterns'],['ArrowLeft','signalCrossing'],['ArrowUp','s02'],['ArrowUp','signalHub']]){
+        await page.keyboard.press(key);
+        check(await page.locator('#node').inputValue()===node,name+': signal route to '+node);
+      }
+      await page.getByRole('button',{name:'Down to inner guard post',exact:true}).click();
+      check(await page.locator('#node').inputValue()==='hubSignal',name+': wrong inner guard stair landing');
+      check(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),name+': painted signal horizontal overflow');
+    }
+    paintedSignalChecks.push({frame:name,width:signalBounds.width,height:signalBounds.height,pairedPaintings:true,workshopCrossingAndGuardStair:true});
     await page.click('[data-map="rescue"]');await page.uncheck('#guide');await page.locator('#accepted-rescue').evaluate(img=>img.decode());
     const closed=await page.locator('#accepted-rescue').getAttribute('src');await page.check('#guide');await page.locator('#accepted-rescue').evaluate(img=>img.decode());
     check(closed!==await page.locator('#accepted-rescue').getAttribute('src'),`${name}: rescue lighting pair missing`);
@@ -102,7 +129,7 @@ try{
     await context.close();
   }
   check(errors.length===0,`Page errors: ${errors.join('; ')}`);check(requests.length===0,'Standalone review makes network requests');
-  const report={status:'PASS',date:model.date,offline:true,gameSaveAccess:false,checks,paintedHubChecks,pageErrors:errors,networkRequests:requests};
+  const report={status:'PASS',date:model.date,offline:true,gameSaveAccess:false,checks,paintedHubChecks,paintedSignalChecks,pageErrors:errors,networkRequests:requests};
   await fs.writeFile(path.join(output,'review-checks.json'),JSON.stringify(report,null,2)+'\n');
-  console.log(JSON.stringify({status:'PASS',frames:3,mapFrameCases:checks.length,paintedHubFrames:paintedHubChecks.length,nodesPerFrame:model.maps.reduce((total,map)=>total+map.nodes.length,0),errors,networkRequests:requests.length,output},null,2));
+  console.log(JSON.stringify({status:'PASS',frames:3,mapFrameCases:checks.length,paintedHubFrames:paintedHubChecks.length,paintedSignalFrames:paintedSignalChecks.length,nodesPerFrame:model.maps.reduce((total,map)=>total+map.nodes.length,0),errors,networkRequests:requests.length,output},null,2));
 }finally{await browser.close();}

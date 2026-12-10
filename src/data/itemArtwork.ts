@@ -90,6 +90,15 @@ const cleanedLanternMarkIcon = new URL(
 // Production item icons should live in assets/icons/items/ and be registered here.
 // Keep ITEM_DB emoji values as fallbacks for missing or broken artwork.
 export const ITEM_ARTWORK: Record<string, ItemArtwork> = {
+  "brackens_sabre": { src: new URL("../../assets/icons/items/brackens-sabre-v01.png", import.meta.url).href, alt: "Bracken's Sabre" },
+  "true_seal_fragment": { src: new URL("../../assets/icons/items/true-seal-fragment-v05.png", import.meta.url).href, alt: "Chipped royal seal die" },
+  "briar_chain_link": { src: new URL("../../assets/icons/items/briar-chain-link-v01.png", import.meta.url).href, alt: "Briar chain link" },
+  "briarhold_transfer_ledger": { src: new URL("../../assets/icons/items/briarhold-transfer-ledger-v02.png", import.meta.url).href, alt: "Leather-bound Briarhold transfer ledger" },
+  "briarhold_office_instruction": { src: new URL("../../assets/icons/items/briarhold-office-instruction-v01.png", import.meta.url).href, alt: "Folded Briarhold office instruction" },
+  "briarhold_seal_evidence": { src: new URL("../../assets/icons/items/briarhold-seal-evidence-v02.png", import.meta.url).href, alt: "Royal die, wax impression, and pattern plate" },
+  "examiner_transfer_record": { src: new URL("../../assets/icons/items/examiner-transfer-record-v02.png", import.meta.url).href, alt: "Blue-cord prisoner transfer docket" },
+  "workshop_shim": { src: new URL("../../assets/icons/items/workshop-shim-v01.png", import.meta.url).href, alt: "Workshop lock shim" },
+  "inner_door_spare_key": { src: new URL("../../assets/icons/items/inner-door-spare-key-v01.png", import.meta.url).href, alt: "Spare inner-door key" },
   old_hatchet: {
     src: oldHatchetIcon,
     alt: "Painted icon of the Old Hatchet",

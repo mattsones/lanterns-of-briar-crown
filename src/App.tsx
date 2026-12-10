@@ -8,6 +8,7 @@ import {
 import { MapStage } from "./components/MapStage";
 import { Chapter5Spike } from "./components/Chapter5Spike";
 import { buildChapter5BattleEnemies, buildChapter5SaveState, finishChapter5Battle, getChapter5AreaName, rememberChapter5Scene, type Chapter5Resources, type Chapter5SaveState } from "./game/chapter5Runtime";
+import { advanceChapter5SignalOfficerAlarm } from "./game/chapter5Runtime";
 import { applyChapter5ProgressRewards, applyChapter5Rest, isChapter5Complete } from "./game/chapter5Progress";
 import { getChapter5EntryErrors } from "./game/chapter5";
 import { getBriarholdCompanionGuard, resolveBriarholdBossIntentEffects } from "./game/chapter5Combat";
@@ -856,6 +857,12 @@ export default function LiamsGamePrototype() {
     const payload = { ...buildCurrentSavePayload(next.feedback || "Chapter Five checkpoint.", nextPlayer, nextCompanion), chapter5: next, flags: nextFlags, chapterId: 5, region: nextRegion, position: nextPosition };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
   };
+  useEffect(() => {
+    if (battle?.rewardKey !== "ch5-signalOfficer") return;
+    const current = chapter5Ref.current;
+    const next = advanceChapter5SignalOfficerAlarm(current, battle.signalOfficerAlarmStep);
+    if (next !== current) commitChapter5(next);
+  }, [battle?.rewardKey, battle?.signalOfficerAlarmStep]);
   const beginChapter5 = () => {
     const errors = getChapter5EntryErrors(player, flags);
     if (errors.length) { setToast(errors[0]); return; }
@@ -6407,7 +6414,7 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
   const startBattle = (
     enemies,
     rewardKey,
-    options: { heroStarts?: boolean; heroGuard?: number; openingLog?: string | null; chapter5Profile?: Chapter5SaveState["bossProfile"] } = {},
+    options: { heroStarts?: boolean; heroGuard?: number; openingLog?: string | null; chapter5Profile?: Chapter5SaveState["bossProfile"]; signalOfficerAlarmStep?: Chapter5SaveState["signalOfficerAlarmStep"] } = {},
   ) => {
     const battleEnemies = prepareBattleEnemies(enemies);
     const firstEnemy = battleEnemies[0];
@@ -6430,11 +6437,16 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
       cooldowns: {},
       finished: false,
       chapter5Profile: options.chapter5Profile,
+      signalOfficerAlarmStep: options.signalOfficerAlarmStep,
       sentryRepairUsed: false,
       log: [
         `${battleEnemies.length} ${battleEnemies.length === 1 ? "enemy squares" : "enemies square"} up across the field.`,
         options.openingLog,
-        options.heroStarts === true
+        options.signalOfficerAlarmStep !== undefined
+          ? options.signalOfficerAlarmStep === 0
+            ? `${player.name} moves first while the officer is facing the yard.`
+            : `${player.name} takes the next turn.`
+          : options.heroStarts === true
           ? `${player.name} moves first because the ambush route is covered.`
           : `${heroStarts ? player.name : "The enemy side"} moves first (${heroRoll.total} vs ${enemyRoll.total}).`,
       ].filter(Boolean),
@@ -6445,6 +6457,8 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
   const startChapter5Battle = (next: Chapter5SaveState) => {
     commitChapter5(next);
     startBattle(buildChapter5BattleEnemies(next), `ch5-${next.pendingBattle}`, {
+      heroStarts: next.pendingBattle === "signalOfficer" ? true : undefined,
+      signalOfficerAlarmStep: next.pendingBattle === "signalOfficer" ? next.signalOfficerAlarmStep : undefined,
       chapter5Profile: next.pendingBattle === "boss" ? next.bossProfile : null,
       openingLog: next.pendingBattle === "boss"
         ? "You step out of the alcove with your weapon ready. Bracken sweeps a ledger off the table to clear his reach, and the Sentry plants its roots across the paving. Behind them, Lio draws his tally close as Mara watches from the console's shelter."
@@ -6452,6 +6466,10 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
           ? "Lio leads Mara and the rescued party behind the fallen trunk while you face the hollow. Both tuskers lower their heads and stamp in the torn earth, holding the crossing."
           : next.pendingBattle === "officer"
             ? "You leave the crates and force the officer away from the captive's chair. Mara stays behind the copying bench as he shouts for help and reaches for his weapon."
+            : next.pendingBattle === "signalOfficer"
+              ? ["The officer grabs a short baton and backs toward the speaking tube. Stop him before his second turn or he’ll warn the inner post.",
+                "The officer has reached the speaking tube. Stop him before he calls down.",
+                "The officer has already warned the inner post. Subdue him to reach the controls."][next.signalOfficerAlarmStep]
             : next.pendingBattle === "workshop"
               ? "You step into the aisle between Dessa and the laborer. He retreats through the service door while Mara shelters behind the cooling rack; Dessa lifts her hammer and cries out to the inner guards."
         : next.pendingBattle === "gate"
@@ -6683,6 +6701,9 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
         if (!prev || prev.finished) return prev;
         const livingEnemies = getLivingEnemies(prev.enemies);
         if (!livingEnemies.length) return advanceToNextEnemyOrVictory(prev);
+        const alarmStep = prev.signalOfficerAlarmStep;
+        const alarmLog = alarmStep === 0 ? "The signal officer reaches the speaking tube. Stop him on your next turn."
+          : alarmStep === 1 ? "The signal officer shouts down the tube. The inner post is alerted." : null;
         let totalHeroDamage = 0;
         let totalCompanionDamage = 0;
         const companionGuard = getBriarholdCompanionGuard(companion, prev.heroGuard || 0, !!prev.chapter5Profile);
@@ -6734,6 +6755,7 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
         return {
           ...prev,
           turn: "hero",
+          signalOfficerAlarmStep: alarmLog ? alarmStep + 1 : alarmStep,
           sentryRepairUsed: prev.sentryRepairUsed || repairAttempt,
           heroGuard: 0,
           heroAttackPenalty: Math.max(
@@ -6744,7 +6766,7 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
           enemies: intentEffects.enemies.map((enemy) =>
             enemy.hp > 0 ? rotateEnemyIntent(enemy) : enemy,
           ),
-          log: [...prev.log, ...attackLogs, ...intentEffects.logs].slice(-8),
+          log: [...prev.log, ...attackLogs, ...intentEffects.logs, ...(alarmLog ? [alarmLog] : [])].slice(-8),
         };
       });
     }, 450);
@@ -6755,7 +6777,9 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
     const victory =
       battle.turn === "victory" || getLivingEnemies(battle.enemies).length === 0;
     if (battle.rewardKey.startsWith("ch5-") && victory) {
-      commitChapter5(finishChapter5Battle(chapter5Ref.current));
+      const current = chapter5Ref.current;
+      commitChapter5(finishChapter5Battle(battle.rewardKey === "ch5-signalOfficer"
+        ? advanceChapter5SignalOfficerAlarm(current, battle.signalOfficerAlarmStep) : current));
       setBattle(null);
       setBattleItemsOpen(false);
       return;

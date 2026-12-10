@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { CH5_APPROACH_MAP, CH5_RESCUE_MAP } from "../src/data/chapter5Maps";
+import { CH5_APPROACH_MAP, CH5_HUB_MAP, CH5_RESCUE_MAP } from "../src/data/chapter5Maps";
 import { buildChapter5SaveState, type Chapter5SaveState } from "../src/game/chapter5Runtime";
 import { parseDiskSaveText, STORAGE_KEY } from "../src/game/save";
 import { choice } from "./helpers/saveFixtures";
@@ -24,19 +24,19 @@ async function loaded(page: Page) { await expect.poll(() => page.getByTestId("ch
 for (const preset of [{ name: "desktop", width: 1280, height: 720, mapWidth: 870, token: 52 },
   { name: "phone390", width: 390, height: 844, mapWidth: 332, token: 32 },
   { name: "phone430", width: 430, height: 932, mapWidth: 372, token: 32 }]) {
-  for (const kind of ["approach", "rescue"] as const) test(`${kind} painting uses the master crop and hero scale at ${preset.name}`, async ({ page }) => {
+  for (const kind of ["approach", "hub", "rescue"] as const) test(`${kind} painting uses the master crop and hero scale at ${preset.name}`, async ({ page }) => {
     await page.setViewportSize(preset);
     const errors: string[] = []; page.on("pageerror", error => errors.push(error.message));
-    await load(page, kind === "approach" ? start() : room());
+    await load(page, kind === "approach" ? start() : kind === "hub" ? room({ node: "hub" }) : room());
     await loaded(page);
     expect(await page.getByTestId("ch5-map-background").evaluate(image => getComputedStyle(image).filter)).toBe("none");
-    const layout = kind === "approach" ? CH5_APPROACH_MAP : CH5_RESCUE_MAP;
+    const layout = kind === "approach" ? CH5_APPROACH_MAP : kind === "hub" ? CH5_HUB_MAP : CH5_RESCUE_MAP;
     await expect(frame(page)).toHaveAttribute("data-map-id", layout.id);
     const map = await frame(page).boundingBox(); const hero = await page.getByTestId("ch5-hero-token").boundingBox();
     expect(map.width).toBeCloseTo(preset.mapWidth, 0);
     expect(map.height).toBeCloseTo(preset.mapWidth * layout.bounds[3] / layout.bounds[2], 0);
     expect(hero.width).toBeCloseTo(preset.token, 0); expect(hero.height).toBeCloseTo(preset.token, 0);
-    const point = layout.nodes[kind === "approach" ? "overlook" : "grille"].point;
+    const point = layout.nodes[kind === "approach" ? "overlook" : kind === "hub" ? "hub" : "grille"].point;
     expect(hero.x + hero.width / 2).toBeCloseTo(map.x + (point[0] - layout.bounds[0]) / layout.bounds[2] * map.width, 0);
     expect(hero.y + hero.height * .7).toBeCloseTo(map.y + (point[1] - layout.bounds[1]) / layout.bounds[3] * map.height, 0);
     await expect(page.getByTestId("ch5-map-paths")).toHaveCount(0);
@@ -46,6 +46,19 @@ for (const preset of [{ name: "desktop", width: 1280, height: 720, mapWidth: 870
     expect(errors).toEqual([]);
   });
 }
+
+test("the painted main floor follows the guide and guard states", async ({ page }) => {
+  const base = room({ node: "door", lioSeen: false });
+  await load(page, base);
+  await loaded(page);
+  await expect(frame(page)).toHaveAttribute("data-guide-light", "closed");
+  await expect(page.locator('[data-ch5-actor^="inner-post-guard"]')).toHaveCount(2);
+  await load(page, { ...base, briarhold: { ...base.briarhold, lanternsRestored: true, guardsDistracted: true } });
+  await loaded(page);
+  await expect(frame(page)).toHaveAttribute("data-guide-light", "open");
+  await expect(page.getByTestId("ch5-map-background")).toHaveAttribute("src", /briarhold-hub-open/);
+  await expect(page.locator('[data-ch5-actor^="inner-post-guard"]')).toHaveCount(0);
+});
 
 test("phone footsteps and reciprocal controls survive reload before the next story anchor", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 }); await load(page, start());
@@ -65,8 +78,9 @@ test("phone footsteps and reciprocal controls survive reload before the next sto
   await page.keyboard.press("ArrowUp"); await expect(frame(page)).toHaveAttribute("data-map-position", "ridge");
 });
 
-test("the first grille sight gates the room; the gallery exit returns to the existing hub graph", async ({ page }) => {
+test("the first grille sight gates the room and the gallery exits onto the painted main floor", async ({ page }) => {
   await load(page, room({ lioSeen: false, view: "grille" }));
+  await expect(page.getByTestId("ch5-scene-art")).toHaveAttribute("data-art-key", "first-grille-sight");
   await expect(page.locator('[data-ch5-map-node="crown"]')).toBeDisabled();
   await choice(page, "ch5-recognize-lio").click();
   await page.getByRole("button", { name: "Move down", exact: true }).click();
@@ -77,7 +91,7 @@ test("the first grille sight gates the room; the gallery exit returns to the exi
   await expect(page.getByTestId("chapter5-spike")).toHaveAttribute("data-ch5-node", "crown");
   await expect(page.locator('[data-ch5-actor="mara"]')).toBeAttached();
   await page.locator('[data-ch5-map-node="door"]').click();
-  await expect(frame(page)).toHaveCount(0);
+  await expect(frame(page)).toHaveAttribute("data-map-id", "briarholdHub");
   await expect(page.getByTestId("chapter5-spike")).toHaveAttribute("data-ch5-node", "door");
 });
 
@@ -88,6 +102,7 @@ test("guide light, the cart, cuff, loot and cell occupants follow the saved resc
   await expect(page.getByTestId("ch5-map-background")).toHaveAttribute("src", /rescue-closed/);
   await expect(page.getByTestId("ch5-brake-rod")).toHaveCount(0);
   await expect(page.getByTestId("ch5-cart")).toHaveAttribute("data-state", "released");
+  await expect(page.getByTestId("ch5-scene-art")).toHaveAttribute("data-art-key", "cart-rescue");
   await expect(page.locator('[data-ch5-actor="companion"]')).toHaveCount(0);
   for (const id of ["bracken", "sentry", "guard-west", "guard-east"]) await expect(page.locator(`[data-ch5-actor="${id}"]`)).toHaveCount(0);
   await expect(page.locator('[data-ch5-actor="fallen-sentry"]')).toBeAttached();
@@ -98,6 +113,7 @@ test("guide light, the cart, cuff, loot and cell occupants follow the saved resc
   await expect(page.getByTestId("ch5-brake-rod")).toBeAttached();
   await choice(page, "ch5-rescue-step").click();
   await expect(page.getByTestId("ch5-cart")).toHaveAttribute("data-state", "caught");
+  await expect(page.getByTestId("ch5-scene-art")).toHaveCount(0);
   const stoppedY = Number((await page.getByTestId("ch5-cart").getAttribute("transform")).match(/54\.8 ([\d.]+)/)[1]);
   expect(21.5 - (stoppedY + .6)).toBeCloseTo(.7);
   await reload(page); await expect(page.getByTestId("ch5-cart")).toHaveAttribute("data-state", "caught");
@@ -106,6 +122,7 @@ test("guide light, the cart, cuff, loot and cell occupants follow the saved resc
   await expect(page.getByTestId("ch5-cart")).toHaveAttribute("data-state", "braked");
   await choice(page, "ch5-rescue-step").click();
   await expect(page.getByTestId("ch5-cuff")).toHaveAttribute("data-state", "open");
+  await expect(page.getByTestId("ch5-scene-art")).toHaveAttribute("data-art-key", "immediate-reunion");
   await expect(page.locator('[data-ch5-actor="lio"]')).toHaveCount(0);
   await expect(page.getByTestId("ch5-fallen-sabre")).toBeAttached();
   await choice(page, "ch5-continue-rescue").click(); await page.locator('[data-ch5-map-node="crown"]').click();
@@ -115,7 +132,10 @@ test("guide light, the cart, cuff, loot and cell occupants follow the saved resc
   await expect(page.locator('[data-ch5-actor="far-cell-prisoner"]')).toBeAttached();
   await expect(page.locator('[data-ch5-actor="near-cell-prisoner"]')).toHaveCount(0);
   await expect(page.getByTestId("ch5-cell-bundle")).toBeAttached();
-  await choice(page, "ch5-open-cells").click(); await choice(page, "ch5-free-warden").click();
+  await choice(page, "ch5-open-cells").click();
+  await expect(page.getByTestId("ch5-scene-art")).toHaveAttribute("data-art-key", "adjoining-cells");
+  await choice(page, "ch5-free-warden").click();
+  await expect(page.getByTestId("ch5-scene-art")).toHaveCount(0);
   await expect(page.getByTestId("ch5-cell-bars")).toHaveAttribute("data-state", "open");
   await expect(page.locator('[data-ch5-actor="far-cell-prisoner"]')).toHaveCount(0);
   await frame(page).screenshot({ path: "test-results/ch5-art-rescue-open-cleanup-phone.png" });
@@ -135,9 +155,32 @@ test("the opening begins on the road and the silent climb reaches the off-road s
   await page.goto("/"); await page.getByRole("button", { name: "Begin Chapter 5 Playtest", exact: true }).click();
   await expect(frame(page)).toHaveAttribute("data-map-position", "opening");
   await expect(page.getByTestId("ch5-map-location")).toHaveText("The road below Briarhold");
+  const scene = page.getByTestId("ch5-scene-art");
+  await expect(scene).toHaveCount(0);
   await choice(page, "ch5-cross-ridge").click();
   await expect(frame(page)).toHaveAttribute("data-map-position", "overlook");
+  await expect(page.getByTestId("ch5-scene-narrative")).toContainText("The shelter's roof has fallen");
+  await expect(scene).toHaveAttribute("data-art-key", "same-night-approach");
+  await expect.poll(() => scene.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(1600);
+  for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 }, { width: 430, height: 932 }]) {
+    await page.setViewportSize(viewport);
+    const bounds = await scene.boundingBox();
+    expect(bounds.x).toBeGreaterThanOrEqual(0);
+    expect(bounds.x + bounds.width).toBeLessThanOrEqual(viewport.width);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
   expect((await saved(page)).chapter5.recoveryUsed).toBe(false);
+});
+
+test("a missing narrative image leaves the story and its choices usable", async ({ page }) => {
+  await page.route("**/*same-night-approach-v02*", route => route.abort());
+  await page.goto("/");
+  await page.getByRole("button", { name: "Begin Chapter 5 Playtest", exact: true }).click();
+  await expect(page.getByTestId("ch5-scene-narrative")).toBeVisible();
+  await choice(page, "ch5-cross-ridge").click();
+  await expect(frame(page)).toHaveAttribute("data-map-position", "overlook");
+  await expect(page.getByTestId("ch5-scene-narrative")).toContainText("The shelter's roof has fallen");
+  await expect(page.getByTestId("ch5-scene-art")).toHaveCount(0);
 });
 
 for (const success of [true, false]) test(`the culvert grate ${success ? "opens" : "wedges"} after its saved attempt`, async ({ page }) => {

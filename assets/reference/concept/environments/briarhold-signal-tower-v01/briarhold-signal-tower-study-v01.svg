@@ -1,0 +1,147 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1240" viewBox="0 0 1600 1240" role="img" aria-labelledby="title desc">
+  <title id="title">Briarhold signal tower design study</title>
+  <desc id="desc">Two north-up floor plans, an enlarged stair section, and an exterior roofline study. The officer can catch a climber on the upper turn, while the deck masks the lower stair.</desc>
+  <defs>
+    <pattern id="boards" width="13" height="13" patternUnits="userSpaceOnUse"><rect width="13" height="13" fill="#e1d2b2"/><path d="M0 2h13" stroke="#c8b58f" stroke-width="1"/></pattern>
+    <pattern id="solid" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#c1b8a4"/><path d="M0 0v8" stroke="#a29b89" stroke-width="2"/></pattern>
+    <marker id="teal" orient="auto" markerWidth="9" markerHeight="9" refX="8" refY="4.5"><path d="M0 0l9 4.5L0 9z" fill="#006f68"/></marker>
+    <marker id="gold" orient="auto" markerWidth="9" markerHeight="9" refX="8" refY="4.5"><path d="M0 0l9 4.5L0 9z" fill="#9b641c"/></marker>
+    <marker id="blue" orient="auto" markerWidth="9" markerHeight="9" refX="8" refY="4.5"><path d="M0 0l9 4.5L0 9z" fill="#3c6c8c"/></marker>
+    <g id="spiral">
+      <circle r="69" fill="#ece0c5" stroke="#6b6557" stroke-width="2"/>
+      <path d="M0-69V69M-69 0H69M-64-26l128 52M-64 26l128-52M-49-49l98 98M-49 49l98-98M-26-64l52 128M-26 64l52-128" stroke="#858075" stroke-width="1.4"/>
+      <circle r="12" fill="#4b504b"/>
+    </g>
+    <style>
+      text {font-family:Arial,sans-serif;fill:#24332f}
+      .title{font-size:40px;font-weight:bold}.head{font-size:25px;font-weight:bold}
+      .sub{font-size:19px;fill:#495a52}.label{font-size:17px;font-weight:bold}.note{font-size:16px;fill:#40534a}
+      .small{font-size:14px}.card{fill:#fbf5e7;stroke:#c5b89c;stroke-width:1.5}
+      .walls{fill:none;stroke:#54594f;stroke-width:7;stroke-linecap:square}
+      .rail{fill:none;stroke:#6b6557;stroke-width:7}
+      .route{fill:none;stroke:#006f68;stroke-width:4;marker-end:url(#teal)}
+      .exposed{fill:none;stroke:#a44231;stroke-width:3;stroke-dasharray:8 6}
+      .out{fill:none;stroke:#9b641c;stroke-width:2.5;marker-end:url(#gold)}
+      .voice{fill:none;stroke:#3c6c8c;stroke-width:2.5;stroke-dasharray:5 4;marker-end:url(#blue)}
+      .leader{fill:none;stroke:#5d6056;stroke-width:1.5}
+      .knockout{paint-order:stroke;stroke:#fbf5e7;stroke-width:4px;stroke-linejoin:round}
+    </style>
+  </defs>
+  <rect width="1600" height="1240" fill="#efe7d4"/>
+  <text x="44" y="59" class="title">Briarhold signal tower</text>
+  <text x="45" y="91" class="sub">Layout study · north-up plans · elevations relative to the receiving gate</text>
+  <path d="M1120 76h40" class="route"/><text x="1170" y="82" class="note">Party route</text>
+  <path d="M1280 76h38" class="exposed"/><text x="1328" y="82" class="note">Exposed to a glance</text>
+
+  <rect class="card" x="40" y="115" width="750" height="468" rx="12"/>
+  <text x="64" y="151" class="head">Lower landing · +3.4 m</text>
+  <text x="64" y="179" class="note">Both existing stairs arrive here. The amber guide stays by the guard stair.</text>
+  <text x="735" y="205" class="label">N ↑</text>
+  <path d="M200 275h464v240H200v-60h-98v-64h98z" fill="url(#boards)"/>
+  <rect x="102" y="391" width="98" height="64" fill="#d9d3bf"/>
+  <rect x="200" y="204" width="146" height="71" fill="#d9d3bf"/>
+  <path d="M115 393v60m14-60v60m14-60v60m14-60v60m14-60v60m14-60v60M203 216h140m-140 14h140m-140 14h140m-140 14h140" stroke="#8e8a77" fill="none"/>
+  <path d="M102 391h98V275m0 180v60h464V275H346v-71m-146 0v71m-98 180h98" class="walls"/>
+  <path d="M252 259l-29 201 207-51z" fill="#bd5e45" opacity=".15"/>
+  <path d="M252 259l-29 201m29-201l178 150" class="exposed" opacity=".65"/>
+  <path d="M430 331v139" stroke="#54594f" stroke-width="11"/>
+  <path d="M240 278h424v237H240" fill="none" stroke="#756e60" stroke-dasharray="5 6" opacity=".5"/>
+  <use href="#spiral" transform="translate(523 400)"/>
+  <path d="M117 422H213" class="route"/>
+  <path d="M219 422h180" class="exposed"/>
+  <path d="M400 422v-90q0-21 23-21h100v30" class="route"/>
+  <path d="M523 354a46 46 0 0 1 46 46" class="route"/>
+  <circle cx="350" cy="285" r="9" fill="#b47727" stroke="#694311" stroke-width="2"/>
+  <path d="M359 286h27" class="leader"/>
+  <text x="391" y="291" class="label">Amber guide</text>
+  <text x="213" y="198" class="label">Guard hallway</text>
+  <text x="73" y="484" class="label">Workshop</text>
+  <text x="229" y="450" class="label knockout">Cross in view</text>
+  <text x="453" y="482" class="label">Open spiral · up</text>
+  <text x="229" y="549" class="note">A solid timber cheek screens the base of the spiral.</text>
+  <path d="M429 473v55h-15" class="leader"/>
+
+  <rect class="card" x="810" y="115" width="750" height="468" rx="12"/>
+  <text x="834" y="151" class="head">Signal deck · +6.6 m proposed</text>
+  <text x="834" y="179" class="note">One officer watches the receiving yard from beside the west-facing lamp bank.</text>
+  <text x="1505" y="205" class="label">N ↑</text>
+  <path d="M1010 278h424v237h-424z" fill="url(#boards)"/>
+  <path d="M1010 322v-44h424v237h-424v-69" class="walls"/>
+  <use href="#spiral" transform="translate(1293 400)"/>
+  <path d="M1358 378a69 69 0 1 0 0 44" class="rail"/>
+  <path d="M1359 400h31v75h-277" class="route"/>
+  <path d="M1354 400h35" class="exposed"/>
+  <path d="M1363 437h-29" stroke="#54594f" stroke-width="9"/>
+  <text x="1330" y="537" class="note">Short screen</text>
+  <path d="M1352 519v-76" class="leader"/>
+  <path d="M1125 402l-101-65v117z" fill="#b9903f" opacity=".19"/>
+  <circle cx="1125" cy="402" r="13" fill="#8d4939"/><path d="M1123 402h-18" class="exposed"/>
+  <text x="1101" y="430" class="label">Officer</text>
+  <path d="M1140 404l213 26" class="exposed" opacity=".65"/>
+  <g fill="#9b641c" stroke="#62441f" stroke-width="2"><rect x="1000" y="330" width="24" height="19" rx="3"/><rect x="1000" y="374" width="24" height="19" rx="3"/><rect x="1000" y="418" width="24" height="19" rx="3"/></g>
+  <path d="M993 371l-67-38m67 62l-112-4" class="out"/>
+  <text x="838" y="319" class="label">Receiving yard ↖</text><text x="838" y="424" class="label">Approach ←</text>
+  <text x="1031" y="300" class="label">Three shuttered lamps</text>
+  <text x="1035" y="499" class="label">Pane rack and pull chain</text>
+  <path d="M1434 314h-243" class="voice"/>
+  <text x="1174" y="245" class="note">Speaking tube from Crown Table</text>
+  <path d="M1413 248v56" class="leader"/>
+
+  <rect class="card" x="40" y="608" width="1000" height="580" rx="12"/>
+  <text x="64" y="649" class="head">Section through the spiral · looking north</text>
+  <text x="64" y="678" class="note">Sightlines from the officer’s yard station when he turns back toward the stair.</text>
+  <path d="M694 762l-99 105-78 133-60 73h235z" fill="#a44231" opacity=".08"/>
+  <path d="M156 866h306v21H156zM694 866h240v21H694zM156 1071h778v21H156z" fill="url(#solid)" stroke="#54594f" stroke-width="2"/>
+  <path d="M156 1071V886m778 185V886M156 864V745m778 119V743M126 747l419-72 423 72" class="walls"/>
+  <path d="M462 866v-69" stroke="#54594f" stroke-width="8"/>
+  <path d="M578 865v206" stroke="#5b5b50" stroke-width="13"/>
+  <g fill="none" stroke="#827361" stroke-width="4" transform="translate(0 1071) scale(1 .89) translate(0 -1071)">
+    <path d="M528 1069h98m-113-13h103m-119-13h103m-116-13h101m-120-13h100m-77-13h100m-75-13h100m-80-13h100m-81-13h100m-79-13h100m-81-13h100m-121-13h100m-119-13h100m-119-13h100m-122-13h100m-76-13h99m-71-13h98m-75-13h99"/>
+  </g>
+  <path d="M357 758l330 77 18 4" class="exposed"/>
+  <path d="M357 758l105 113" class="exposed"/>
+  <path d="M462 871l90 98" stroke="#a44231" stroke-dasharray="3 7" stroke-width="2" opacity=".35"/>
+  <path d="M451 866l14 14m0-14l-14 14" stroke="#a44231" stroke-width="3"/>
+  <circle cx="350" cy="755" r="12" fill="#904837"/>
+  <path d="M350 768v58m0-38l-21 25m21-25l22 21m-22 17l-13 37m13-37l14 37" stroke="#904837" stroke-width="7" stroke-linecap="round" fill="none"/>
+  <text x="247" y="746" class="label">Officer</text>
+  <path d="M137 819h92v32h-92" fill="#b47727" stroke="#694311" stroke-width="2"/>
+  <path d="M132 836H78" class="out"/>
+  <text x="177" y="903" class="label">Solid deck stops the low view</text>
+  <path d="M414 894l45-18" class="leader"/>
+  <text x="722" y="820" class="label">Head and shoulders</text>
+  <text x="722" y="841" class="note">show on the final turn</text>
+  <circle cx="688" cy="834" r="10" fill="#a44231"/>
+  <path d="M687 846v18m0-13l13 10" stroke="#a44231" stroke-width="5" fill="none"/>
+  <text x="706" y="949" class="label">Lower turns in shadow</text>
+  <text x="706" y="971" class="note">A guard at the rim can see farther down.</text>
+  <path d="M699 947h-54" class="leader"/>
+  <text x="174" y="1053" class="label">+3.4 m · existing landing</text>
+  <text x="724" y="899" class="label">+6.6 m · deck</text>
+  <text x="64" y="1143" class="note">18 risers at roughly 178 mm · 1¼ turns · solid guard around the opening with an east-side exit</text>
+  <text x="64" y="1166" class="note">Section projects treads from around the spiral. The upper turn remains visible if the officer looks inland.</text>
+
+  <rect class="card" x="1060" y="608" width="500" height="580" rx="12"/>
+  <text x="1084" y="649" class="head">Exterior fit</text>
+  <text x="1084" y="678" class="note">Looking along the path from yard to roof.</text>
+  <text x="1084" y="715" class="small">WEST / RECEIVING YARD</text>
+  <text x="1442" y="715" class="small">EAST</text>
+  <path d="M1085 914h445" stroke="#5b6057" stroke-width="2"/>
+  <path d="M1212 910v-92l44-28h126l72 19v101z" fill="#c5c1ac" stroke="#666a5e" stroke-width="2"/>
+  <path d="M1205 835l49-37h95" fill="none" stroke="#766b59" stroke-width="6"/>
+  <path d="M1222 914v-30q10-20 22 0v30" fill="#f4dfae" stroke="#666a5e" stroke-width="2"/>
+  <path d="M1359 791v-83h70v93" fill="#e3c38d" stroke="#956125" stroke-width="2" stroke-dasharray="5 4"/>
+  <path d="M1352 711l42-22 43 22" fill="#e3c38d" stroke="#956125" stroke-width="3"/>
+  <path d="M1359 720h11v13h-11" fill="#9b641c"/>
+  <path d="M1357 725l-253 143" class="out"/>
+  <circle cx="1104" cy="869" r="8" fill="#9b641c"/>
+  <path d="M1104 877v24m0-15l-9 11m9 4l-6 13m6-13l6 13" stroke="#9b641c" stroke-width="4"/>
+  <text x="1253" y="731" class="small">Roof lantern</text>
+  <text x="1208" y="948" class="label">Receiving gate</text>
+  <text x="1084" y="997" class="note">Set the tower back over the old east bay.</text>
+  <text x="1084" y="1023" class="note">Keep the gate, lean-to and low work window.</text>
+  <text x="1084" y="1049" class="note">The lamp row must clear the intervening roof</text>
+  <text x="1084" y="1075" class="note">from both the wagon stop and the approach.</text>
+  <text x="1084" y="1129" class="small">Roof profile and exterior ray are schematic.</text>
+  <text x="1084" y="1151" class="small">The painted approach has no measured roof height.</text>
+</svg>

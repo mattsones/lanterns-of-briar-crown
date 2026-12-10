@@ -19,6 +19,7 @@ async function go(page: Page, ...nodes: string[]) {
   for (const node of nodes) {
     if (await a(page, "hub-wait").isVisible()) await back(page);
     await page.locator(`[data-ch5-map-node="${node}"]`).click();
+    if (node === "workshop" && await a(page, "workshop-cross-to-cover").isVisible()) await a(page, "workshop-cross-to-cover").click();
     await expect(page.getByTestId("chapter5-spike")).toHaveAttribute("data-ch5-node", node);
   }
 }
@@ -74,9 +75,12 @@ async function finishCleanup(page: Page) {
   await a(page, "reunite-siblings").click(); await a(page, "pack-supplies").click();
   await expect(a(page, "depart")).toBeDisabled();
   await a(page, "rest-party").click();
+  await expect(page.getByTestId("ch5-scene-art")).toHaveAttribute("data-art-key", "service-court-rest");
 }
 async function walkToFork(page: Page) {
-  await a(page, "depart").click(); await back(page); await go(page, "returnRidge", "woodsman");
+  await a(page, "depart").click();
+  await expect(page.getByTestId("ch5-scene-art")).toHaveAttribute("data-art-key", "dawn-departure");
+  await back(page); await go(page, "returnRidge", "woodsman");
   await expect(a(page, "hear-woodsman")).toBeVisible();
   await a(page, "hear-woodsman").click();
   await expect(page.getByTestId("ch5-feedback")).toContainText("two adult tuskers");
@@ -88,11 +92,14 @@ async function finishTown(page: Page) {
   await go(page, "townGate"); await back(page); await go(page, "square");
   expect((await saved(page)).flags.chapterFiveClear).toBe(false);
   await a(page, "homecoming").click();
+  await expect(page.getByTestId("ch5-scene-art")).toHaveAttribute("data-art-key", "bramblecross-welcome");
   await expect(page.getByTestId("ch5-feedback")).toContainText("Hollis catches him by both shoulders");
   expect((await saved(page)).flags.briarCrownFactionRevealed).toBe(false);
   await back(page); await go(page, "watchhouse"); await inspect(page);
   await expect(a(page, "close-chapter")).toHaveCount(0);
   await a(page, "read-case").click();
+  await expect(page.getByTestId("ch5-scene-art")).toHaveAttribute("data-art-key", "private-case-reading");
+  await expect(page.getByTestId("ch5-scene-art")).toHaveAttribute("src", /private-case-reading-v04/);
   expect((await saved(page)).flags.chapterFiveClear).toBe(false);
   await reload(page);
   await a(page, "close-chapter").click();
@@ -131,9 +138,18 @@ test("full chapter from the title: ordinary quiet puzzle route, rescue, safe ret
   await back(page); await go(page, "hub", "workshop"); await inspect(page);
   await a(page, "resolve-workshop").click(); await a(page, "take-shim").click(); await a(page, "disable-workshop").click(); await a(page, "take-seals").click();
   await back(page); await go(page, "hub", "ledger"); await inspect(page); await a(page, "open-drawer").click();
-  await back(page); await go(page, "hub", "workshop", "lanterns"); await inspect(page);
+  await back(page); await go(page, "hub", "workshop", "signalLanding"); await inspect(page);
+  await a(page, "climb-signal-ladder").click();
+  await a(page, "fight-signal-officer").click();
+  const slam = page.getByRole("button", { name: /^Pebbleknock Slam/ });
+  await slam.click();
+  const claimOfficer = page.getByRole("button", { name: "Claim Victory", exact: true });
+  await expect.poll(async () => await claimOfficer.isVisible() || await slam.isEnabled()).toBe(true);
+  if (!await claimOfficer.isVisible()) await slam.click();
+  await claimOfficer.click();
+  expect((await saved(page)).chapter5?.briarhold.alert).toBe("quiet");
   for (const [i, pane] of ["red", "amber", "blue"].entries()) await page.getByLabel(`${["Left", "Center", "Right"][i]} lantern pane`).selectOption(pane);
-  await a(page, "transmit").click(); await a(page, "uncover-gold").click(); await a(page, "restore-gold").click();
+  await a(page, "transmit").click(); await a(page, "descend-signal-ladder").click(); await a(page, "uncover-gold").click(); await a(page, "restore-gold").click();
   await back(page); await go(page, "door"); await inspect(page); await a(page, "unlock-door").click();
   await back(page); await go(page, "grille"); await a(page, "recognize-lio").click(); await go(page, "crown"); await inspect(page);
   await a(page, "fight-bracken").click(); await win(page, true);

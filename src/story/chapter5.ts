@@ -18,7 +18,8 @@ export const CHAPTER_5_CONTRACT = {
     { id: "briarholdHub", landmarks: ["service landing", "three wing entrances", "guarded inner door"] },
     { id: "briarholdLedger", landmarks: ["supervised clerk", "fixed signal chart", "locked desk drawer"] },
     { id: "briarholdWorkshop", landmarks: ["sealwright", "laborer", "lock shim", "Sentry repair linkage"] },
-    { id: "briarholdLanternHall", landmarks: ["three signal lanterns", "pane racks", "transmission lever", "gold-light channel", "concealment"] },
+    { id: "briarholdSignalLanding", landmarks: ["workshop stair", "guard stair", "amber guide shutter", "gold-light channels", "tower ladder"] },
+    { id: "briarholdSignalDeck", landmarks: ["three signal lanterns", "signal officer", "pane rack", "transmission chain", "speaking tube", "ladder well"] },
     { id: "briarholdCrownTable", landmarks: ["inspection grille", "Mara's cover", "Crown Table", "Lio's cart and brake", "loading steps", "cells", "personnel escape"] },
     { id: "rainrootReturn", landmarks: ["dawn departure", "distance waypoint", "woodsman", "tusker hollow", "safe detour", "reconvergence"] },
   ],
@@ -56,6 +57,8 @@ export const CAPTIVE_LANTERN_SIGNALS = [
 export type LanternSignal = typeof CAPTIVE_LANTERN_SIGNALS[number]["id"] | "meaningless";
 
 export const CHAPTER_5_CHECKS = {
+  guardBluff: { stat: "Heart", dc: 12 },
+  workshopSneak: { stat: "Precision", dc: 12 },
   culvertGrate: { stat: "Might", dc: 12 },
   receivingPrecision: { stat: "Precision", dc: 12 },
   receivingHeart: { stat: "Heart", dc: 12 },
@@ -72,6 +75,7 @@ export const CHAPTER_5_SCENE_IDS = {
   hub: "ch5-briarhold-hub",
   ledger: "ch5-false-ledger",
   workshop: "ch5-thornseal-workshop",
+  signalLanding: "ch5-signal-landing",
   lanterns: "ch5-captive-lanterns",
   investigation: "ch5-investigating-guard",
   firstLio: "ch5-inspection-grille",

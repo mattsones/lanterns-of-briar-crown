@@ -110,6 +110,11 @@ for(const state of ['closed','open']){
 }
 const recordsPaint='data:image/webp;base64,'+(await fs.readFile(path.join(output,'../briarhold-records-paint-v01/briarhold-records-v06-2048.webp'))).toString('base64');
 const workshopPaint='data:image/webp;base64,'+(await fs.readFile(path.join(output,'../briarhold-workshop-paint-v01/briarhold-workshop-v02-2048.webp'))).toString('base64');
+const signalPaint={};
+for(const state of ['closed','open']){
+  const painting=await fs.readFile(path.join(output,'../briarhold-signal-paint-v01',`briarhold-signal-${state}-v01-2048.webp`));
+  signalPaint[state]='data:image/webp;base64,'+painting.toString('base64');
+}
 const template=await fs.readFile(path.join(root,'scripts/lib/chapter5-interior-review.html'),'utf8');
-await fs.writeFile(path.join(output,'briarhold-interior-review-v01.html'),template.replace('/* UTILITIES */',utilities).replace('/* DRAWING */',drawing).replace('/* MODEL */',JSON.stringify(model)).replace('/* FOUNDATION */',JSON.stringify(foundation)).replace('/* RESCUE */',JSON.stringify(rescue)).replace('/* HUB PAINT */',JSON.stringify(hubPaint)).replace('/* RECORDS PAINT */',JSON.stringify(recordsPaint)).replace('/* WORKSHOP PAINT */',JSON.stringify(workshopPaint)));
+await fs.writeFile(path.join(output,'briarhold-interior-review-v01.html'),template.replace('/* UTILITIES */',utilities).replace('/* DRAWING */',drawing).replace('/* MODEL */',JSON.stringify(model)).replace('/* FOUNDATION */',JSON.stringify(foundation)).replace('/* RESCUE */',JSON.stringify(rescue)).replace('/* HUB PAINT */',JSON.stringify(hubPaint)).replace('/* RECORDS PAINT */',JSON.stringify(recordsPaint)).replace('/* WORKSHOP PAINT */',JSON.stringify(workshopPaint)).replace('/* SIGNAL PAINT */',JSON.stringify(signalPaint)));
 console.log(JSON.stringify({status:'PASS',exports:exports.length+1,metrics,output},null,2));

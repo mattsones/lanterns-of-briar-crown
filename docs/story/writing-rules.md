@@ -22,6 +22,7 @@ The following decisions settle characters who previously used singular *they* in
 | Quill Pebbleturn | Male | he/him/his |
 | Westroot Rootbread child | Female | she/her/her |
 | Briar Cargo Runner | Male | he/him/his |
+| Briarhold signal officer | Male | he/him/his |
 
 These assignments are canonical for future runtime copy, documentation, tests, and art direction.
 

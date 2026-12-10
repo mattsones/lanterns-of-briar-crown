@@ -33,7 +33,7 @@ export function chapter5CompanionBeat(companion: Companion | undefined, beat: Co
       workshop: "Tilda draws her coat away from a projecting tray and peers through the cooling rack. The woman sends another plate back beneath the press without lifting her eyes. “She has time to be particular about wax,” Tilda murmurs. “I wonder how particular she will be when her helper stops helping.”",
       ledger: "Tilda lowers herself behind the storage crates, drawing her sleeve clear of a loose nail. She watches the officer tap his ruler beside the woman's chained hand. “He seems very concerned about the count,” she whispers. Her eyes shift toward the hanging receiving tally. “Let us give him one somewhere else.”",
       light: "Tilda gathers the broken briar stems in the cloth and sets the bundle beneath the rack. She looks from the freed hinge to the light falling down the shaft. “Much better,” she whispers. “I prefer to see the things I am about to trip over.”",
-      "light-exposed": "Tilda lowers herself beside the rack and points to the iron housing between you and the stair. “Keep that between us and him,” she whispers. She draws Mara's loose sleeve behind its edge while watching the guard's weapon below.",
+      "light-exposed": "Tilda draws Mara behind the stone cheek and keeps her eyes on the guard below. “Keep the wall between us and him,” she whispers.",
       grille: "Tilda watches Lio alter a mark beneath the guard's elbow and draws a quiet breath through her nose. “Wrong shorthand, in exactly the useful place,” she whispers. She touches Mara's wrist before Mara can lift the blue knot too high. “He is still making trouble. Let him know we noticed.”",
       crown: "Tilda edges alongside you, easing her weapon free beneath the alcove's shadow. “A very grand place to lose an argument,” she murmurs. Her eyes stay on Bracken's hand as he slides it along the table's edge.",
       secure: "Tilda snatches a fallen timber and shoves it beneath the wheel. She stamps her boot against it as the wood starts to slide. “I've got it! Get the brake!”",
@@ -80,8 +80,8 @@ function hubSurvey(s: Chapter5SaveState): string {
     : hasChapter5Visited(s, "workshop")
       ? "Below, the workshop press clacks each time its lever comes back up."
       : "A sharp clack comes from the lower workroom, followed by the scrape of a tray. The sounds repeat at the same pace.";
-  const stair = hasChapter5Visited(s, "lanterns")
-    ? "Beside the lower doorway, the narrow stair you climbed leads back to the signal platform."
+  const stair = hasChapter5Visited(s, "signalLanding")
+    ? "Beside the lower doorway, the narrow stair leads back to the landing beneath the signal tower."
     : "Beside the lower doorway, the foot of a narrow stair catches a little light before turning out of sight.";
   return [cover, upper, lower, stair].join(" ");
 }
@@ -92,8 +92,8 @@ function guideLampChoice(s: Chapter5SaveState): string[] {
     "The reflector's wide mouth faces a shallow light channel that branches above the stair and continues deeper into the inner wall. A thin line escaping beneath the shutter makes a pale stripe beside the landing rail; through the opening you can follow it down toward the central junction. Raising the shutter would send the lamp's full light along those passages, showing the steps and floor where you have been feeling your way through shadow.",
     `“Anything the Briars want shut, we probably want open,” Mara whispers. She touches the cord binding the stems, then looks through the opening at the inner post. ${guards > 0
       ? guards === 1
-        ? "The remaining guard is facing the stair. She draws back behind the pane rack. “He'll see us here as soon as that light reaches the steps. We should get him away from the post first—or be ready for him.”"
-        : "Both guards are still at their chairs. She draws back behind the pane rack. “That light will show us on the stairs as clearly as it shows the way down. We should get them away from the post first—or be ready for them.”"
+        ? "The remaining guard is facing the stair. She draws back beside its stone cheek. “He'll see us here as soon as that light reaches the steps. We should get him away from the post first—or be ready for him.”"
+        : "Both guards are still at their chairs. She draws back beside the stone cheek. “That light will show us on the stairs as clearly as it shows the way down. We should get them away from the post first—or be ready for them.”"
       : s.briarhold.guardsDistracted && !s.brackenDefeated
         ? "Their chairs stand empty, and the guards' voices come from the receiving yard. “They're away from the post. We could have a clear view of the passage before we go down.”"
         : "The cleared post lies quiet beneath the stair. “I'd like to see where we're putting our feet.”"}`,
@@ -161,6 +161,13 @@ export function getChapter5SceneParagraphs(state: Chapter5SaveState, companion?:
           : `Across the hub, ${b.investigatorRemoved === "none" ? "two guards hold" : "one guard holds"} an iron-bound inner door. Orders carry through the guarded passage. Mara studies the door without moving toward it, holding her wrist inside her sleeve where Lio's knot cannot show.`,
       awarenessParagraph(state), chapter5CompanionBeat(companion, "entry"),
     ]; break;
+    case "workshopPlan": paragraphs = [
+      "At the foot of the service stair, you stop short of the lamp. Heat from the wax stove reaches the doorway. A man lowers the press lever while a woman in a leather apron checks the sheet beneath it. As he lifts the lever, its linkage clacks against an iron stop. Both keep their backs to the stair.",
+      "The cooling rack offers cover across the lit aisle. Mara points to it, then to the east stair beyond it. You could cross to the rack one at a time on the noise of the press, step out and confront the workers, or try to slip all the way to the east stair without stopping.",
+    ]; break;
+    case "workshopCaught": paragraphs = [
+      "The sealwright moves between you and the press, hammer in hand. The laborer sets the lever down. The alarm cord swings beside her shoulder.",
+    ]; break;
     case "workshop":
       paragraphs = state.workshopResolved ? [
         `You cross to the workbench beside the open press. ${state.workshopResolution === "bypassed" ? "Water splashes in the quenching trough beyond the outer partition, where the supervisor has taken the laborer to scrub the spoiled batch. Her orders carry up the service steps while you work beside the lamp." : "The supervisor sits bound and gagged beside the pier, her hammer and workknife laid beneath the cooling rack."} Close beside the lamp, you can read DESSA FLINT scratched into the handle of the stamp chest. Finished packets stand in a shallow dispatch crate; the top sheet bears a royal heading, and soft red wax gleams around its fastening strip.`,
@@ -180,7 +187,7 @@ export function getChapter5SceneParagraphs(state: Chapter5SaveState, companion?:
       ] : state.carriageStage === "rescued" ? [
         `The workshop press stands silent. A woman in a leather apron is wrapping tools beside an open travelling bag. She looks up when you enter, her hand pausing over a small plate. Her eyes move from your weapon to Lio standing beside Mara. ${state.porterAtWorkshop ? "The laborer remains beside the press, holding his cuffed wrist against his chest while she packs." : "The laborer has backed into the recess beside the cooling rack."}`,
       ] : [
-        "Heat from the wax stove reaches you at the foot of the service stair. You wait on the last stair until both workers lean over the press. The man raises its lever and metal clacks against metal. You cross under the lamp and duck into the pocket beyond the cooling rack. Mara follows on the next clack. You crouch together by the packing bench and watch through a gap between the trays.",
+        "From the pocket behind the cooling rack, you and Mara watch through a gap between the trays.",
         `Beyond the rack, a man eases a long lever down, lowering a die into the soft wax while a woman in a leather apron checks the papers beneath it. As he raises the lever, its linkage snaps against an iron stop. Red wax glistens in a pot beside her lamp. ${state.porterAtWorkshop ? "When he reaches for a cooling tray, the short chain draws taut. One end hangs from his wrist cuff, the other clips to an iron eye on the frame. He shifts the cuff higher on his sleeve and takes the lever again." : "His sleeve catches beneath a tray. He tugs it free and takes the lever again."} “Square to the edge,” the woman tells him. “That seal has to pass a roadwarden's lamp. The escort leaves before first light, with every packet finished.” She sets a rejected impression aside and slides the next sheet into place. An alarm cord hangs beside her shoulder.`,
         state.workshopResolution === "bypassed"
           ? `The pair have returned from the outer trough. The man sets the scrubbed plates beside the stove. ${state.porterAtWorkshop ? "The woman clips his lead back to the press before lifting a plate to check it." : "The woman lifts a plate to check it."} He glances once toward your recess before lowering his eyes to the press. A broad lamplit aisle lies between your cover and his place at the machine.`
@@ -214,30 +221,48 @@ export function getChapter5SceneParagraphs(state: Chapter5SaveState, companion?:
             : "The lower drawer is shut beneath a brass latch. Mara tests the join with a fingernail and stops before the wood can creak; a thin spring tool might reach the catch.",
       ];
       break;
-    case "lanterns": paragraphs = [
-      "A narrow stair brings you onto the lantern operating platform, above the receiving yard. Heat from three fixed lamps warms the backs of your hands, and the shutters' counterweights hang motionless beside their chains. Through an outer wall slit you can see the wagon and its waiting crew. Beside the stair, an opening in the inner wall overlooks the guards' post. Below the outer slit, the crew keep glancing toward the three shuttered lamps.",
-      "Each rack accepts a colored glass pane with an etched mark: red triangle, blue circle, green square, or amber star. The closed shutters screen the panes from the yard while you arrange them. When you pull the transmission chain, all three shutters open together and the station's people respond to that arrangement as a work signal.",
+    case "signalLanding": paragraphs = [
+      "The workshop stair and the green-lit stair down to the inner post meet on a dark timber landing. A fixed ladder climbs from the east side through an opening in the ceiling. Its foot stands out beyond the guard stair's stone cheek, across a stretch of bare boards. You stop short of the stair mouth and listen before crossing.",
       b.lanternsRestored
-        ? "The guide lamp burns steadily behind its fixed amber glass. With the shutter resting against its old stop, the brass reflector sends warm light through the branching channel. Through the inner opening you can see the stair and central paving lit from above; the deeper shaft carries another beam into the wall. Broken briar stems lie bundled beneath the rack."
+        ? "The guide lamp's shutter stands open. Its brass reflector sends amber light down the guard stair and into two branches in the inner wall. Broken briar stems lie beside the mounting bracket."
         : state.goldChannelUncovered
-          ? "Beneath the lifted cover sits an older oil lamp with fixed amber glass and a broad brass reflector. Its iron shutter hangs nearly closed. Woody briar stems are twisted through the hinge and wedged between the shutter and its frame, holding it away from a worn stop where it once rested open. A tight loop of thorn cord binds the stems back against the bracket."
-          : "Beside the pane racks, a smaller oil lamp gives off a thin amber glow beneath a loose metal cover. Briar stems curl around its bracket and disappear behind the cover's edge. Mara touches the fastening, then looks toward a narrow shaft in the inner wall beside it.",
+          ? "Woody briar stems cross the guide lamp's iron shutter and jam its hinge. The shutter covers the reflector itself, with just a slender amber line along its edge. Two channels open beside the lamp."
+          : "An iron shutter covers the amber guide lamp beside the guard stair. A thin glow escapes past the thorn stems laced across its face.",
       ...(!b.lanternsRestored && state.goldChannelUncovered ? guideLampChoice(state) : []),
       state.brackenDefeated || b.doorDetailDefeated
-        ? "The inner post is clear. Its chairs stand askew beside the iron-bound door, and the passage beyond is quiet."
+        ? "The inner post is clear. Its chairs stand askew beside the iron-bound door."
         : b.guardsDistracted
-          ? `Through the inner opening you can see the empty guard post. The chairs remain pushed back while voices carry from the receiving yard.${b.lanternsRestored ? b.investigatorRemoved === "none" ? " “If we bring them back, they'll have a clear view of these steps,” Mara whispers." : " “If we bring him back, he'll have a clear view of these steps,” Mara whispers." : ""}`
-          :
-      b.invalidSignals > 0 && b.alert !== "alerted"
-        ? "After the unexplained signal, the guards are listening for another mistake. A second meaningless arrangement will bring a general alert. You can review the desk chart before transmitting again."
-        : b.alert === "alerted"
-          ? `From below, a guard calls toward the inner passage. “Ignore those shutters. Whoever is up there has no business sending orders.” ${b.investigatorRemoved === "none" ? "His companion pulls his chair closer to the door, keeping his weapon across his knees." : "He draws his chair close to the door and keeps his weapon across his knees."}`
-          : "Below the platform, the receiving crew glance up between loads, waiting for the shutters to open. You arrange the panes behind their covers and reach for the transmission chain when you are ready.",
+          ? "The chairs at the post are empty. You can hear voices toward the receiving entrance."
+          : "A chair scrapes at the inner post below. From the top of your ladder, someone shifts their weight on the deck."
+    ]; break;
+    case "lanterns": paragraphs = !state.signalOfficerDefeated && !state.brackenDefeated ? [
+      "You stop at the lip of the ladder well. The signal officer leans out to check the wagons, close enough to see anyone who crosses to the pane rack. A brass speaking tube is within his reach.",
+      "Mara waits below the rim. You have a clear opening while he faces the yard, but you’ll need to subdue him before he can call down to the inner post.",
+    ] : [
+      state.brackenDefeated
+        ? "The signal officer has gone. Three shuttered lanterns stand along the west openings above the yard."
+        : "With the signal officer subdued, you cross to the pane rack on the south side. Three shuttered lanterns stand along the west openings above the receiving yard.",
+      "A brass speaking tube comes through the far wall. A man's voice carries faintly through it from somewhere below. From the yard and the approach, the wagon crew can see the three panes in the same order.",
+      "Each position takes a colored pane marked red triangle, blue circle, green square, or amber star. The shutters hide the panes while you arrange them. The transmission chain opens all three together.",
+      b.alert === "alerted"
+        ? "A voice from the yard calls that the inner post is holding the door."
+        : b.invalidSignals > 0
+          ? "The foreman keeps looking up after the unexplained signal. A second meaningless arrangement will bring a general alert. The fixed chart is still in the records room."
+          : "Between loads, the foreman glances up for a signal. He can call an order in through the receiving entrance to the inner post.",
     ]; break;
     case "investigator": paragraphs = [
-      "The shutter chains settle. Below, the receiving crew look toward their foreman, who points up at the platform. From the inner passage comes a scraped chair, then the deliberate tread of one guard climbing toward you. His lamp reaches the stair wall before he does. “Who is up there?” he calls, his irritation carrying clearly through the stairwell.",
-      "Mara draws herself behind a stack of spare shutter frames, out of his first line of sight. A deep storage recess gives you space to conceal the party while he searches. Beside it, the stair turns tightly around a thick post; he will have to bring his weapon arm close to the rail as he steps onto the platform.",
-      "His lamp climbs the wall with each step, picking out the rims of the pane racks before sliding away again. Mara gathers a loose edge of her coat against her knees. Below, someone calls after him to ask what he has found, and he stops long enough to answer before continuing toward the turn.",
+      "The shutter chains settle. In the yard the foreman calls through the receiving entrance. A second voice carries up the ladder well. One of the inner guards has come up to the landing to find out who sent the code.",
+      "Mara pulls you low behind the timber well rail. The guard climbs one-handed, his lamp clipped to his belt. He has to reach up and grip the rim before he can step onto the deck, with his weapon still sheathed.",
+      "His lamp throws a shifting line across the boards. Below, someone asks what he has found, and he pauses on a rung to answer.",
+    ]; break;
+    case "guardPeek": paragraphs = [
+      `You stop at the bend and lean just far enough to see ${b.investigatorRemoved === "none" ? "two guards seated beneath the green lamp" : "the remaining guard seated beneath the green lamp"}. The inner door is behind them. Mara catches your sleeve before you step into the light.`,
+      "The passage past the corner is bare stone. Anyone crossing it will be seen. You can draw back and look for a diversion, or step out and answer the post.",
+    ]; break;
+    case "guardChallenge": paragraphs = [
+      b.alert === "alerted"
+        ? "The guard brings his weapon up to cover the passage. “Hands where I can see them.”"
+        : "Your boots scrape in the open passage. The nearer guard rises and puts a hand on his weapon. “Hold there. Who sent you?”",
     ]; break;
     case "door": paragraphs = [
       state.brackenDefeated
@@ -270,6 +295,7 @@ export function getChapter5SceneParagraphs(state: Chapter5SaveState, companion?:
           ? `The man's ledger lies open beneath a pen he has set aside. He studies the entrance with a crease between his brows, turning a sealed plate slowly against the table. ${b.investigatorRemoved === "silent" ? "The root-bound sentry leans forward as your shadow reaches the floor." : "A guard beside him raises his shield and takes a step toward the passage."}`
           : `The man has pushed the ledgers aside and spread his sealed plates within reach. ${b.investigatorRemoved === "silent" ? "A guard stands at his shoulder, weapon drawn." : "Two guards hold opposite sides of the table, their weapons drawn."} As you reach the alcove, the root-bound sentry turns toward you and drags one foot across the stone.`,
       "“Captain Bracken Voss,” the man says, holding the sealed plate against his ink-stained cuff. His eyes pass over the console's edge, searching the alcove behind you. “You have come a long way from the public road. Put down the weapon. We can enter this as a misunderstanding.” Beyond his shoulder, Lio tightens his grip on the writing board and watches the space between you and the table.",
+      "A flared brass mouthpiece projects from the side wall. A voice sounds faintly through it. “Tower to table. Awaiting orders.”",
       b.workshopDisabled
         ? "The Sentry tugs at the feed cord running into the workshop wall. It comes away slack, dragging across the paving. A gap in the bindings around one arm stays open as the creature settles its weight. Mara follows the cord with her eyes, then gives you a quick nod."
         : "",
@@ -326,22 +352,25 @@ export const CHAPTER_5_ACTION_NARRATIVE = {
   readChart: "Mara cups a hand around the lamp so its reflection moves off the desk glass. Beneath it, three labeled columns show the lantern order as seen from the operating platform: left, center, right. You follow each row with a fingertip, matching its colors to the etched marks. Front Gate Alert and Command Center Recall use the same panes in a different order, with very different instructions attached. The fixed chart will remain here if you need to review it.",
   drawerLocked: "Mara presses lightly beneath the drawer's lip, then stops when the wood begins to resist. She points to a narrow brass catch behind the join and whispers, “I can lift that if we find something thin enough. Pulling will only split the front.” She draws her hand back from the catch, leaving the drawer intact until you can return with a suitable tool.",
   drawerOpened: "Mara slips the workshop shim into the join while you hold the drawer steady. The spring tip catches, bends, and lifts the latch with a sound barely louder than a pen crossing paper. Inside, a spare inner-door key rests on a square of worn cloth. Mara passes it into your hand and retrieves the shim; you keep both, leaving the papers beneath the writing surface undisturbed.",
-  uncoverGold: "You lift the metal cover while Mara catches its loose fastening. Beneath it, a wick burns behind fixed amber glass, and a tarnished brass reflector faces a sloping shaft in the inner wall. The lamp's shutter has been wedged nearly shut by woody briar stems threaded through its hinge. A polished notch on the old stop shows where the shutter once stood open. Mara holds the cover aside while you test which stems are taking the strain.",
-  restoreGold: "Mara steadies the lamp's frame while you work the bound stems out of its hinge, catching the brittle pieces in a cloth as they break. With the last stem clear, you lift the shutter and settle it against the worn stop. Warm gold lamplight spreads across the brass reflector and pours into the branching channel. Through the inner opening you watch it reach the stair, cross the landing rail, and spread across the central paving. Another beam slips down the deeper shaft. You lower the cover beside the bundled briars while the newly lit floor settles into view.",
+  uncoverGold: "Mara follows the thin amber line around the iron shutter. It is hinged directly over the lamp's reflector. Briar stems are twisted through the hinge and tied across the face. She rests a hand against the frame while you find which stems are taking the strain.",
+  restoreGold: "Mara steadies the frame while you work the briars out of the hinge, catching the brittle pieces in a cloth. You swing the shutter aside against its worn stop. Amber light strikes the stair below and spreads over the central paving. The brass reflector sends another branch deeper into the wall toward Bracken's room.",
   unlockDoor: "You fit the spare key beneath the inner door's handle while Mara listens toward the receiving stairs. The wards turn cleanly and release the latch. You guide the door inward with your sleeve against its hinge and set it against the wall, exposing a narrow inspection passage.",
   recognizeLio: "You draw back from the grille before the attendant guard can follow Lio's glance. Mara keeps the blue knot lifted for one more heartbeat, then lowers it beneath the stone sill. “He knows,” she whispers, steadying her breath. She follows you toward the entrance console, keeping low along the sheltered side of the passage.",
 };
 
-function guideLampExposure(s: Chapter5SaveState, guards: number, returning = false): string {
-  const sighting = returning
+function guideLampExposure(s: Chapter5SaveState, guards: number, source: "opening" | "returning" | "posted"): string {
+  const sighting = source === "returning"
     ? guards === 1 ? "The remaining guard comes back from the receiving yard and looks straight up the illuminated stair." : "The nearer guard comes back from the receiving yard with his companion behind him, and looks straight up the illuminated stair."
-    : guards === 1 ? "The guard at the inner post looks straight up the newly lit stair." : "The nearer guard at the inner post looks straight up the newly lit stair.";
-  return `${sighting} The amber light catches your hands against the rail. “At the lamps!” he shouts. Mara drops behind the iron housing as ${s.briarhold.alert === "alerted" ? "he calls for a weapon to cover the steps" : "an answering cry brings the alarm bell to life"}. Briarhold is Alerted.`;
+    : `${guards === 1 ? "The guard at the inner post" : "The nearer guard at the inner post"} looks straight up the lit stair.`;
+  const response = source === "opening"
+    ? "The light catches your hands at the shutter. “On the landing!” he shouts. Mara draws back from the mouth of the stair."
+    : "He sees that the guide shutter has been opened and calls for someone to check the landing. You hear the shout through the ladder well.";
+  return `${sighting} ${response} ${s.briarhold.alert === "alerted" ? "The call carries into the passage." : "An answering cry brings the alarm bell to life."} Briarhold is Alerted.`;
 }
 
 export function getChapter5GuideLampOutcome(s: Chapter5SaveState, companion?: Companion): string {
   const guards = getBriarholdInnerPostGuards(s.briarhold, s.brackenDefeated);
-  const response = guards > 0 ? guideLampExposure(s, guards)
+  const response = guards > 0 ? guideLampExposure(s, guards, "opening")
     : "The lamp shows the empty post below, the stone lip beside the door, and the edges of the steps you will take to reach it. Mara follows the lit route with her eyes before turning back toward you.";
   return [CHAPTER_5_ACTION_NARRATIVE.restoreGold, response,
     chapter5CompanionBeat(companion, guards > 0 ? "light-exposed" : "light")].filter(Boolean).join("\n\n");
@@ -354,7 +383,7 @@ export function getChapter5LitSignalOutcome(s: Chapter5SaveState, signal: Lanter
         : signal === "meaningless" ? "The yard workers call questions toward the platform as the unfamiliar lights settle."
           : "A guard at the inner post calls for the door to be held, keeping his weapon turned toward the steps.";
   return ["You pull the chain, opening the three signal shutters above the receiving yard. " + movement,
-    guideLampExposure(s, s.briarhold.investigatorRemoved === "none" ? 2 : 1, s.briarhold.guardsDistracted)].join("\n\n");
+    guideLampExposure(s, s.briarhold.investigatorRemoved === "none" ? 2 : 1, s.briarhold.guardsDistracted ? "returning" : "posted")].join("\n\n");
 }
 
 export function getChapter5CulvertGrateNarrative(check: SkillCheckResult): string {
@@ -384,17 +413,17 @@ export function getChapter5EntryNarrative(route: "culvert" | "receiving-gate", c
 
 export function getChapter5GuardNarrative(response: "hide" | "silent-ambush", check: SkillCheckResult): string {
   if (!check.success) return `${response === "hide"
-    ? "You draw into the recess while Mara folds herself behind the shutter frames. As the lamp reaches the platform, a loose fastening catches against your gear and taps the stone. The guard stops, swings his light toward the sound, and sees enough of you to shout."
-    : "You wait at the turn until the guard's weapon hand passes the stair post, then reach to pin it against the rail. He twists before you can take his balance, wrenching free with a shout that carries down the stair."}\n\nAn answering call comes from the inner door, followed by the alarm bell. The guard pulls back toward the landing instead of remaining alone on the platform. Briarhold is Alerted, but the direct door route remains available. ${checkSummary(check)}.`;
-  if (response === "hide") return `You fold into the deepest part of the storage recess, leaving the platform empty when the guard's lamp reaches it. Mara holds a loose frame against the wall so it cannot shift under her sleeve. The guard checks the racks, then stares at the shutters as though the machinery itself has offended him.\n\nAfter a long pause he takes his lamp back down the stairs, calling for the other guards to watch the signal hall. He is still on duty, and Briarhold is Suspicious rather than openly alerted. Another meaningless signal will raise the general alarm. ${checkSummary(check)}.`;
-  return `As the guard rounds the post, you catch his weapon wrist against the rail and turn his balance toward the empty recess. Mara stays behind the shutter frames, clear of the struggle. You lower him to the floor, take the weapon out of his reach, and bind his hands with spare signal cord before he can call down the stair.\n\nThe guard lies breathing in the recess, his hands secured behind him. His missed report leaves Briarhold Suspicious, and another meaningless signal will bring the general alarm. ${checkSummary(check)}.`;
+    ? "You crouch behind the well rail while Mara presses against the wall. A loose fastening catches your gear and taps the boards. The guard stops at the top rung, holds his lamp over the rail, and sees enough of you to shout."
+    : "You wait until the guard steps onto the deck and reaches for his belt. Before you can catch his wrist, he twists away. His shout carries down the well."}\n\nAn answering call comes from the inner door, followed by the alarm bell. The guard backs down the ladder. Briarhold is Alerted, but the direct door route remains available. ${checkSummary(check)}.`;
+  if (response === "hide") return `You crouch behind the guard rail on the south side of the well. Mara tucks her coat against the boards as his lantern passes above you. He exchanges a few words with the signal officer and leans over the sill to look at the yard.\n\nHe takes his lamp back down the ladder and calls for the post to watch the tower. He remains on duty. Briarhold is Suspicious. Another meaningless signal will raise the general alarm. ${checkSummary(check)}.`;
+  return `As the guard steps onto the deck and reaches for his belt, you catch his weapon wrist and draw him down behind the well rail. Mara takes his lamp before it can strike the floor. You secure him with spare shutter cord while the signal officer leans out to answer another shout from the yard.\n\nThe guard lies breathing beside the rail, his hands secured behind him. His missed report leaves Briarhold Suspicious. Another meaningless signal will bring the general alarm. ${checkSummary(check)}.`;
 }
 
 export function getChapter5SignalNarrative(signal: string, state: BriarholdState): string {
-  const transmission = "You pull the chain far enough for all three shutters to open. Colored light falls across the receiving yard, and the work below pauses while the crew look up. ";
+  const transmission = "You pull the chain and all three shutters open. The receiving crew look up at the tower. The foreman reads the panes and calls through the receiving entrance. ";
   const results = {
     "front-gate-alert": state.guardsDistracted
-      ? `${state.investigatorRemoved === "none" ? "The inner guards push back their chairs and hurry" : "The remaining guard pushes back his chair and hurries"} past the service pier toward the receiving yard. Through the opening beside the stair, Mara watches the post empty. The inner door's lock catches the light beneath its handle.`
+      ? `${state.investigatorRemoved === "none" ? "The inner guards hurry" : "The remaining guard hurries"} out through the receiving entrance. From the deck, Mara watches ${state.investigatorRemoved === "none" ? "them" : "him"} pass the wagon on the way to the gate.`
       : state.investigatorRemoved === "none"
         ? "The inner guards hold their post. “Keep the door,” one calls. “The signal room is compromised.” His companion shifts his weapon toward the stairs, and both men settle close to the lock."
         : "The remaining guard holds his post. “Keep the door,” he calls toward the inner passage. “The signal room is compromised.” He shifts his weapon toward the stairs and settles close to the lock.",
@@ -412,7 +441,7 @@ export function getChapter5BattleAftermath(kind: Chapter5BattleKind): string {
   if (kind === "boss") return "The Sentry crashes to the floor. Bracken staggers back, blood running down his sleeve. He snatches a packet of engraved plates from the table. “The routing cipher!” Lio shouts.\n\nYou move to cut Bracken off. He looks straight at you, then kicks the cart's brake handle up. The cart lurches downhill. Lio is still cuffed to it. Ahead of him, the open doorway leads straight onto the stone steps.\n\n“LIO!” Mara screams. Lio claws at the cuff. He cannot jump clear. Bracken limps toward the side door. You can reach him or the cart. If you chase him, Lio goes down the stairs.\n\nYou turn toward Lio. Bracken slams the door behind him.";
   if (kind === "door") return "You take the duty key from the fallen guard's belt while Mara watches the junction, then turn it in the inner lock. The door opens onto a thick-walled passage. Answering footsteps carry from somewhere beyond its first bend.";
   if (kind === "gate") return "The receiving guards fall out of the fight, leaving the wagon's path into the station clear. Its driver backs away from the scattered tally boards while Mara follows you through the gate and behind the service wall. The alarm has carried ahead of the party; you reach the landing with Briarhold Alerted.";
-  return "The investigating guard lies disarmed on the platform, his weapon beyond his reach. Mara checks the stairs while you listen to the answering calls farther inside. A door opens beyond the inner post, and hurried boots cross the passage behind it.";
+  return "The investigating guard lies disarmed beside the ladder well, his weapon beyond his reach. The signal officer bolts toward the yard opening and shouts for help. Mara listens at the well while hurried boots cross the passage below.";
 }
 
 export function getChapter5BrakeNarrative(lit: boolean, check: SkillCheckResult | null, injury: number): string {
@@ -430,8 +459,15 @@ export function getChapter5Arrival(state: Chapter5SaveState, destination: Chapte
     gate: "You move along the root bank until the receiving wagon fills your view. Its load hides the last stretch beside the wall, while the guards' tally lamp leaves a bright strip across the road.",
     overlook: "You climb back into the shelter's broken wall, leaving the receiving lamps below the fir branches. From this cover you can watch the wagon and trace the runoff below the low window before choosing your approach.",
     ledger: state.carriageStage === "rescued" && !state.ledgerResolved ? "You follow the upper passage with Lio beside Mara. At the lit desk, an officer is gathering pages while a woman beside him watches the doorway." : state.ledgerResolved ? "You return along the records passage and check the officer's bindings by the tally recess before crossing to the lit desk. The crates beside the spare desk still screen the pocket by the stairs." : "You follow the scratch of a pen through the upper doorway and turn left into the pocket behind the spare desk's crates. From the edge of cover you can see the officer beside the woman at the lit desk.",
-    workshop: state.carriageStage === "rescued" && !state.workshopResolved ? "The workshop has fallen quiet. You approach its doorway with Lio and Mara, finding the sealwright beside a travelling bag at the silent press." : state.workshopResolved ? `You pass the workshop partition and return to the workbench. ${state.workshopResolution === "bypassed" ? "The workers have gone down the outer steps, beyond the service door." : "The sealwright remains secured beside the pier."} The tools and mechanical feed are within reach.` : "You descend the narrow service stair and stop outside the workshop doorway. When both workers lean over the press, you and Mara cross the lit aisle one at a time, each moving on the clack of the returning lever. You crouch together behind the cooling rack.",
-    lanterns: "You climb the narrow stair with a hand beneath the rail to keep it from shaking. The warm lamp housings appear above the platform edge, their shutters waiting beside the view of the receiving yard.",
+    workshop: state.carriageStage === "rescued" && !state.workshopResolved ? "The workshop has fallen quiet. You approach its doorway with Lio and Mara, finding the sealwright beside a travelling bag at the silent press." : state.workshopResolved ? `You pass the workshop partition and return to the workbench. ${state.workshopResolution === "bypassed" ? "The workers have gone down the outer steps, beyond the service door." : "The sealwright remains secured beside the pier."} The tools and mechanical feed are within reach.` : "You settle behind the cooling rack, keeping the press and the east stair in sight.",
+    signalLanding: state.node === "lanterns"
+      ? "You climb down one at a time and step onto the lower landing. Mara listens at the mouth of the guard stair."
+      : "You pause at the top of the stairs to listen. Beyond the amber guide, a steep ladder rises into the signal tower.",
+    lanterns: state.brackenDefeated
+      ? "You climb the ladder and step east out of the open well. The signal deck is empty."
+      : state.signalOfficerDefeated
+        ? "You climb to the deck and make for the pane rack. The officer is still secured by the ladder well."
+        : "You climb to the last rung and pause. The officer has turned to check the wagons. From here you can see the speaking tube beside him.",
     crown: state.brackenDefeated ? "You return past the inspection grille to the broken fittings around the route table. Bracken's closed escape door lies beyond it, while the way back to the cart remains clear." : "You pass the inspection grille and approach the broad entrance console, keeping Mara on its sheltered side. Beyond it, the route table occupies the center of the room, with Lio's cart visible farther in.",
     carriage: state.carriageStage === "rescued" ? `You return to the stopped cart with Mara and Lio. The brake holds securely. ${state.cellsOpened ? "Along the adjoining passage, both cell doors stand open beside the lowered release bar." : "Lio turns toward the barred side passage and listens before stepping away from the cart."}` : "You cross the broken floor markings toward Lio's cart. Mara runs beside you, watching her brother struggle with his cuff.",
   };

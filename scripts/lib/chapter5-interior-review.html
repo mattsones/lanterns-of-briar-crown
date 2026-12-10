@@ -23,10 +23,12 @@ const rescue=/* RESCUE */;
 const hubPaint=/* HUB PAINT */;
 const recordsPaint=/* RECORDS PAINT */;
 const workshopPaint=/* WORKSHOP PAINT */;
+const signalPaint=/* SIGNAL PAINT */;
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);let key=params.get('map')||'overview';
 if(!['overview','rescue',...model.maps.map(m=>m.key)].includes(key))key='overview';
 $('interior-paint').checked=params.get('paint')==='1';
+$('guide').checked=params.get('guide')==='1';
 let currentNode=model.maps.find(m=>m.key===key)?.defaultNode||'hub';
 const isPhone=innerWidth<600;$('frame').value=isPhone?(innerWidth<410?'phone390':'phone430'):'desktop';$('labels').checked=!isPhone;
 function current(){return model.maps.find(m=>m.key===key);}
@@ -34,7 +36,7 @@ function options(){return Object.fromEntries(['paths','labels','light','party','
 function selectMap(next,node){key=next;currentNode=node||current()?.defaultNode||'hub';draw();}
 function walk(direction){const m=current();if(!m)return;const edge=neighbors(m,currentNode).find(e=>e.direction===direction);if(edge){currentNode=edge.target;draw();}}
 function draw(){
-  const m=current(),frame=model.frames[$('frame').value];$('interior-paint-option').hidden=!['hub','ledger','workshop'].includes(key);$('interior-paint-label').textContent=key==='hub'?'Painted hub':'Painted '+(m?.shortTitle.toLowerCase()||'');$('stage').style.setProperty('--map-width',frame.mapWidth+'px');
+  const m=current(),frame=model.frames[$('frame').value];$('interior-paint-option').hidden=!['hub','ledger','workshop','lanterns'].includes(key);$('interior-paint-label').textContent=key==='hub'?'Painted hub':'Painted '+(m?.shortTitle.toLowerCase()||'');$('stage').style.setProperty('--map-width',frame.mapWidth+'px');
   for(const b of document.querySelectorAll('[data-map]'))b.setAttribute('aria-pressed',String(b.dataset.map===key));
   $('node').disabled=!m;for(const b of document.querySelectorAll('[data-direction]'))b.disabled=!m;
   if(key==='overview'){
@@ -42,7 +44,8 @@ function draw(){
   }else if(key==='rescue'){
     $('stage').innerHTML='<img id="accepted-rescue" alt="Existing approved rescue room painting" src="'+rescue[$('guide').checked?'open':'closed']+'">';$('map-title').textContent='Existing rescue painting · unchanged';$('description').textContent='The hub inner post joins the west inspection gallery. Look north through the grille first, then return to the entry and follow the lower aisle. This preview is the fixed background; cart, people, cuff, brake and cell states remain separate in the game.';
   }else{
-    const paintedMaps={hub:hubPaint[$('guide').checked?'open':'closed'],ledger:recordsPaint,workshop:workshopPaint};
+    const guideState=$('guide').checked?'open':'closed';
+    const paintedMaps={hub:hubPaint[guideState],ledger:recordsPaint,workshop:workshopPaint,lanterns:signalPaint[guideState]};
     const painting=$('interior-paint').checked?paintedMaps[key]:undefined;
     $('stage').innerHTML=drawInterior(model,key,{...options(),painting});$('map-title').textContent=m.title+' · '+(m.level>0?'+':'')+m.level.toFixed(1)+' m';$('description').textContent=m.description;
   }

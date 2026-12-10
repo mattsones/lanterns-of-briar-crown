@@ -204,6 +204,7 @@ export function isChapter5ProgressValid(s: Chapter5SaveState) {
     s.returnedToBramblecross && !town.includes(s.node) ||
     s.departed && !s.returnedToBramblecross && !wilderness.includes(s.node)) return false;
   if (s.pendingBattle === "tuskers" && (s.node !== "hollow" || !s.departed || s.returnRoute !== "tusker-hollow" || s.tuskersDefeated) ||
+    s.pendingBattle === "signalOfficer" && (s.node !== "lanterns" || !s.started || s.signalOfficerDefeated || s.brackenDefeated || s.briarhold.investigatorPending) ||
     s.pendingBattle === "officer" && (s.node !== "ledger" || s.ledgerResolved || s.brackenDefeated) ||
     s.pendingBattle === "workshop" && (s.node !== "workshop" || s.workshopResolved || s.brackenDefeated)) return false;
   return true;

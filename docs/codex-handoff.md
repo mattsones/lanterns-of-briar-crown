@@ -4,13 +4,19 @@ This file is the starting point for Codex.
 
 Story-writing work must also follow `docs/story/writing-rules.md`. Singular characters use he/him or she/her; *they/them/their* is reserved for genuinely plural antecedents.
 
-## Latest Handoff — 2026-11-24
+## Latest Handoff — 2026-12-09
 
-**Resume Chapter 5 non-map art review at piece 33, Immediate Reunion.** Pieces 1–32 have owner decisions. First Grille Sight v07, Crown Table v03 and Cart Rescue v12 are accepted. Keep Measured Cut v02 on file and combat buttons text-only for now. Pieces 33–42 still await the owner's image-by-image review. [Review decisions and revised candidates](art/chapter-5-remaining-art.md) · [Art review gallery](../assets/reference/concepts/chapter-5-non-map-v01/review.html)
+**Chapter 5 non-map art review is complete.** Private Case Reading v04 is accepted and wired into the playable chapter with the rest of the reviewed scenes, cast, loot and evidence art. Measured Cut v02 stays on file and combat buttons are text-only. [Review decisions and revised candidates](art/chapter-5-remaining-art.md) · [Art review gallery](../assets/reference/concepts/chapter-5-non-map-v01/review.html)
+
+**Signal tower now playable.** The approved v06 maps and scene art use a steep ladder between the guide landing and the signal deck. The party moves first while the officer watches the yard and must subdue him before using the controls. He calls down the speaking tube on his second turn. His portrait appears in combat and on the deck map. Sending the diversion upstairs and opening the amber guide downstairs are separate actions. [Painted map integration](art/chapter-5-painted-map-integration.md)
+
+**Briarhold main floor now playable.** The v03 paintings replace the schematic service landing, hub, inner post, and court. At the foot of the workshop stair, the party can cross to the cooling rack one at a time, confront the workers, or try to sneak upstairs. The guard-bay peek shows the occupied post from cover, with separate art for one or two guards. [Painted map integration](art/chapter-5-painted-map-integration.md)
+
+**Briarhold map cleanup after testing.** Keep the small icons and waypoint dots visible during testing. Once testing is complete, remove those overlays from the painted maps while retaining their underlying movement stops and routes.
 
 ## Handoff — 2026-11-23
 
-**Next map: paint the signal platform.** Use the approved square layout for guide-closed and guide-open paintings. Keep the crossing exposed to the guard stair, the eastern operating controls screened, and the separate amber guide lamp distinct from the three signal lamps. Check both paintings against the same walkable overlay at desktop and both phone sizes. The finished hub pair still needs runtime registration. Rainroot return needs a scale and navigation master before painting. [Remaining art checklist](art/chapter-5-remaining-art.md)
+**Signal tower painting review.** The v06 set has a steeper ladder, a darker lower landing, and a shorter upper well. The lower center screen, ladder ledge, and south and west wall pipes are gone. The amber guide has a closed/open pair below, and the three signal lamps face the receiving yard from the west opening above. Once reviewed, register the two-level route and verify visibility from the guard stair and from the officer's station at the east step-off. The finished hub pair still needs runtime registration. Rainroot return needs a scale and navigation master before painting. [Remaining art checklist](art/chapter-5-remaining-art.md)
 
 **The owner has not reviewed the large non-map batch.** At the next review, walk through each of the 42 new images individually. Explain what it depicts, where it would appear, and which story state it serves, then record the owner's accept, reject, or revise decision before promoting that candidate. The four previously approved Briarhold portraits are included for comparison. [Art review gallery](../assets/reference/concepts/chapter-5-non-map-v01/review.html)
 

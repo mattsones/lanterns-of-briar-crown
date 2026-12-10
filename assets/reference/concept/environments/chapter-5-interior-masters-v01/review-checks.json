@@ -196,6 +196,29 @@
       "navigation": true
     }
   ],
+  "paintedSignalChecks": [
+    {
+      "frame": "desktop",
+      "width": 870,
+      "height": 870,
+      "pairedPaintings": true,
+      "workshopCrossingAndGuardStair": true
+    },
+    {
+      "frame": "phone390",
+      "width": 332,
+      "height": 332,
+      "pairedPaintings": true,
+      "workshopCrossingAndGuardStair": true
+    },
+    {
+      "frame": "phone430",
+      "width": 372,
+      "height": 372,
+      "pairedPaintings": true,
+      "workshopCrossingAndGuardStair": true
+    }
+  ],
   "pageErrors": [],
   "networkRequests": []
 }

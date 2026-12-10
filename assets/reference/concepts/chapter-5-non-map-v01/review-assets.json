@@ -291,18 +291,18 @@
     {
       "id": "immediate-reunion",
       "kind": "scene",
-      "native": "immediate-reunion-v01.png",
-      "preview": "immediate-reunion-v01.webp",
-      "promptFile": "prompt-immediate-reunion.md",
+      "native": "immediate-reunion-v02.png",
+      "preview": "immediate-reunion-v02.webp",
+      "promptFile": "prompt-immediate-reunion-v02.md",
       "width": 1672,
       "height": 941
     },
     {
       "id": "adjoining-cells",
       "kind": "scene",
-      "native": "adjoining-cells-v01.png",
-      "preview": "adjoining-cells-v01.webp",
-      "promptFile": "prompt-adjoining-cells.md",
+      "native": "adjoining-cells-v03.png",
+      "preview": "adjoining-cells-v03.webp",
+      "promptFile": "prompt-adjoining-cells-v03.md",
       "width": 1672,
       "height": 941
     },
@@ -318,9 +318,9 @@
     {
       "id": "dawn-departure",
       "kind": "scene",
-      "native": "dawn-departure-v01.png",
-      "preview": "dawn-departure-v01.webp",
-      "promptFile": "prompt-dawn-departure.md",
+      "native": "dawn-departure-v02.png",
+      "preview": "dawn-departure-v02.webp",
+      "promptFile": "prompt-dawn-departure-v02.md",
       "width": 1672,
       "height": 941
     },
@@ -354,9 +354,9 @@
     {
       "id": "return-bridge",
       "kind": "scene",
-      "native": "return-bridge-v01.png",
-      "preview": "return-bridge-v01.webp",
-      "promptFile": "prompt-return-bridge.md",
+      "native": "return-bridge-v04.png",
+      "preview": "return-bridge-v04.webp",
+      "promptFile": "prompt-return-bridge-v04.md",
       "width": 1672,
       "height": 941
     },
@@ -372,9 +372,9 @@
     {
       "id": "private-case-reading",
       "kind": "scene",
-      "native": "private-case-reading-v02.png",
-      "preview": "private-case-reading-v02.webp",
-      "promptFile": "prompt-private-case-reading-v02.md",
+      "native": "private-case-reading-v04.png",
+      "preview": "private-case-reading-v04.webp",
+      "promptFile": "prompt-private-case-reading-v04.md",
       "width": 1672,
       "height": 941
     }

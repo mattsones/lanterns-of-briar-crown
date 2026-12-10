@@ -2,14 +2,24 @@
 
 The accepted approach v05 and rescue-room v02 paintings are now playable backgrounds in Chapter 5. This is a bounded adapter around the existing chapter, not a replacement of its tile/node movement or story progression. Other rooms and the return journey retain the schematic map until their own paintings are ready.
 
-The approved records room v06 is also playable as a square crop. The upper stair and threshold save as footsteps, and the left turn into crate cover opens the existing records scene. Returning along the stair applies the usual distraction consequence. The named room and hub buttons still walk the full route in one action.
+The approved records room v06 is also playable as a square crop. One move from the upper stair goes around the bend into crate cover and opens the records scene. Returning along the stair applies the usual distraction consequence. The named room and hub buttons still walk the full route in one action.
 
-The approved workshop v02 is playable beneath the hub. Its square painting follows the exposed crossing to rack cover. Work, diversion and captive states remain separate from the painting, and the east stair still connects to the signal platform through the workshop.
+The approved workshop v02 is playable beneath the hub. The workshop illustration and approach choices appear at the foot of the service stair while the workers are active. The party can cross to rack cover one at a time, confront the workers, or try to sneak directly to the east stair and the lower landing of the signal tower.
+
+The main-floor hub v03 is playable in both guide-light states. Gate and culvert arrivals share the service landing. The covered passage turns directly down to the workshop, the north stair reaches records, and the guard corridor turns south before reaching the inner post and tower stairs. The route to the sheltered court has separate approach, passage, and threshold stops after Lio's rescue.
+
+An occupied inner post interrupts movement at the guard-bay bend. The player can peek and withdraw from cover, or step into view and answer the guard. A successful bluff sends the detail to the receiving yard and leaves the lock intact. An exposed party must resolve the challenge before continuing.
+
+The approved signal tower v06 is playable on two square maps. The lower landing joins the workshop, inner post and ladder, with a closed/open guide pair. The upper deck holds the signal panes and officer. A ladder transition crosses the two crops while the guard stair remains the route to the inner post. Narrative art includes both lower states, the bound shutter, the signal deck, the investigating guard at the ladder, and the speaking-tube mouthpiece in the Crown Table room.
+
+The signal officer blocks access to the pane controls until he is subdued. The party acts first while he watches the yard. If he survives two turns of his own, he calls down the speaking tube and alerts the inner post.
 
 ## Production assets and framing
 
 | Runtime asset | Source and treatment |
 |---|---|
+| `assets/maps/briarhold-hub-closed-v03.webp`, `assets/maps/briarhold-hub-open-v03.webp` | Approved 2048×1536 main-floor pair. Guard, searching lamp, timber load and captive overlays follow the chapter state. |
+| `assets/maps/briarhold-signal-tower-landing-closed-v06.webp`, `assets/maps/briarhold-signal-tower-landing-open-v06.webp`, `assets/maps/briarhold-signal-tower-deck-v06.webp` | Approved 2048×2048 tower paintings. The ladder and deck controls use the existing corridor and scene actions. |
 | `assets/maps/briarhold-workshop-v02.webp` | Approved 2048×2048 workshop painting. Supervisor and laborer remain state overlays. |
 | `assets/maps/briarhold-records-v06.webp` | Approved 2048×2048 records painting. Officer and clerk remain state overlays. |
 | `assets/maps/briarhold-approach-v05.webp` | Full 2048×1152 accepted approach, 334,964 bytes; shelter off the road and natural wet drainage preserved |
