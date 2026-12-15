@@ -34,7 +34,7 @@ export const CH5_NODES = {
   woodsman: { x: 2, y: 1, label: "Woodsman's clearing", icon: "🪵" },
   fork: { x: 3, y: 1, label: "Root-hollow fork", icon: "↗️" },
   detour: { x: 3, y: 0, label: "High-ground detour", icon: "🥾" },
-  longTrail: { x: 4, y: 0, label: "Fern-bank crossing", icon: "🌿" },
+  longTrail: { x: 4, y: 0, label: "Bridge descent", icon: "↘" },
   hollow: { x: 3, y: 2, label: "Tusker hollow", icon: "🐗" },
   hollowEdge: { x: 4, y: 2, label: "Far hollow bank", icon: "🪨" },
   eastRoad: { x: 4, y: 1, label: "Eastern trail", icon: "🛤️" },
@@ -163,6 +163,7 @@ export function normalizeChapter5Save(value: unknown): Chapter5SaveState {
   if (!next.checks || typeof next.checks !== "object" || Array.isArray(next.checks) ||
     Object.entries(next.checks).some(([key, check]) => !["culvert", "receiving", "investigator", "ledgerOfficer", "guardBluff", "silverFizzpop"].includes(key) || !validCheck(check))) return fail();
   const brewCheck = next.checks.silverFizzpop;
+  if (brewCheck && raw.silverFizzpopAttempts === undefined) next.silverFizzpopAttempts = 1;
   if (brewCheck && (!next.silverleafHarvested || brewCheck.stat !== CHAPTER_5_CHECKS.silverFizzpop.stat ||
     brewCheck.dc !== CHAPTER_5_CHECKS.silverFizzpop.dc)) return fail();
   const grateCheck = next.checks.culvert;

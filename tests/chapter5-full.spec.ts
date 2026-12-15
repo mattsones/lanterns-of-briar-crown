@@ -105,19 +105,25 @@ async function walkHighTrail(page: Page, camp: () => Promise<void>) {
     await page.locator(`[data-ch5-map-node="${stop}"]`).click();
     await expect(map).toHaveAttribute("data-map-position", stop);
     if (stop === "highTrailStoneGap") {
+      await expect(page.getByTestId("ch5-map-location")).toHaveText("Silverleaf fern bank");
       await expect(page.getByTestId("ch5-feedback")).toContainText("We steeped it in Fizzpop");
       await expect(page.getByTestId("ch5-feedback")).toContainText("Ada Willowmarket will want to know");
-      expect((await saved(page)).player.inventory.silverleaf).toBe(1);
+      const loot = page.getByRole("button", { name: /Loot found.*Silverleaf.*\+3/ });
+      await expect(loot).toBeVisible();
+      await loot.click();
+      expect((await saved(page)).player.inventory.silverleaf).toBe(3);
     }
     if (stop === "highTrailShoulder") await camp();
   }
   await go(page, "longTrail");
+  await expect(page.getByTestId("ch5-map-location")).toHaveText("Bridge descent");
 }
 async function brewWithHesta(page: Page, recipe: "upgrade" | "direct") {
   await a(page, "craft-with-hesta").click();
   const modal = page.getByRole("dialog", { name: "Craft with Hesta" });
   await modal.locator(`[data-recipe-id="${recipe}"]`).getByRole("button", { name: "Craft", exact: true }).click();
   await expect(modal.getByRole("status")).toContainText("You bottle one Silver Fizzpop");
+  await expect(modal.getByRole("status")).toContainText("from Hesta");
   await modal.getByRole("button", { name: "Close", exact: true }).click();
 }
 async function finishTown(page: Page) {
@@ -218,7 +224,7 @@ test("full chapter from the title: ordinary quiet puzzle route, rescue, safe ret
     await expect(a(page, "rest-high-trail")).toHaveCount(0);
     await brewWithHesta(page, "upgrade");
     expect((await saved(page)).player.inventory).toMatchObject({
-      silverleaf: 0, healing_fizzpop: harvested.player.inventory.healing_fizzpop - 1, silver_fizzpop: 1,
+      silverleaf: 2, healing_fizzpop: harvested.player.inventory.healing_fizzpop - 1, silver_fizzpop: 1,
     });
   });
   await go(page, "eastRoad");
@@ -255,7 +261,7 @@ test("a legacy carriage checkpoint with skipped wings finishes all cleanup witho
   await a(page, "safe-detour").click(); await walkHighTrail(page, () => brewWithHesta(page, "direct"));
   await go(page, "eastRoad");
   expect((await saved(page)).player.inventory).toMatchObject({
-    moonmint: 0, bubblecap: 0, silverleaf: 0, healing_fizzpop: before.player.inventory.healing_fizzpop, silver_fizzpop: 1,
+    moonmint: 0, bubblecap: 0, silverleaf: 2, healing_fizzpop: before.player.inventory.healing_fizzpop, silver_fizzpop: 1,
   });
   const done = await finishTown(page);
   expect(done.player.hp).toBe(before.player.hp); // The safe return preserves the court recovery.
@@ -317,25 +323,30 @@ test("the woodsman dialogue scrolls clear of the mobile status bar", async ({ pa
 });
 
 test("a saved high-trail arrival can recover Silverleaf and backtrack to camp to brew", async ({ page }) => {
-  await page.addInitScript(() => { Math.random = () => .5; });
+  await page.addInitScript(() => { Math.random = () => .05; });
   const p = parseDiskSaveText(readFileSync("public/saves/chapter-5-way-home-playtest.json", "utf8")).payload;
   p.chapter5 = { ...p.chapter5!, node: "eastRoad", view: null, woodsmanHeard: true, returnRoute: "safe-detour",
     returnConversationHeard: true };
   await load(page, p);
   await a(page, "recover-silverleaf").click();
+  const loot = page.getByRole("button", { name: /Loot found.*Silverleaf.*\+3/ });
+  await expect(loot).toBeVisible();
+  await loot.click();
   await expect(a(page, "recover-silverleaf")).toHaveCount(0);
   await expect(a(page, "craft-with-hesta")).toHaveCount(0);
   await go(page, "longTrail");
   for (const stop of ["highTrailFernTurn", "highTrailDescent", "highTrailLowerTurn", "highTrailEastBend", "highTrailShoulder"])
     await page.locator(`[data-ch5-map-node="${stop}"]`).click();
   await brewWithHesta(page, "direct");
-  expect((await saved(page)).player.inventory).toMatchObject({ silverleaf: 0, silver_fizzpop: 1 });
+  expect((await saved(page)).player.inventory).toMatchObject({ silverleaf: 2, silver_fizzpop: 1 });
+  await expect(page.getByTestId("ch5-feedback")).toContainText("short of the target");
   await reload(page);
   await expect(a(page, "recover-silverleaf")).toHaveCount(0);
+  await expect(loot).toHaveCount(0);
   expect((await saved(page)).player.inventory.silver_fizzpop).toBe(1);
 });
 
-test("optional tuskers use ordinary level-five combat, save a retry, and rejoin the same ending", async ({ page }) => {
+test("optional tuskers use ordinary combat and can be followed by a reverse high-trail harvest", async ({ page }) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 430, height: 932 });
   await page.addInitScript(() => { Math.random = () => .5; });
@@ -346,11 +357,7 @@ test("optional tuskers use ordinary level-five combat, save a retry, and rejoin 
   const loaded = await saved(page);
   expect(loaded.chapter5).toMatchObject({ brackenDefeated: true, carriageStage: "rescued", clerkFreed: true,
     porterFreed: true, wardenFreed: true, postRescueRested: true, returnRoute: null });
-  await walkToFork(page, true);
-  await a(page, "safe-detour").click();
-  await page.locator('[data-ch5-map-node="highTrailStoneGap"]').click();
-  await go(page, "detour", "fork");
-  await inspect(page); await a(page, "choose-hollow").click(); await inspect(page);
+  await walkToFork(page, true); await a(page, "choose-hollow").click(); await inspect(page);
   const before = await saved(page);
   await a(page, "fight-tuskers").click();
   const battle = page.getByRole("dialog", { name: /Battle/ });
@@ -362,12 +369,31 @@ test("optional tuskers use ordinary level-five combat, save a retry, and rejoin 
   const won = await saved(page);
   expect(won.player.xp).toBe(before.player.xp + 8);
   expect(won.player.inventory.tusker_bristles).toBe(1);
-  expect(won.player.inventory.silverleaf).toBe(1);
+  expect(won.player.inventory.silverleaf || 0).toBe(0);
   expect(won.chapter5.briarhold.alert).toBe(before.chapter5.briarhold.alert);
   await reload(page); await expect(a(page, "fight-tuskers")).toHaveCount(0);
   await back(page); await go(page, "hollowEdge", "eastRoad");
   await expect(a(page, "recover-silverleaf")).toHaveCount(0);
   await expect(a(page, "craft-with-hesta")).toHaveCount(0);
+  await go(page, "longTrail");
+  const climbToCamp = ["highTrailFernTurn", "highTrailDescent", "highTrailLowerTurn", "highTrailEastBend", "highTrailShoulder"];
+  for (const stop of climbToCamp) await page.locator(`[data-ch5-map-node="${stop}"]`).click();
+  await expect(a(page, "rest-high-trail")).toBeVisible();
+  await expect(a(page, "craft-with-hesta")).toHaveCount(0);
+  const campToFernBank = ["highTrailUpperTurn", "highTrailSwitchback", "highTrailClimb", "highTrailStoneGap"];
+  for (const stop of campToFernBank) await page.locator(`[data-ch5-map-node="${stop}"]`).click();
+  const loot = page.getByRole("button", { name: /Loot found.*Silverleaf.*\+3/ });
+  await expect(loot).toBeVisible();
+  await loot.click();
+  expect((await saved(page))).toMatchObject({
+    chapter5: { returnRoute: "tusker-hollow", silverleafHarvested: true, mapWaypoint: "highTrailStoneGap" },
+    player: { inventory: { tusker_bristles: 1, silverleaf: 3 } },
+  });
+  for (const stop of [...campToFernBank.slice(0, -1).reverse(), "highTrailShoulder"])
+    await page.locator(`[data-ch5-map-node="${stop}"]`).click();
+  await brewWithHesta(page, "upgrade");
+  for (const stop of climbToCamp.slice(0, -1).reverse()) await page.locator(`[data-ch5-map-node="${stop}"]`).click();
+  await go(page, "longTrail", "eastRoad"); await inspect(page);
   const done = await finishTown(page);
   expect(done.chapter5).toMatchObject({ returnRoute: "tusker-hollow", tuskersDefeated: true, tuskerBristlesSold: true });
   expect(done.player.xp).toBe(won.player.xp);

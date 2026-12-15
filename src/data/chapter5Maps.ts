@@ -252,7 +252,7 @@ export const CH5_RAINROOT_HIGH_TRAIL_MAP: Chapter5PaintedLayout = {
   nodes: {
     fork: { point: [10.2, 27], portal: true, label: "↓ Return to the fork" },
     detour: { point: [9.3, 24.8] },
-    highTrailStoneGap: { point: [8.1, 19.2], label: "Mossy stone gap" },
+    highTrailStoneGap: { point: [8.1, 19.2], label: "Silverleaf fern bank", icon: "🌿" },
     highTrailClimb: { point: [8.55, 9], label: "Fir slope" },
     highTrailSwitchback: { point: [26.3, 6.8], label: "Upper switchback" },
     highTrailUpperTurn: { point: [22.4, 4], label: "Upper hairpin" },
@@ -260,8 +260,8 @@ export const CH5_RAINROOT_HIGH_TRAIL_MAP: Chapter5PaintedLayout = {
     highTrailEastBend: { point: [44.1, 5.7], label: "East bend" },
     highTrailLowerTurn: { point: [36.3, 9.3], label: "Lower hairpin" },
     highTrailDescent: { point: [43.9, 14.1], label: "Pine descent" },
-    highTrailFernTurn: { point: [35.05, 20.3], label: "Fern turn" },
-    longTrail: { point: [28.2, 24], label: "Lower fern bank" },
+    highTrailFernTurn: { point: [35.05, 20.3], label: "Lower switchback" },
+    longTrail: { point: [28.2, 24], label: "Bridge descent" },
     eastRoad: { point: [26.8, 27], portal: true, label: "↓ Descend to the eastern bridge" },
   },
   edges: [

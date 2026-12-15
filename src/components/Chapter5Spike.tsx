@@ -244,9 +244,11 @@ export function Chapter5Spike({ state, player, companion, stats, blocked, commit
     </div>
     {feedback && (!view || state.pendingBattle) ? <div data-testid="ch5-beat" className="rounded-2xl border border-white/15 bg-slate-900 p-4 text-sm leading-7 sm:p-5">{feedback}</div> : null}
     {!view ? bridgeRecovery : null}
+    {state.mapWaypoint === "highTrailStoneGap" && !state.silverleafHarvested
+      ? action("gather-fern-bank-silverleaf", "Gather Silverleaf at the fern bank", () => change(harvestChapter5Silverleaf)) : null}
     {isAtChapter5HighTrailCamp(state) ? <div className="space-y-2">
       {!state.highTrailRested ? action("rest-high-trail", "Light a small fire and rest", () => change(restChapter5HighTrailCamp)) : null}
-      {action("craft-with-hesta", "Craft with Hesta", openHestaCrafting)}
+      {state.silverleafHarvested ? action("craft-with-hesta", "Craft with Hesta", openHestaCrafting) : null}
     </div> : null}
     {state.pendingBattle && !blocked ? action("resume-battle", "Resume the fight", () => startBattle(stateRef.current)) : null}
     {view && !state.pendingBattle ? <div ref={sceneRef} tabIndex={-1} role="dialog" aria-label={view === "opening" ? "The same night" : view === "investigator" ? "An investigating guard" : view === "guardPeek" ? "Around the guard-bay bend" : view === "guardChallenge" ? "Challenged at the inner post" : view === "workshopPlan" ? "At the foot of the workshop stair" : view === "workshopCaught" ? "Spotted in the workshop" : landmark(view).label}

@@ -18,6 +18,7 @@ import { canCraftRecipe, formatIngredients, gainItem, getBuyPrice, getEquippedCo
 import { formatSaveTimestamp } from "../game/save";
 import { formatBonuses, getDerivedStats } from "../game/stats";
 import { appendChapter1CompanionReaction } from "../story/chapter1";
+import { CHAPTER_5_CHECKS } from "../story/chapter5";
 import { Button, ChoiceButton, ItemIcon, Meter } from "./ui";
 import { HeroArtwork } from "./HeroArtwork";
 import { CompanionPortrait } from "./CompanionPortrait";
@@ -1064,7 +1065,7 @@ export function ShopModal({
     </div>
   );
 }
-export function CraftModal({ player, close, craftRecipe, context = "potionShed", feedback = "", craftDisabled = false }) {
+export function CraftModal({ player, close, craftRecipe, context = "potionShed", feedback = "" }) {
   const withHesta = context === "hestaCamp";
   const isCamp = context === "roadCamp" || withHesta;
   const recipes = withHesta ? SILVER_FIZZPOP_RECIPES : RECIPE_DB;
@@ -1077,7 +1078,7 @@ export function CraftModal({ player, close, craftRecipe, context = "potionShed",
             <div className="text-2xl font-semibold">{title}</div>
             <div className="text-sm text-white/70">
               {withHesta
-                ? "Craft check DC 10. A failed brew uses the Silverleaf and leaves the other ingredients in your pack."
+                ? `Craft check DC ${CHAPTER_5_CHECKS.silverFizzpop.dc}. Hesta adds +${CHAPTER_5_CHECKS.silverFizzpop.hestaBonus} and makes sure your first brew works. On later brews, a failed check uses one Silverleaf.`
                 : isCamp
                 ? "Mix road supplies beside the fire."
                 : "Brew something useful or memorable."}
@@ -1121,7 +1122,7 @@ export function CraftModal({ player, close, craftRecipe, context = "potionShed",
                   <Button
                     className="w-full sm:w-auto"
                     onClick={() => craftRecipe(recipe.id)}
-                    disabled={craftDisabled || !canCraftRecipe(player, recipe)}
+                    disabled={!canCraftRecipe(player, recipe)}
                   >
                     Craft
                   </Button>

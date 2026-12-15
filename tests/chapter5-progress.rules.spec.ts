@@ -234,7 +234,7 @@ test("tusker battle and victory round-trip without changing station awareness or
   expect(progress.applyChapter5ProgressRewards(won, won, hero)).toEqual(hero);
   expect(moveChapter5({ ...won, view: null }, "hollowEdge").node).toBe("hollowEdge");
 });
-test("the high-trail camp brew requires Silverleaf and risks only the herb on failure", () => {
+test("Hesta guarantees the first brew and gives a visible bonus on later attempts", () => {
   const trail = { ...at({ ...depart(), woodsmanHeard: true, returnRoute: "safe-detour" }, "detour"), view: null,
     mapWaypoint: "highTrailStoneGap" } as const;
   const herb = progress.harvestChapter5Silverleaf(trail);
@@ -243,8 +243,14 @@ test("the high-trail camp brew requires Silverleaf and risks only the herb on fa
   expect(progress.harvestChapter5Silverleaf(missed)).toMatchObject({ silverleafHarvested: true, view: null });
   const shortcut = { ...missed, returnRoute: "tusker-hollow" } as const;
   expect(progress.harvestChapter5Silverleaf(shortcut)).toBe(shortcut);
+  const reverseTrail = { ...trail, node: "longTrail", returnRoute: "tusker-hollow", mapWaypoint: "highTrailClimb",
+    tuskersDefeated: true } as const;
+  const reversePickup = walkChapter5MapTo(reverseTrail, "highTrailStoneGap");
+  expect(reversePickup).toMatchObject({ mapWaypoint: "highTrailStoneGap", returnRoute: "tusker-hollow", silverleafHarvested: true });
+  expect(normalizeChapter5Save(reversePickup)).toEqual(reversePickup);
   const player = fixture().player;
-  const stock = progress.applyChapter5ProgressRewards(trail, herb, { ...player, inventory: { ...player.inventory, healing_fizzpop: 1 } });
+  const stock = progress.applyChapter5ProgressRewards(trail, herb, { ...player, inventory: { ...player.inventory, healing_fizzpop: 2 } });
+  expect(stock.inventory.silverleaf).toBe(3);
   const camp = { ...herb, mapWaypoint: "highTrailShoulder" } as const;
   const companion = fixture().companion;
   const rested = progress.restChapter5HighTrailCamp(camp);
@@ -254,12 +260,21 @@ test("the high-trail camp brew requires Silverleaf and risks only the herb on fa
   expect(progress.brewChapter5SilverFizzpop(herb, stock, "upgrade", failed)).toBe(herb);
   expect(progress.brewChapter5SilverFizzpop(camp, player, "upgrade", failed)).toBe(camp);
   const brewed = progress.brewChapter5SilverFizzpop(camp, stock, "upgrade", failed);
+  expect(brewed.checks.silverFizzpop).toMatchObject({ success: true, total: 10 });
+  expect(brewed.feedback).toContain("7 from Hesta = 10 vs DC 10");
+  expect(brewed.feedback).toContain("Without Hesta: 3 vs DC 10 (short of the target)");
   expect(normalizeChapter5Save(brewed)).toEqual(brewed);
-  expect(progress.brewChapter5SilverFizzpop(brewed, stock, "upgrade", failed)).toBe(brewed);
-  const afterFailure = progress.applyChapter5ProgressRewards(camp, brewed, stock);
-  expect(afterFailure.inventory).toMatchObject({ silverleaf: 0, healing_fizzpop: 1 });
-  expect(afterFailure.inventory.silver_fizzpop || 0).toBe(0);
-  expect(progress.applyChapter5ProgressRewards(brewed, brewed, afterFailure)).toEqual(afterFailure);
+  const oldSave = { ...brewed };
+  delete (oldSave as Partial<Chapter5SaveState>).silverFizzpopAttempts;
+  expect(normalizeChapter5Save(oldSave)).toEqual(brewed);
+  const afterSuccess = progress.applyChapter5ProgressRewards(camp, brewed, stock);
+  expect(afterSuccess.inventory).toMatchObject({ silverleaf: 2, healing_fizzpop: 1, silver_fizzpop: 1 });
+  const second = progress.brewChapter5SilverFizzpop(brewed, afterSuccess, "upgrade", failed);
+  expect(second.checks.silverFizzpop).toMatchObject({ success: false, total: 8 });
+  expect(second.feedback).toContain("5 from Hesta = 8 vs DC 10");
+  const afterFailure = progress.applyChapter5ProgressRewards(brewed, second, afterSuccess);
+  expect(afterFailure.inventory).toMatchObject({ silverleaf: 1, healing_fizzpop: 1, silver_fizzpop: 1 });
+  expect(progress.applyChapter5ProgressRewards(second, second, afterFailure)).toEqual(afterFailure);
 });
 test("public welcome, private evidence reading, and closing are separate persisted gates", () => {
   let s: Chapter5SaveState = { ...depart(), woodsmanHeard: true, returnRoute: "safe-detour", returnConversationHeard: true, returnedToBramblecross: true, node: "square", view: "square" };

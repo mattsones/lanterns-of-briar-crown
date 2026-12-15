@@ -64,10 +64,7 @@ export function stepChapter5Map(s: Chapter5SaveState, target: Chapter5MapPoint, 
   if (target === "r02" && !s.brackenDefeated) return { ...s, node: "crown", mapWaypoint: "r02", view: "crown", feedback: "" };
   if (target === "l03") return { ...s, mapWaypoint: "l03", view: "ledger", feedback: "You cross the aisle to the writing desk. Mara joins you beside the captive's chair." };
   if (target === "highTrailStoneGap") return harvestChapter5Silverleaf({ ...s, mapWaypoint: target, feedback: "" });
-  if (target === "highTrailShoulder") {
-    const camp = harvestChapter5Silverleaf({ ...s, mapWaypoint: target, feedback: CHAPTER_5_AFTERMATH.highTrailCamp });
-    return camp.silverleafHarvested && !s.silverleafHarvested ? { ...camp, feedback: `${camp.feedback}\n\n${CHAPTER_5_AFTERMATH.highTrailCamp}` } : camp;
-  }
+  if (target === "highTrailShoulder") return { ...s, mapWaypoint: target, feedback: CHAPTER_5_AFTERMATH.highTrailCamp };
   if (isChapter5MapWaypoint(target)) return { ...s, mapWaypoint: target, feedback: leavingDistraction ? s.feedback : "" };
   if (target === s.node && (source === "s00" || source === "s01" || source === "s04" ||
     source === "s05" || source === "s06" || source === "w02" || source === "courtApproach")) {

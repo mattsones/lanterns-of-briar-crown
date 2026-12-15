@@ -11,7 +11,7 @@ import { buildChapter5BattleEnemies, buildChapter5SaveState, finishChapter5Battl
 import { advanceChapter5SignalOfficerAlarm } from "./game/chapter5Runtime";
 import { rememberChapter5Beat } from "./story/chapter5Beat";
 import { applyChapter5ProgressRewards, applyChapter5Rest, brewChapter5SilverFizzpop, canBrewChapter5SilverFizzpop,
-  harvestChapter5Silverleaf, isAtChapter5HighTrailCamp, isChapter5Complete } from "./game/chapter5Progress";
+  CHAPTER_5_SILVERLEAF_HARVEST, isAtChapter5HighTrailCamp, isChapter5Complete } from "./game/chapter5Progress";
 import { CHAPTER_5_CHECKS } from "./story/chapter5";
 import { getChapter5EntryErrors } from "./game/chapter5";
 import { getBriarholdCompanionGuard, resolveBriarholdBossIntentEffects } from "./game/chapter5Combat";
@@ -841,6 +841,7 @@ export default function LiamsGamePrototype() {
     setToast(`Checkpoint reached: ${label}`);
   };
   const commitChapter5 = (next: Chapter5SaveState, resources: Chapter5Resources = {}) => {
+    const foundSilverleaf = next.silverleafHarvested && !chapter5Ref.current.silverleafHarvested;
     const recovered = applyChapter5Rest(chapter5Ref.current, next, resources.player || player, resources.companion || companion);
     const nextCompanion = recovered.companion;
     next = rememberChapter5Scene(next, nextCompanion, chapter5Ref.current);
@@ -860,6 +861,7 @@ export default function LiamsGamePrototype() {
     if (next.returnedToBramblecross) { setRegion(nextRegion); setPosition(nextPosition); }
     const payload = { ...buildCurrentSavePayload(next.feedback || "Chapter Five checkpoint.", nextPlayer, nextCompanion), chapter5: next, flags: nextFlags, chapterId: 5, region: nextRegion, position: nextPosition };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    if (foundSilverleaf) announce("You add Hesta's bundle of Silverleaf to your pack.", [{ id: "silverleaf", qty: CHAPTER_5_SILVERLEAF_HARVEST }]);
   };
   useEffect(() => {
     if (battle?.rewardKey !== "ch5-signalOfficer") return;
@@ -8546,9 +8548,7 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
               commit={commitChapter5} startBattle={startChapter5Battle}
               openHestaCrafting={() => {
                 const current = chapter5Ref.current;
-                if (!isAtChapter5HighTrailCamp(current)) return;
-                const harvested = harvestChapter5Silverleaf(current);
-                if (harvested !== current) commitChapter5(harvested);
+                if (!isAtChapter5HighTrailCamp(current) || !current.silverleafHarvested) return;
                 setCraftContext("hestaCamp");
                 setCraftOpen(true);
               }}
@@ -8836,7 +8836,6 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
           close={() => setCraftOpen(false)}
           craftRecipe={craftRecipe}
           context={craftContext}
-          craftDisabled={craftContext === "hestaCamp" && !!chapter5.checks.silverFizzpop}
           feedback={craftContext === "hestaCamp" && chapter5.checks.silverFizzpop && chapter5.feedback.startsWith(chapter5.checks.silverFizzpop.label)
             ? chapter5.feedback : ""}
         />
