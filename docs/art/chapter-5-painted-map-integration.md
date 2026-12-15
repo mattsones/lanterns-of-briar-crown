@@ -1,18 +1,28 @@
 # Briarhold painted-map integration — November 18, 2026
 
-The accepted approach v05 and rescue-room v02 paintings are now playable backgrounds in Chapter 5. This is a bounded adapter around the existing chapter, not a replacement of its tile/node movement or story progression. Other rooms and the return journey retain the schematic map until their own paintings are ready.
+Chapter 5 uses painted backgrounds registered to its existing movement stops and story progression. The Rainroot return uses three wilderness maps and Bramblecross’s existing town painting for the homecoming.
 
-The approved records room v06 is also playable as a square crop. One move from the upper stair goes around the bend into crate cover and opens the records scene. Returning along the stair applies the usual distraction consequence. The named room and hub buttons still walk the full route in one action.
+The approved records room v06 is playable as a square crop. One move from the upper stair goes around the bend into crate cover and opens the records scene. Ambushing the officer moves Liam to the tally recess where he binds him. A separate crossing brings Liam to the writing desk and the cuffed clerk. Leaving during the distraction retains the usual alert consequence.
 
 The approved workshop v02 is playable beneath the hub. The workshop illustration and approach choices appear at the foot of the service stair while the workers are active. The party can cross to rack cover one at a time, confront the workers, or try to sneak directly to the east stair and the lower landing of the signal tower.
 
-The main-floor hub v03 is playable in both guide-light states. Gate and culvert arrivals share the service landing. The covered passage turns directly down to the workshop, the north stair reaches records, and the guard corridor turns south before reaching the inner post and tower stairs. The route to the sheltered court has separate approach, passage, and threshold stops after Lio's rescue.
+The main-floor hub v03 is playable in both guide-light states. The gate leads to the service landing. The culvert ladder emerges through a timber hatch in the sheltered court, beside the covered cistern. The court approach, passage, and threshold connect that entry to the service landing. The regroup scene opens after Lio is freed. The covered service passage turns directly down to the workshop, the north stair reaches records, and the guard corridor turns south before reaching the inner post and tower stairs.
 
 An occupied inner post interrupts movement at the guard-bay bend. The player can peek and withdraw from cover, or step into view and answer the guard. A successful bluff sends the detail to the receiving yard and leaves the lock intact. An exposed party must resolve the challenge before continuing.
 
 The approved signal tower v06 is playable on two square maps. The lower landing joins the workshop, inner post and ladder, with a closed/open guide pair. The upper deck holds the signal panes and officer. A ladder transition crosses the two crops while the guard stair remains the route to the inner post. Narrative art includes both lower states, the bound shutter, the signal deck, the investigating guard at the ladder, and the speaking-tube mouthpiece in the Crown Table room.
 
-The signal officer blocks access to the pane controls until he is subdued. The party acts first while he watches the yard. If he survives two turns of his own, he calls down the speaking tube and alerts the inner post.
+The six interior map crossings use the same arrival points for arrow controls and map buttons. The hub stairs meet their records and workshop approaches, the workshop and guard stairs meet the lower tower landing, the ladder meets the deck step-off, and the inner door meets the gallery entrance. The workshop rack, guide lamp and records desk have separate stops inside their rooms.
+
+Bracken challenges the party as they reach the Crown Table chamber entrance. Liam answers from beside the console before choosing to fight. The speaking tube carries a voice only while the signal officer is still at his post.
+
+Scene descriptions and action results share one panel. Actions advance the narration to the current beat, with newly revealed clues and contextual details alongside the outcome. Inspect rereads the room in its current state.
+
+## Rainroot return
+
+The [western ridge map](../../assets/maps/rainroot-west-ridge-v01.webp) covers the dawn trailhead, washed ridge, and Garrick’s clearing. The [eastern crossing map](../../assets/maps/rainroot-east-crossing-v02.webp) shows the shortcut through tusker hollow and both arms of the high trail. The [high fir trail map](../../assets/maps/rainroot-high-trail-v01.webp) follows those arms up through the fir slope and over the rocky shoulder before descending to rejoin the shortcut at the wooden footbridge. The bridge conversation precedes the final leg to town. The [Bramblecross painting](../../assets/maps/bramblecross-town-map-v02.webp) carries the homecoming through the south gate and square to the watchhouse. The return-route and homecoming checks follow the same rules as the graybox.
+
+Climbing and descending place the party at the corresponding end of the ladder. If the signal officer is still on duty, the encounter opens on arrival at the top. The party can rush him while he watches the yard or climb back down. The ladder well is freestanding, with an aisle past its east edge and a passage to the officer’s post. If he survives two turns of his own, he calls down the speaking tube and alerts the inner post. Subdue him before using the pane controls.
 
 ## Production assets and framing
 

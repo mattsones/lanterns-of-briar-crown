@@ -5,6 +5,7 @@ import { CHAPTER_5_EVIDENCE_ITEMS } from "../src/game/chapter5Progress";
 import { parseDiskSaveText, STORAGE_KEY } from "../src/game/save";
 import type { SavePayload } from "../src/game/types";
 import { choice } from "./helpers/saveFixtures";
+import { continueToChapter5Room } from "./helpers/chapter5Rooms";
 
 const fixture = () => parseDiskSaveText(readFileSync("public/saves/chapter-4-complete.json", "utf8")).payload;
 const a = (page: Page, id: string) => choice(page, `ch5-${id}`);
@@ -19,7 +20,7 @@ async function go(page: Page, ...nodes: string[]) {
   for (const node of nodes) {
     if (await a(page, "hub-wait").isVisible()) await back(page);
     await page.locator(`[data-ch5-map-node="${node}"]`).click();
-    if (node === "workshop" && await a(page, "workshop-cross-to-cover").isVisible()) await a(page, "workshop-cross-to-cover").click();
+    await continueToChapter5Room(page, node);
     await expect(page.getByTestId("chapter5-spike")).toHaveAttribute("data-ch5-node", node);
   }
 }
@@ -63,7 +64,9 @@ async function finishCleanup(page: Page) {
   await back(page); await go(page, "crown", "grille", "door", "hub", "ledger"); await inspect(page);
   if (await a(page, "officer-surrender").isVisible()) await a(page, "officer-surrender").click();
   for (const id of ["free-clerk", "take-ledger", "take-instruction"]) if (await a(page, id).isVisible()) await a(page, id).click();
-  await back(page); await go(page, "hub", "workshop"); await inspect(page);
+  await back(page); await go(page, "hub");
+  await expect(page.locator('[data-scene-id="ch5-briarhold-hub"]')).toHaveCount(0);
+  await go(page, "workshop"); await inspect(page);
   if (await a(page, "workshop-surrender").isVisible()) await a(page, "workshop-surrender").click();
   if (await a(page, "free-workshop-porter").isVisible()) await a(page, "free-workshop-porter").click();
   if (await a(page, "take-seals").isVisible()) await a(page, "take-seals").click();
@@ -77,25 +80,67 @@ async function finishCleanup(page: Page) {
   await a(page, "rest-party").click();
   await expect(page.getByTestId("ch5-scene-art")).toHaveAttribute("data-art-key", "service-court-rest");
 }
-async function walkToFork(page: Page) {
-  await a(page, "depart").click();
+async function walkToFork(page: Page, alreadyDeparted = false) {
+  if (!alreadyDeparted) await a(page, "depart").click();
+  const map = page.getByTestId("ch5-painted-map");
+  await expect(map).toHaveAttribute("data-map-id", "rainrootWest");
+  await expect(page.getByTestId("ch5-map-background")).toHaveAttribute("src", /rainroot-west-ridge-v01/);
   await expect(page.getByTestId("ch5-scene-art")).toHaveAttribute("data-art-key", "dawn-departure");
   await back(page); await go(page, "returnRidge", "woodsman");
   await expect(a(page, "hear-woodsman")).toBeVisible();
   await a(page, "hear-woodsman").click();
   await expect(page.getByTestId("ch5-feedback")).toContainText("two adult tuskers");
   await go(page, "fork");
+  await expect(map).toHaveAttribute("data-map-id", "rainrootEast");
+  await expect(map).toHaveAttribute("data-map-position", "fork");
+  await expect(page.getByTestId("ch5-map-background")).toHaveAttribute("src", /rainroot-east-crossing-v02/);
+}
+async function walkHighTrail(page: Page, camp: () => Promise<void>) {
+  const map = page.getByTestId("ch5-painted-map");
+  await expect(map).toHaveAttribute("data-map-id", "rainrootHighTrail");
+  await expect(page.getByTestId("ch5-map-background")).toHaveAttribute("src", /rainroot-high-trail-v01/);
+  await expect(page.locator('[data-ch5-map-node="longTrail"]')).toBeDisabled();
+  for (const stop of ["highTrailStoneGap", "highTrailClimb", "highTrailSwitchback", "highTrailUpperTurn", "highTrailShoulder",
+    "highTrailEastBend", "highTrailLowerTurn", "highTrailDescent", "highTrailFernTurn"]) {
+    await page.locator(`[data-ch5-map-node="${stop}"]`).click();
+    await expect(map).toHaveAttribute("data-map-position", stop);
+    if (stop === "highTrailStoneGap") {
+      await expect(page.getByTestId("ch5-feedback")).toContainText("We steeped it in Fizzpop");
+      await expect(page.getByTestId("ch5-feedback")).toContainText("Ada Willowmarket will want to know");
+      expect((await saved(page)).player.inventory.silverleaf).toBe(1);
+    }
+    if (stop === "highTrailShoulder") await camp();
+  }
+  await go(page, "longTrail");
+}
+async function brewWithHesta(page: Page, recipe: "upgrade" | "direct") {
+  await a(page, "craft-with-hesta").click();
+  const modal = page.getByRole("dialog", { name: "Craft with Hesta" });
+  await modal.locator(`[data-recipe-id="${recipe}"]`).getByRole("button", { name: "Craft", exact: true }).click();
+  await expect(modal.getByRole("status")).toContainText("You bottle one Silver Fizzpop");
+  await modal.getByRole("button", { name: "Close", exact: true }).click();
 }
 async function finishTown(page: Page) {
   await expect(a(page, "return-talk")).toBeVisible(); await a(page, "return-talk").click();
   await expect(page.getByTestId("ch5-feedback")).toContainText("washed-out crossing became a minor delay");
-  await go(page, "townGate"); await back(page); await go(page, "square");
+  await go(page, "townGate");
+  await expect(page.getByTestId("ch5-painted-map")).toHaveAttribute("data-map-id", "bramblecrossReturn");
+  await expect(page.getByTestId("ch5-painted-map")).toHaveAttribute("data-map-position", "townGate");
+  await expect(page.getByTestId("ch5-map-background")).toHaveAttribute("src", /bramblecross-town-map-v02/);
+  await back(page); await go(page, "square");
   expect((await saved(page)).flags.chapterFiveClear).toBe(false);
   await a(page, "homecoming").click();
   await expect(page.getByTestId("ch5-scene-art")).toHaveAttribute("data-art-key", "bramblecross-welcome");
   await expect(page.getByTestId("ch5-feedback")).toContainText("Hollis catches him by both shoulders");
+  const bristles = await saved(page);
+  if (bristles.player.inventory.tusker_bristles) {
+    await a(page, "sell-tusker-bristles").click();
+    expect((await saved(page)).player).toMatchObject({ gold: bristles.player.gold + 4, inventory: { tusker_bristles: 0 } });
+    await expect(a(page, "sell-tusker-bristles")).toHaveCount(0);
+  }
   expect((await saved(page)).flags.briarCrownFactionRevealed).toBe(false);
-  await back(page); await go(page, "watchhouse"); await inspect(page);
+  await a(page, "head-to-watchhouse").click(); await inspect(page);
+  await expect(page.getByTestId("ch5-painted-map")).toHaveAttribute("data-map-position", "watchhouse");
   await expect(a(page, "close-chapter")).toHaveCount(0);
   await a(page, "read-case").click();
   await expect(page.getByTestId("ch5-scene-art")).toHaveAttribute("data-art-key", "private-case-reading");
@@ -128,10 +173,12 @@ test("full chapter from the title: ordinary quiet puzzle route, rescue, safe ret
   await a(page, "cross-ridge").click(); await a(page, "recover").click(); await back(page);
   await go(page, "ridge", "runoff", "culvert"); await inspect(page);
   await a(page, "open-culvert-grate").click(); await a(page, "enter-culvert").click();
+  await go(page, "landing");
   await back(page); await go(page, "hub", "ledger"); await inspect(page);
   await a(page, "resolve-ledger").click();
   await page.evaluate(() => { Math.random = () => .99; }); // Exercise the successful quiet check with the actual fixture bonus.
   await a(page, "secure-ledger").click();
+  await a(page, "approach-writing-desk").click();
   await page.evaluate(() => { Math.random = () => .5; });
   await a(page, "free-clerk").click();
   await a(page, "take-ledger").click(); await a(page, "take-instruction").click(); await a(page, "read-chart").click();
@@ -140,6 +187,7 @@ test("full chapter from the title: ordinary quiet puzzle route, rescue, safe ret
   await back(page); await go(page, "hub", "ledger"); await inspect(page); await a(page, "open-drawer").click();
   await back(page); await go(page, "hub", "workshop", "signalLanding"); await inspect(page);
   await a(page, "climb-signal-ladder").click();
+  await expect(page.getByTestId("ch5-painted-map")).toHaveAttribute("data-map-position", "s02");
   await a(page, "fight-signal-officer").click();
   const slam = page.getByRole("button", { name: /^Pebbleknock Slam/ });
   await slam.click();
@@ -148,17 +196,34 @@ test("full chapter from the title: ordinary quiet puzzle route, rescue, safe ret
   if (!await claimOfficer.isVisible()) await slam.click();
   await claimOfficer.click();
   expect((await saved(page)).chapter5?.briarhold.alert).toBe("quiet");
+  await go(page, "lanterns"); await inspect(page);
   for (const [i, pane] of ["red", "amber", "blue"].entries()) await page.getByLabel(`${["Left", "Center", "Right"][i]} lantern pane`).selectOption(pane);
-  await a(page, "transmit").click(); await a(page, "descend-signal-ladder").click(); await a(page, "uncover-gold").click(); await a(page, "restore-gold").click();
+  await a(page, "transmit").click(); await a(page, "descend-signal-ladder").click();
+  await go(page, "signalLanding"); await inspect(page); await a(page, "uncover-gold").click(); await a(page, "restore-gold").click();
   await back(page); await go(page, "door"); await inspect(page); await a(page, "unlock-door").click();
   await back(page); await go(page, "grille"); await a(page, "recognize-lio").click(); await go(page, "crown"); await inspect(page);
-  await a(page, "fight-bracken").click(); await win(page, true);
+  await a(page, "answer-bracken").click(); await a(page, "fight-bracken").click(); await win(page, true);
   for (let i = 0; i < 3; i++) await a(page, "rescue-step").click();
   await page.getByRole("dialog", { name: "Level Up!" }).getByRole("button", { name: /Resolve/ }).click();
   expect((await saved(page)).player).toMatchObject({ level: 5, xp: 33 });
   await finishCleanup(page);
   await reload(page); await expect(a(page, "pack-supplies")).toHaveCount(0);
-  await walkToFork(page); await a(page, "safe-detour").click(); await go(page, "longTrail", "eastRoad");
+  await walkToFork(page); await a(page, "safe-detour").click();
+  const trailMap = page.getByTestId("ch5-painted-map");
+  await walkHighTrail(page, async () => {
+    const harvested = await saved(page);
+    await a(page, "rest-high-trail").click();
+    expect((await saved(page)).chapter5?.highTrailRested).toBe(true);
+    await reload(page);
+    await expect(a(page, "rest-high-trail")).toHaveCount(0);
+    await brewWithHesta(page, "upgrade");
+    expect((await saved(page)).player.inventory).toMatchObject({
+      silverleaf: 0, healing_fizzpop: harvested.player.inventory.healing_fizzpop - 1, silver_fizzpop: 1,
+    });
+  });
+  await go(page, "eastRoad");
+  await expect(trailMap).toHaveAttribute("data-map-id", "rainrootEast");
+  await expect(a(page, "craft-with-hesta")).toHaveCount(0);
   const done = await finishTown(page);
   expect(done.chapter5).toMatchObject({ returnRoute: "safe-detour", tuskersDefeated: false, workshopResolution: "surrendered" });
   expect(done.player.xp).toBe(33);
@@ -168,7 +233,9 @@ test("full chapter from the title: ordinary quiet puzzle route, rescue, safe ret
 test("a legacy carriage checkpoint with skipped wings finishes all cleanup without another mandatory fight", async ({ page }) => {
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => { Math.random = () => .5; });
   const p = fixture(); p.chapter5 = rescued(); p.player.level = 5;
+  Object.assign(p.player.inventory, { moonmint: 1, bubblecap: 1 });
   // Simulate the saved format before the full-chapter fields existed.
   for (const key of ["workshopResolution", "evidence", "cellsOpened", "porterFreed", "wardenFreed", "departed", "caseWallComplete"]) delete p.chapter5[key];
   p.companion = { ...p.companion, recruited: false, hp: 0, id: null };
@@ -185,7 +252,11 @@ test("a legacy carriage checkpoint with skipped wings finishes all cleanup witho
   expect(before.player.gold).toBe(p.player.gold + 12);
   await walkToFork(page);
   await a(page, "choose-hollow").click(); await inspect(page); await back(page); await go(page, "fork"); await inspect(page);
-  await a(page, "safe-detour").click(); await go(page, "longTrail", "eastRoad");
+  await a(page, "safe-detour").click(); await walkHighTrail(page, () => brewWithHesta(page, "direct"));
+  await go(page, "eastRoad");
+  expect((await saved(page)).player.inventory).toMatchObject({
+    moonmint: 0, bubblecap: 0, silverleaf: 0, healing_fizzpop: before.player.inventory.healing_fizzpop, silver_fizzpop: 1,
+  });
   const done = await finishTown(page);
   expect(done.player.hp).toBe(before.player.hp); // The safe return preserves the court recovery.
   expect(done.chapter5.tuskersDefeated).toBe(false);
@@ -225,14 +296,61 @@ test("legacy post-rescue loot and court recovery persist together on phone witho
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
+test("the woodsman dialogue scrolls clear of the mobile status bar", async ({ page }) => {
+  const p = parseDiskSaveText(readFileSync("public/saves/chapter-5-way-home-playtest.json", "utf8")).payload;
+  p.chapter5 = { ...p.chapter5!, node: "woodsman", view: "woodsman", feedback: "" };
+  await page.setViewportSize({ width: 768, height: 620 });
+  await load(page, p);
+  const dialogue = page.getByRole("dialog", { name: /woodsman/i });
+  const bar = page.getByLabel("Adventure status and menu");
+  await expect(a(page, "hear-woodsman")).toBeVisible();
+  for (const width of [768, 390, 1023]) {
+    await page.setViewportSize({ width, height: 620 });
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await expect.poll(async () => {
+      const [sceneBounds, barBounds] = await Promise.all([dialogue.boundingBox(), bar.boundingBox()]);
+      return !!sceneBounds && !!barBounds && sceneBounds.y + sceneBounds.height <= barBounds.y;
+    }).toBe(true);
+  }
+  await a(page, "hear-woodsman").click();
+  await expect(page.getByTestId("ch5-feedback")).toContainText("two adult tuskers");
+});
+
+test("a saved high-trail arrival can recover Silverleaf and backtrack to camp to brew", async ({ page }) => {
+  await page.addInitScript(() => { Math.random = () => .5; });
+  const p = parseDiskSaveText(readFileSync("public/saves/chapter-5-way-home-playtest.json", "utf8")).payload;
+  p.chapter5 = { ...p.chapter5!, node: "eastRoad", view: null, woodsmanHeard: true, returnRoute: "safe-detour",
+    returnConversationHeard: true };
+  await load(page, p);
+  await a(page, "recover-silverleaf").click();
+  await expect(a(page, "recover-silverleaf")).toHaveCount(0);
+  await expect(a(page, "craft-with-hesta")).toHaveCount(0);
+  await go(page, "longTrail");
+  for (const stop of ["highTrailFernTurn", "highTrailDescent", "highTrailLowerTurn", "highTrailEastBend", "highTrailShoulder"])
+    await page.locator(`[data-ch5-map-node="${stop}"]`).click();
+  await brewWithHesta(page, "direct");
+  expect((await saved(page)).player.inventory).toMatchObject({ silverleaf: 0, silver_fizzpop: 1 });
+  await reload(page);
+  await expect(a(page, "recover-silverleaf")).toHaveCount(0);
+  expect((await saved(page)).player.inventory.silver_fizzpop).toBe(1);
+});
+
 test("optional tuskers use ordinary level-five combat, save a retry, and rejoin the same ending", async ({ page }) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 430, height: 932 });
   await page.addInitScript(() => { Math.random = () => .5; });
-  const p = fixture(); p.chapter5 = gathered(); p.player.level = 5; p.player.hp = p.player.maxHp = 54;
-  p.companion.command = "Defend Me"; p.companion.hp = p.companion.maxHp;
-  await load(page, p); await a(page, "pack-supplies").click(); await a(page, "rest-party").click();
-  await walkToFork(page); await a(page, "choose-hollow").click(); await inspect(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Load Save Slot", exact: true }).click();
+  await page.locator('input[type="file"]').setInputFiles("public/saves/chapter-5-way-home-playtest.json");
+  await expect(page.getByTestId("ch5-painted-map")).toHaveAttribute("data-map-position", "dawn");
+  const loaded = await saved(page);
+  expect(loaded.chapter5).toMatchObject({ brackenDefeated: true, carriageStage: "rescued", clerkFreed: true,
+    porterFreed: true, wardenFreed: true, postRescueRested: true, returnRoute: null });
+  await walkToFork(page, true);
+  await a(page, "safe-detour").click();
+  await page.locator('[data-ch5-map-node="highTrailStoneGap"]').click();
+  await go(page, "detour", "fork");
+  await inspect(page); await a(page, "choose-hollow").click(); await inspect(page);
   const before = await saved(page);
   await a(page, "fight-tuskers").click();
   const battle = page.getByRole("dialog", { name: /Battle/ });
@@ -243,11 +361,15 @@ test("optional tuskers use ordinary level-five combat, save a retry, and rejoin 
   await reload(page); await a(page, "resume-battle").click(); await win(page, true);
   const won = await saved(page);
   expect(won.player.xp).toBe(before.player.xp + 8);
+  expect(won.player.inventory.tusker_bristles).toBe(1);
+  expect(won.player.inventory.silverleaf).toBe(1);
   expect(won.chapter5.briarhold.alert).toBe(before.chapter5.briarhold.alert);
   await reload(page); await expect(a(page, "fight-tuskers")).toHaveCount(0);
   await back(page); await go(page, "hollowEdge", "eastRoad");
+  await expect(a(page, "recover-silverleaf")).toHaveCount(0);
+  await expect(a(page, "craft-with-hesta")).toHaveCount(0);
   const done = await finishTown(page);
-  expect(done.chapter5).toMatchObject({ returnRoute: "tusker-hollow", tuskersDefeated: true });
+  expect(done.chapter5).toMatchObject({ returnRoute: "tusker-hollow", tuskersDefeated: true, tuskerBristlesSold: true });
   expect(done.player.xp).toBe(won.player.xp);
   expect(done.player.hp).toBeGreaterThan(0);
 });

@@ -66,6 +66,7 @@ export const CHAPTER_5_CHECKS = {
   silentAmbush: { stat: "Precision", dc: 15 },
   ledgerAmbush: { stat: "Precision", dc: 12 },
   unlitBrake: { stat: "Instinct", dc: 12 },
+  silverFizzpop: { stat: "Craft", dc: 10 },
 } as const;
 
 export const CHAPTER_5_SCENE_IDS = {

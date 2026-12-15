@@ -6,7 +6,7 @@ import { getHeroGrowthArtwork } from "../data/growthArtwork";
 import { BATTLE_CONSUMABLES, ITEM_DB } from "../data/items";
 import { MAPS } from "../data/maps";
 import { getDialoguePortrait } from "../data/portraits";
-import { RECIPE_DB } from "../data/recipes";
+import { RECIPE_DB, SILVER_FIZZPOP_RECIPES } from "../data/recipes";
 import {
   getCompanionCommandHint,
   isCompanionConscious,
@@ -1064,24 +1064,30 @@ export function ShopModal({
     </div>
   );
 }
-export function CraftModal({ player, close, craftRecipe, context = "potionShed" }) {
-  const isRoadCamp = context === "roadCamp";
+export function CraftModal({ player, close, craftRecipe, context = "potionShed", feedback = "", craftDisabled = false }) {
+  const withHesta = context === "hestaCamp";
+  const isCamp = context === "roadCamp" || withHesta;
+  const recipes = withHesta ? SILVER_FIZZPOP_RECIPES : RECIPE_DB;
+  const title = withHesta ? "Craft with Hesta" : isCamp ? "Camp Crafting" : "Potion Shed";
   return (
-    <div className="fixed inset-0 z-30 overflow-y-auto bg-black/50 p-4">
+    <div role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-30 overflow-y-auto bg-black/50 p-4">
       <div className="mx-auto my-8 max-w-2xl rounded-[2rem] border border-white/10 bg-slate-900 p-5">
         <div className="mb-4 flex justify-between gap-4">
           <div>
-            <div className="text-2xl font-semibold">{isRoadCamp ? "Camp Crafting" : "Potion Shed"}</div>
+            <div className="text-2xl font-semibold">{title}</div>
             <div className="text-sm text-white/70">
-              {isRoadCamp
+              {withHesta
+                ? "Craft check DC 10. A failed brew uses the Silverleaf and leaves the other ingredients in your pack."
+                : isCamp
                 ? "Mix road supplies beside the fire."
                 : "Brew something useful or memorable."}
             </div>
           </div>
           <Button onClick={close}>Close</Button>
         </div>
+        {feedback ? <p className="mb-4 text-sm text-amber-100" role="status">{feedback}</p> : null}
         <div className="space-y-3">
-          {Object.values(RECIPE_DB).map((recipe) => {
+          {Object.values(recipes).map((recipe) => {
             const item = ITEM_DB[recipe.resultId];
             const effectText = item.effectText?.replace(
               /^Use: Restore /,
@@ -1091,6 +1097,7 @@ export function CraftModal({ player, close, craftRecipe, context = "potionShed" 
             return (
               <div
                 key={recipe.id}
+                data-recipe-id={recipe.id}
                 className="rounded-2xl border border-white/10 bg-white/5 p-4"
               >
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -1114,7 +1121,7 @@ export function CraftModal({ player, close, craftRecipe, context = "potionShed" 
                   <Button
                     className="w-full sm:w-auto"
                     onClick={() => craftRecipe(recipe.id)}
-                    disabled={!canCraftRecipe(player, recipe)}
+                    disabled={craftDisabled || !canCraftRecipe(player, recipe)}
                   >
                     Craft
                   </Button>

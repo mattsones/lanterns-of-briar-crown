@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { CH5_CART_ART, getChapter5MapPosition, getChapter5PaintedLayout, isChapter5MapWaypoint, type Chapter5MapPoint } from "../data/chapter5Maps";
+import { CH5_CART_ART, CH5_COURT_HATCH, getChapter5MapPosition, getChapter5PaintedLayout, isChapter5CourtPassageOpen, isChapter5MapWaypoint, type Chapter5MapPoint } from "../data/chapter5Maps";
 import { CHAPTER_5_PORTRAITS as portraits } from "../data/chapter5Art";
 import { getItemArtwork } from "../data/itemArtwork";
 import { getDialoguePortrait } from "../data/portraits";
@@ -38,7 +38,9 @@ function ApproachStates({ state }: { state: Chapter5SaveState }) {
 
 function HubStates({ state }: { state: Chapter5SaveState }) {
   const guards = getBriarholdInnerPostGuards(state.briarhold, state.brackenDefeated);
+  const { src, point: [x, y], width, height } = CH5_COURT_HATCH;
   return <>
+    <image data-testid="ch5-court-hatch" href={src} x={x - width / 2} y={y - height / 2} width={width} height={height} />
     {guards > 0 ? <Actor id="inner-post-guard-one" at={[42.3, 17.65]} name="Inner-post guard" artwork={portraits.localGuard} icon="🛡️" size={.48} /> : null}
     {guards > 1 ? <Actor id="inner-post-guard-two" at={[42.45, 18.35]} name="Inner-post guard" artwork={portraits.localGuard} icon="🛡️" size={.48} /> : null}
     {state.hubInterlude === "lamp" ? <Actor id="hub-searching-lamp" at={[35.3, 16.65]} name="Searching lamp" icon="🏮" size={.48} /> : null}
@@ -144,7 +146,7 @@ export function Chapter5PaintedMap({ state, player, companion, blocked, onChoose
   const canChoose = (id: Chapter5MapPoint) => !locked && (isChapter5MapWaypoint(id) ? neighbors.some(n => n.id === id) : id === current || walkChapter5MapTo(state, id, companion) !== state);
   return <div className="space-y-2">
     <div data-testid="ch5-painted-map" data-map-id={layout.id} data-map-position={opening ? "opening" : current} data-map-art={fallback ? "fallback" : "painted"}
-      data-guide-light={state.briarhold.lanternsRestored ? "open" : "closed"} aria-label={layout.id === "briarholdApproach" ? "Briarhold approach" : layout.id === "briarholdHub" ? "Briarhold main floor" : layout.id === "briarholdLedger" ? "Briarhold upper workroom" : layout.id === "briarholdWorkshop" ? "Briarhold lower workroom" : layout.id === "briarholdSignalLanding" ? "Briarhold signal tower landing" : layout.id === "briarholdSignalDeck" ? "Briarhold signal deck" : "Briarhold rescue room"}
+      data-guide-light={state.briarhold.lanternsRestored ? "open" : "closed"} aria-label={layout.name || (layout.id === "briarholdApproach" ? "Briarhold approach" : layout.id === "briarholdHub" ? "Briarhold main floor" : layout.id === "briarholdLedger" ? "Briarhold upper workroom" : layout.id === "briarholdWorkshop" ? "Briarhold lower workroom" : layout.id === "briarholdSignalLanding" ? "Briarhold signal tower landing" : layout.id === "briarholdSignalDeck" ? "Briarhold signal deck" : "Briarhold rescue room")}
       className="ch5-painted-frame" style={{ aspectRatio: layout.aspectRatio }}>
       {!fallback ? <img data-testid="ch5-map-background" className="ch5-map-background" src={src} alt="" draggable={false} onError={() => setFailedSrc(src)} /> : null}
       <svg className="ch5-map-overlays" viewBox={layout.bounds.join(" ")} aria-hidden="true">
@@ -153,20 +155,22 @@ export function Chapter5PaintedMap({ state, player, companion, blocked, onChoose
           {layout.edges.map(edge => {
             const from = layout.nodes[edge.from]!.point;
             const to = layout.nodes[edge.to]!.point;
-            const points = edge.via ? [from, edge.via, to] : [from, to];
+            const points = [from, ...(edge.via || []), to];
             return <polyline key={`${edge.from}-${edge.to}`} points={points.map(point => point.join(",")).join(" ")} />;
           })}
         </g> : null}
       </svg>
-      {Object.entries(layout.nodes).filter(([, node]) => !node.portal).map(([rawId, node]) => {
+      {Object.entries(layout.nodes).filter(([id, node]) => !node.portal &&
+        (id !== "gathering" || state.carriageStage === "rescued") &&
+        (id !== "courtHatch" || isChapter5CourtPassageOpen(state))).map(([rawId, node]) => {
         const id = rawId as Chapter5MapPoint;
         const waypoint = isChapter5MapWaypoint(id);
         const available = canChoose(id);
         return <button key={id} type="button" data-ch5-map-node={id} title={label(id)}
           aria-label={`${id === current ? "Inspect" : "Move to"} ${label(id)}`} aria-current={id === current ? "location" : undefined}
-          disabled={!available} className={`ch5-map-stop${waypoint ? " ch5-map-stop--waypoint" : ""}${available ? " is-available" : ""}`}
+          disabled={!available} className={`ch5-map-stop${waypoint && !node.icon ? " ch5-map-stop--waypoint" : ""}${available ? " is-available" : ""}`}
           style={place(node.point)} onClick={() => id === current && !waypoint ? onInspect() : onChoose(id)}>
-          <span aria-hidden="true">{waypoint ? "·" : (getChapter5Landmark(state, id) || CH5_NODES[id]).icon}</span>
+          <span aria-hidden="true">{node.icon || (waypoint ? "·" : (getChapter5Landmark(state, id) || CH5_NODES[id]).icon)}</span>
         </button>;
       })}
       <div data-testid="ch5-hero-token" className="map-hero-token ch5-hero-token" style={place(heroPoint)} aria-label={`${player.name || "Hero"} at ${opening ? "the road below Briarhold" : label(current)}`}>
@@ -178,8 +182,9 @@ export function Chapter5PaintedMap({ state, player, companion, blocked, onChoose
       <span data-testid="ch5-map-location">{opening ? "The road below Briarhold" : label(current)}</span>
       <label className="flex cursor-pointer items-center gap-2"><input type="checkbox" checked={showPaths} onChange={e => setShowPaths(e.target.checked)} />Show paths</label>
     </div>
-    {layout.id === "briarholdLedger" || layout.id === "briarholdWorkshop" ? <button type="button" data-ch5-map-node="hub" disabled={!canChoose("hub")} className="ch5-map-exit" onClick={() => onChoose("hub")}>↓ Return to the hub</button> : null}
+    {layout.id === "briarholdLedger" || layout.id === "briarholdWorkshop" ? <button type="button" data-ch5-map-node="hub" disabled={!canChoose("hub")} className="ch5-map-exit" onClick={() => onChoose("hub")}>{layout.id === "briarholdLedger" ? "↓" : "↑"} Return to the hub</button> : null}
     {layout.id === "briarholdWorkshop" ? <button type="button" data-ch5-map-node="signalLanding" title={label("signalLanding")} disabled={!canChoose("signalLanding")} className="ch5-map-exit" onClick={() => onChoose("signalLanding")}>→ Up the east stair</button> : null}
+    {layout.id === "briarholdHub" ? <button type="button" data-ch5-map-node="signalLanding" title={label("signalLanding")} disabled={!canChoose("signalLanding")} className="ch5-map-exit" onClick={() => onChoose("signalLanding")}>↓ Up the guard stair</button> : null}
     {layout.id === "briarholdSignalLanding" || layout.id === "briarholdSignalDeck" ? <div className="flex flex-wrap gap-2">
       {(layout.id === "briarholdSignalLanding"
         ? [["workshop", "← Down to the workshop"], ["door", "↑ Down to the inner post"], ["lanterns", "→ Climb the ladder"]] as const
@@ -189,6 +194,13 @@ export function Chapter5PaintedMap({ state, player, companion, blocked, onChoose
     {layout.id === "briarholdCrownTable" ? <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-amber-100/75">
       <button type="button" data-ch5-map-node="door" disabled={!canChoose("door")} className="ch5-map-exit" onClick={() => onChoose("door")}>← Return to the inner post</button>
       <span>{state.briarhold.lanternsRestored ? "Amber guide light" : "Guide shutter closed"} · {state.carriageStage === "rescued" ? "Lio is free" : "Lio is cuffed to the cart"}</span>
+    </div> : null}
+    {layout.id === "rainrootWest" || layout.id === "rainrootEast" || layout.id === "rainrootHighTrail" ? <div className="flex flex-wrap gap-2">
+      {Object.entries(layout.nodes).filter(([, node]) => node.portal).map(([rawId, node]) => {
+        const id = rawId as Chapter5MapPoint;
+        return <button key={id} type="button" data-ch5-map-node={id} title={label(id)} disabled={!canChoose(id)}
+          className="ch5-map-exit" onClick={() => onChoose(id)}>{node.label}</button>;
+      })}
     </div> : null}
   </div>;
 }

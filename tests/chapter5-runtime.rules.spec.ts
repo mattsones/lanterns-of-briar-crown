@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { moveChapter5OnMap } from "../src/game/chapter5Map";
 import { readFileSync } from "node:fs";
 import { abandonLedgerDistraction, buildChapter5SaveState, normalizeChapter5Save, buildChapter5BattleEnemies, chapter5MilestoneXp, distractLedgerOfficer, enterChapter5Culvert, freeLedgerClerk, leaveChapter5GuideLampClosed, restoreChapter5GuideLamp, secureLedgerOfficer, moveChapter5, rememberChapter5Scene, resolveChapter5HubPassage, transmitChapter5Signal, tryChapter5CulvertGrate } from "../src/game/chapter5Runtime";
 import { enterBriarhold, getBriarholdBossProfile, getBriarholdInnerPostGuards } from "../src/game/chapter5";
@@ -166,7 +167,7 @@ test("culvert access requires a saved successful Might check; failure blocks onl
     expect(restored.checks.culvert).toEqual(check);
     if (success) {
       const entered = enterChapter5Culvert(restored);
-      expect(entered).toMatchObject({ node: "landing", view: "landing", briarhold: { entry: "culvert", alert: "quiet" } });
+      expect(entered).toMatchObject({ node: "landing", mapWaypoint: "courtHatch", view: null, briarhold: { entry: "culvert", alert: "quiet" } });
       expect(enterChapter5Culvert(entered)).toBe(entered);
     } else {
       expect(enterChapter5Culvert(restored)).toBe(restored);
@@ -307,7 +308,9 @@ test("ledger access and clerk release require securing the officer; an abandoned
   const alreadyAlerted = abandonLedgerDistraction({ ...distraction, briarhold: { ...distraction.briarhold, alert: "alerted" } });
   expect(alreadyAlerted.briarhold.alert).toBe("alerted");
   const secured = secureLedgerOfficer(distraction, officerCheck(true));
-  const freed = freeLedgerClerk(secured);
+  expect(secured.mapWaypoint).toBe("l02");
+  expect(freeLedgerClerk(secured)).toBe(secured);
+  const freed = freeLedgerClerk(moveChapter5OnMap(secured, "right"));
   expect(abandonLedgerDistraction(freed)).toBe(freed);
   expect(freeLedgerClerk(freed)).toBe(freed);
   expect(freed).toMatchObject({ ledgerResolved: true, ledgerOfficerDistracted: false, clerkFreed: true, briarhold: { spareKeyFound: false, shimFound: false, alert: "quiet" } });
@@ -342,7 +345,7 @@ test("officer ambush saves its one roll, escalates a miss monotonically, and kee
     expect(secured.briarhold.guardsDistracted).toBe(expectedAlert !== "alerted");
     expect(secureLedgerOfficer(secured, officerCheck(!success))).toBe(secured);
     expect(abandonLedgerDistraction(secured)).toBe(secured);
-    const freed = freeLedgerClerk(secured);
+    const freed = freeLedgerClerk(moveChapter5OnMap(secured, "right"));
     expect(freed.clerkFreed).toBe(true);
     const p = payload(); p.chapter5 = freed;
     expect(parseDiskSaveText(serializeDiskSave("Officer check", p)).payload.chapter5).toEqual(freed);

@@ -14,6 +14,12 @@ Story-writing work must also follow `docs/story/writing-rules.md`. Singular char
 
 **Briarhold map cleanup after testing.** Keep the small icons and waypoint dots visible during testing. Once testing is complete, remove those overlays from the painted maps while retaining their underlying movement stops and routes.
 
+**The Rainroot high trail has its own painted map.** The eastern crossing shows the branch at the fork, the shortcut through tusker hollow, and the high trail rejoining at the bridge. The approved western map covers the ridge to Garrick’s clearing. The Chapter 5 homecoming uses the existing Bramblecross town painting from the gate through the square to the watchhouse. [Painted map integration](art/chapter-5-painted-map-integration.md)
+
+**Way home playtest save.** Load [Chapter 5 Way Home Playtest](../public/saves/chapter-5-way-home-playtest.json) from disk to start at the dawn trailhead with Bracken defeated, all four captives rescued, evidence packed, and Liam and Rowan rested. The route choice is open and the pack has the common ingredients for either Silver Fizzpop recipe. The high trail requires stops through the climb, switchbacks, and descent.
+
+**Briarhold narrative uses one panel per beat.** The panel shows the latest action and any newly revealed context. Inspect rereads the current room. [Painted map integration](art/chapter-5-painted-map-integration.md)
+
 ## Handoff — 2026-11-23
 
 **Signal tower painting review.** The v06 set has a steeper ladder, a darker lower landing, and a shorter upper well. The lower center screen, ladder ledge, and south and west wall pipes are gone. The amber guide has a closed/open pair below, and the three signal lamps face the receiving yard from the west opening above. Once reviewed, register the two-level route and verify visibility from the guard stair and from the officer's station at the east step-off. The finished hub pair still needs runtime registration. Rainroot return needs a scale and navigation master before painting. [Remaining art checklist](art/chapter-5-remaining-art.md)

@@ -1,0 +1,5 @@
+# Sheltered court hatch
+
+Generated with the built-in image generator using the guide-closed Briarhold hub painting as the style reference.
+
+Create one small transparent-background prop sprite for a top-down hand-painted fantasy dungeon floor plan. Use reference as visual style and lighting only: Briarhold's cool slate flagstones, worn medieval timber and soft low light. Generate ONLY a compact rectangular open maintenance hatch and the dark opening visible inside it, with the top two rungs of a simple wooden ladder descending below floor level. Thick worn oak boards on a single lid folded flat back on its iron hinges immediately above the opening, dark iron straps, discreet recessed pull. Straight-down orthographic view with square corners and edges aligned to image axes. The narrow hatch opening and lid together make a compact vertical rectangle with mostly straight outer edges. A restrained localized shadow is fine. Transparent alpha around the entire prop, no background floor rectangle, no cistern, no walls, no other props, no characters, no labels. Game map prop, clean silhouette, readable at 45 pixels tall.

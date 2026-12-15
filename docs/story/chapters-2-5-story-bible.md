@@ -1044,7 +1044,7 @@ Mara participates in investigation and ordinary lock work but never fights or be
 
 The Outer Approach includes the ridge, overlook, receiving gate, and service culvert. The player physically reaches the selected entrance after observing it. The central hub joins three short wings and a guarded inner door; a separate Crown Table/cell map holds the climax.
 
-- Environmental evidence reveals the longer service culvert without a discovery check. Its rusted grate requires one saved Might DC 12 lift attempt: success opens a separate quiet crawl-through choice; failure leaves it wedged shut and sends the party back toward the receiving gate. The attempt changes no awareness or resources. This follows the owner's October 18 revision of the previously guaranteed entry route.
+- Environmental evidence reveals the longer service culvert without a discovery check. Its rusted grate requires one saved Might DC 12 lift attempt. Success gives the party a quiet route up a short ladder and through the sheltered service court’s maintenance hatch, beside the covered cistern. The party then walks up to the service landing. Failure wedges the grate shut and sends the party back toward the receiving gate. The lift attempt changes no awareness or resources.
 - Slipping through supply traffic uses Precision or Heart. Success enters Quiet; failure enters Suspicious.
 - Attacking receiving guards enters Alerted, with the consequence stated before commitment.
 

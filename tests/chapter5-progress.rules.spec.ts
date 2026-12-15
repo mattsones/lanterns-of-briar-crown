@@ -5,6 +5,8 @@ import * as progress from "../src/game/chapter5Progress";
 import { parseDiskSaveText, serializeDiskSave } from "../src/game/save";
 import { getBriarholdDepartureErrors } from "../src/game/chapter5";
 import { getChapter5FullOutcome } from "../src/story/chapter5Aftermath";
+import { getChapter5PaintedLayout } from "../src/data/chapter5Maps";
+import { moveChapter5OnMap, walkChapter5MapTo } from "../src/game/chapter5Map";
 
 const fixture = () => parseDiskSaveText(readFileSync("public/saves/chapter-4-complete.json", "utf8")).payload;
 const rescued = (): Chapter5SaveState => ({ ...buildChapter5SaveState(), started: true, node: "carriage", view: "carriage",
@@ -178,21 +180,45 @@ test("the worker can be rescued after the boss, and old cell rescues retain thei
 });
 test("woodsman warning gates both routes; a player may retreat from the hollow and keep all story", () => {
   let s = { ...depart(), node: "woodsman" as const, view: null };
-  expect(moveChapter5(s, "fork").node).toBe("woodsman");
+  expect(getChapter5PaintedLayout(s)?.id).toBe("rainrootWest");
+  expect(moveChapter5OnMap(s, "right").node).toBe("woodsman");
   s = progress.hearChapter5Woodsman(at(s, "woodsman"), fixture().companion) as typeof s;
-  let route = moveChapter5(s, "fork");
+  let route = moveChapter5OnMap(s, "right");
+  expect(getChapter5PaintedLayout(route)?.id).toBe("rainrootEast");
+  expect(walkChapter5MapTo(s, "fork")).toEqual(route);
+  expect(moveChapter5OnMap(route, "left").node).toBe("woodsman");
   route = moveChapter5({ ...route, view: null }, "hollow");
   expect(moveChapter5({ ...route, view: null }, "hollowEdge").node).toBe("hollow");
   route = moveChapter5({ ...route, view: null }, "fork");
-  route = moveChapter5({ ...route, view: null }, "detour");
-  route = moveChapter5({ ...route, view: null }, "longTrail");
-  route = moveChapter5({ ...route, view: null }, "eastRoad");
+  route = walkChapter5MapTo(route, "detour");
+  expect(getChapter5PaintedLayout(route)?.id).toBe("rainrootHighTrail");
+  expect(route).toMatchObject({ node: "detour", mapWaypoint: null });
+  expect(moveChapter5OnMap(route, "down").node).toBe("fork");
+  expect(walkChapter5MapTo(route, "longTrail")).toBe(route);
+  const reverse = { up: "down", down: "up", left: "right", right: "left" } as const;
+  for (const [direction, waypoint] of [["up", "highTrailStoneGap"], ["up", "highTrailClimb"],
+    ["right", "highTrailSwitchback"], ["up", "highTrailUpperTurn"], ["right", "highTrailShoulder"], ["right", "highTrailEastBend"],
+    ["down", "highTrailLowerTurn"], ["right", "highTrailDescent"], ["down", "highTrailFernTurn"]] as const) {
+    const previous = route;
+    route = moveChapter5OnMap(route, direction);
+    expect(route.mapWaypoint).toBe(waypoint);
+    expect(moveChapter5OnMap(route, reverse[direction])).toMatchObject({ node: previous.node, mapWaypoint: previous.mapWaypoint });
+    expect(normalizeChapter5Save(route)).toEqual(route);
+  }
+  route = moveChapter5OnMap(route, "down");
+  expect(route).toMatchObject({ node: "longTrail", mapWaypoint: null });
+  expect(getChapter5PaintedLayout({ ...route, view: null })?.id).toBe("rainrootHighTrail");
+  route = moveChapter5OnMap(route, "down");
+  expect(getChapter5PaintedLayout(route)?.id).toBe("rainrootEast");
+  expect(moveChapter5OnMap(route, "up").node).toBe("longTrail");
   expect(route).toMatchObject({ node: "eastRoad", view: "eastRoad", returnRoute: "safe-detour", tuskersDefeated: false });
   expect(moveChapter5({ ...route, view: null }, "townGate").node).toBe("eastRoad");
   route = progress.hearChapter5ReturnTalk(route, fixture().companion);
-  const town = moveChapter5(route, "townGate");
+  const town = walkChapter5MapTo(route, "townGate");
   expect(town.returnedToBramblecross).toBe(true);
+  expect(getChapter5PaintedLayout(town)?.id).toBe("bramblecrossReturn");
   expect(normalizeChapter5Save(town)).toEqual(town);
+  expect(moveChapter5OnMap(town, "up").node).toBe("square");
 });
 test("tusker battle and victory round-trip without changing station awareness or duplicating experience", () => {
   const s: Chapter5SaveState = { ...depart(), node: "hollow", view: null, woodsmanHeard: true, returnRoute: "tusker-hollow", pendingBattle: "tuskers" };
@@ -203,9 +229,37 @@ test("tusker battle and victory round-trip without changing station awareness or
   const hero = progress.applyChapter5ProgressRewards(s, won, p.player);
   expect(hero.xp).toBe(p.player.xp + 8);
   expect(hero.gold).toBe(p.player.gold);
+  expect(hero.inventory.tusker_bristles).toBe(1);
   expect(finishChapter5Battle(won)).toBe(won);
   expect(progress.applyChapter5ProgressRewards(won, won, hero)).toEqual(hero);
   expect(moveChapter5({ ...won, view: null }, "hollowEdge").node).toBe("hollowEdge");
+});
+test("the high-trail camp brew requires Silverleaf and risks only the herb on failure", () => {
+  const trail = { ...at({ ...depart(), woodsmanHeard: true, returnRoute: "safe-detour" }, "detour"), view: null,
+    mapWaypoint: "highTrailStoneGap" } as const;
+  const herb = progress.harvestChapter5Silverleaf(trail);
+  expect(progress.harvestChapter5Silverleaf(herb)).toBe(herb);
+  const missed = { ...at(trail, "eastRoad"), mapWaypoint: null, view: null, returnConversationHeard: true };
+  expect(progress.harvestChapter5Silverleaf(missed)).toMatchObject({ silverleafHarvested: true, view: null });
+  const shortcut = { ...missed, returnRoute: "tusker-hollow" } as const;
+  expect(progress.harvestChapter5Silverleaf(shortcut)).toBe(shortcut);
+  const player = fixture().player;
+  const stock = progress.applyChapter5ProgressRewards(trail, herb, { ...player, inventory: { ...player.inventory, healing_fizzpop: 1 } });
+  const camp = { ...herb, mapWaypoint: "highTrailShoulder" } as const;
+  const companion = fixture().companion;
+  const rested = progress.restChapter5HighTrailCamp(camp);
+  expect(progress.applyChapter5Rest(camp, rested, { ...stock, hp: 1 }, companion).player.hp).toBe(stock.maxHp);
+  expect(progress.restChapter5HighTrailCamp(rested)).toBe(rested);
+  const failed = { stat: "Craft", roll: 2, bonus: 1, total: 3, dc: 10, success: false, label: "Craft Check" };
+  expect(progress.brewChapter5SilverFizzpop(herb, stock, "upgrade", failed)).toBe(herb);
+  expect(progress.brewChapter5SilverFizzpop(camp, player, "upgrade", failed)).toBe(camp);
+  const brewed = progress.brewChapter5SilverFizzpop(camp, stock, "upgrade", failed);
+  expect(normalizeChapter5Save(brewed)).toEqual(brewed);
+  expect(progress.brewChapter5SilverFizzpop(brewed, stock, "upgrade", failed)).toBe(brewed);
+  const afterFailure = progress.applyChapter5ProgressRewards(camp, brewed, stock);
+  expect(afterFailure.inventory).toMatchObject({ silverleaf: 0, healing_fizzpop: 1 });
+  expect(afterFailure.inventory.silver_fizzpop || 0).toBe(0);
+  expect(progress.applyChapter5ProgressRewards(brewed, brewed, afterFailure)).toEqual(afterFailure);
 });
 test("public welcome, private evidence reading, and closing are separate persisted gates", () => {
   let s: Chapter5SaveState = { ...depart(), woodsmanHeard: true, returnRoute: "safe-detour", returnConversationHeard: true, returnedToBramblecross: true, node: "square", view: "square" };

@@ -11,6 +11,32 @@ const grille = (): Chapter5SaveState => ({ ...approach(), node: "grille", lioSee
   briarhold: { ...approach().briarhold, entry: "culvert", innerDoorOpened: true } });
 function roundTrip(s: Chapter5SaveState) { const p = payload(); p.chapter5 = s; return parseDiskSaveText(serializeDiskSave("Map position", p)).payload.chapter5; }
 
+test("every interior map crossing lands at the corresponding stair or doorway for arrows and map clicks", () => {
+  const base = grille();
+  const crossings = [
+    ["hub", "h02", "up", "ledger", "briarholdLedger", "l00"],
+    ["ledger", "l00", "down", "hub", "briarholdHub", "h02"],
+    ["hub", "h03", "down", "workshop", "briarholdWorkshop", "w00"],
+    ["workshop", "w00", "up", "hub", "briarholdHub", "h03"],
+    ["workshop", "w03", "right", "signalLanding", "briarholdSignalLanding", "s05"],
+    ["signalLanding", "s05", "left", "workshop", "briarholdWorkshop", "w03"],
+    ["door", "guardStair", "down", "signalLanding", "briarholdSignalLanding", "s06"],
+    ["signalLanding", "s06", "up", "door", "briarholdHub", "guardStair"],
+    ["signalLanding", "s00", "right", "lanterns", "briarholdSignalDeck", "s02"],
+    ["lanterns", "s02", "left", "signalLanding", "briarholdSignalLanding", "s00"],
+    ["door", null, "right", "grille", "briarholdCrownTable", "r00"],
+    ["door", "r00", "left", "door", "briarholdHub", null],
+  ] as const;
+  for (const [node, mapWaypoint, direction, portal, mapId, arrival] of crossings) {
+    const start = { ...base, node, mapWaypoint };
+    const end = moveChapter5OnMap(start, direction);
+    expect(getChapter5PaintedLayout(end)?.id, `${node}/${mapWaypoint} to ${portal}`).toBe(mapId);
+    expect(end).toMatchObject({ mapWaypoint: arrival, view: arrival === "s02" ? "lanterns" : null });
+    expect(walkChapter5MapTo(start, portal)).toEqual(end);
+    expect(roundTrip(end)).toEqual(end);
+  }
+});
+
 test("registered painting coordinates and reciprocal arrow aliases match the accepted masters", () => {
   const master = JSON.parse(readFileSync("assets/reference/concept/environments/chapter-5-masters-v01/layout.json", "utf8"));
   for (const [layout, source] of [[CH5_APPROACH_MAP, master.approach], [CH5_RESCUE_MAP, master.rescue]] as const) {
@@ -50,8 +76,11 @@ test("main-floor paths keep the cover, stair turn, guard bend and court approach
     briarhold: { ...grille().briarhold, innerDoorOpened: false } };
   const down = (s: Chapter5SaveState) => moveChapter5OnMap(s, "down");
   const right = (s: Chapter5SaveState) => moveChapter5OnMap(s, "right");
-  expect(down(base)).toBe(base);
-  expect(() => normalizeChapter5Save({ ...base, mapWaypoint: "h06" })).toThrow();
+  const gateArrival = { ...base, briarhold: { ...base.briarhold, entry: "receiving-gate" as const } };
+  expect(down(gateArrival)).toBe(gateArrival);
+  expect(down(base)).toMatchObject({ mapWaypoint: "courtApproach" });
+  expect(() => normalizeChapter5Save({ ...gateArrival, mapWaypoint: "h06" })).toThrow();
+  expect(walkChapter5MapTo(base, "gathering")).toBe(base);
   const passage = right(base);
   expect(passage.mapWaypoint).toBe("h01");
   const turn = down(passage);
@@ -84,7 +113,7 @@ test("main-floor paths keep the cover, stair turn, guard bend and court approach
   expect(gallery).toMatchObject({ node: "door", mapWaypoint: "r00", lioSeen: false });
   expect(roundTrip(gallery)).toEqual(gallery);
   expect(moveChapter5OnMap(gallery, "up").view).toBe("grille");
-  expect(down(bay).node).toBe("signalLanding");
+  expect(down(down(bay))).toMatchObject({ node: "signalLanding", mapWaypoint: "s06" });
 
   const rescued = { ...base, lioSeen: true, brackenDefeated: true, carriageStage: "rescued" as const,
     briarhold: { ...base.briarhold, innerDoorOpened: true } };
@@ -118,22 +147,32 @@ test("the painted workshop retains the hub and signal connections through its co
   expect(moveChapter5OnMap(caught, "right")).toBe(caught);
   expect(sneakPastChapter5Workshop(caught, roll)).toBe(caught);
   const slippedPast = sneakPastChapter5Workshop(plan, { ...roll, roll: 20, total: 20, success: true });
-  expect(slippedPast).toMatchObject({ node: "signalLanding", briarhold: plan.briarhold });
+  expect(slippedPast).toMatchObject({ node: "signalLanding", mapWaypoint: "s05", briarhold: plan.briarhold });
   const workshop = chooseChapter5WorkshopApproach(plan, "cover");
   expect(workshop).toMatchObject({ node: "workshop", view: "workshop", mapWaypoint: null });
-  expect(walkChapter5MapTo(workshop, "hub").node).toBe("hub");
-  const landing = walkChapter5MapTo(workshop, "signalLanding");
+  expect(walkChapter5MapTo(workshop, "hub")).toMatchObject({ mapWaypoint: "h03" });
+  const landingStair = walkChapter5MapTo(workshop, "signalLanding");
+  expect(landingStair).toMatchObject({ node: "signalLanding", mapWaypoint: "s05", view: null });
+  expect(walkChapter5MapTo(landingStair, "workshop")).toMatchObject({ node: "workshop", mapWaypoint: "w03", view: null });
+  const landing = moveChapter5OnMap(landingStair, "right");
   expect(landing).toMatchObject({ node: "signalLanding", view: "signalLanding" });
   const ladder = moveChapter5OnMap(landing, "right");
   expect(ladder.mapWaypoint).toBe("s00");
   expect(roundTrip(ladder)).toEqual(ladder);
-  const deck = moveChapter5OnMap(ladder, "right");
-  expect(deck).toMatchObject({ node: "lanterns", view: "lanterns" });
-  expect(walkChapter5MapTo(deck, "door")).toBe(deck);
-  const stepOff = moveChapter5OnMap(moveChapter5OnMap(deck, "right"), "up");
-  expect(stepOff.mapWaypoint).toBe("s02");
+  const stepOff = moveChapter5OnMap(ladder, "right");
+  expect(stepOff).toMatchObject({ node: "lanterns", mapWaypoint: "s02", view: "lanterns" });
+  expect(moveChapter5OnMap({ ...ladder, signalOfficerDefeated: true }, "right")).toMatchObject({ mapWaypoint: "s02", view: null });
+  expect(walkChapter5MapTo(landing, "lanterns")).toEqual(stepOff);
   expect(roundTrip(stepOff)).toEqual(stepOff);
-  expect(moveChapter5OnMap(stepOff, "left").node).toBe("signalLanding");
+  const officer = moveChapter5OnMap(moveChapter5OnMap(stepOff, "up"), "left");
+  expect(officer).toMatchObject({ node: "lanterns", mapWaypoint: "s04", view: "lanterns" });
+  expect(roundTrip(officer)).toEqual(officer);
+  const deck = moveChapter5OnMap(moveChapter5OnMap(stepOff, "down"), "left");
+  expect(deck).toMatchObject({ node: "lanterns", mapWaypoint: null, view: "lanterns" });
+  expect(walkChapter5MapTo(deck, "door")).toBe(deck);
+  const returned = moveChapter5OnMap(stepOff, "left");
+  expect(returned).toMatchObject({ node: "signalLanding", mapWaypoint: "s00", view: null });
+  expect(walkChapter5MapTo(deck, "signalLanding")).toMatchObject({ node: "signalLanding", mapWaypoint: "s00", view: null });
   expect(walkChapter5MapTo(landing, "door").node).toBe("door");
   expect(() => normalizeChapter5Save({ ...hub, mapWaypoint: "w03" })).toThrow();
 });
@@ -152,8 +191,8 @@ test("records footsteps preserve pre-entry knowledge and return through the same
   const cover = moveChapter5OnMap(ready, "up");
   expect(cover).toMatchObject({ node: "ledger", mapWaypoint: null, view: "ledger" });
   expect(moveChapter5OnMap(cover, "down")).toMatchObject({ mapWaypoint: "l00", view: null });
-  expect(walkChapter5MapTo(hub, "ledger")).toEqual(cover);
-  expect(walkChapter5MapTo(cover, "hub").node).toBe("hub");
+  expect(walkChapter5MapTo(hub, "ledger")).toEqual(ready);
+  expect(walkChapter5MapTo(cover, "hub")).toMatchObject({ mapWaypoint: "h02" });
   expect(() => normalizeChapter5Save({ ...hub, node: "workshop", mapWaypoint: "l00" })).toThrow();
 });
 
@@ -165,11 +204,12 @@ test("rescue arrows observe the north grille, return through E, and respect boss
   expect(s.mapWaypoint).toBe("r00");
   expect(roundTrip(s)).toEqual(s);
   s = moveChapter5OnMap(s, "down");
-  for (let i = 0; i < 4; i++) s = moveChapter5OnMap(s, "right");
-  expect(s.mapWaypoint).toBe("r05");
+  s = moveChapter5OnMap(s, "right");
+  expect(s).toMatchObject({ node: "crown", mapWaypoint: "r02", view: "crown", brackenAnswered: false });
+  expect(roundTrip(s)).toEqual(s);
+  expect(walkChapter5MapTo(grille(), "crown")).toEqual(s);
+  expect(moveChapter5OnMap(s, "right")).toBe(s);
   expect(moveChapter5OnMap(s, "down")).toBe(s);
-  s = moveChapter5OnMap(s, "up");
-  expect(s).toMatchObject({ node: "crown", mapWaypoint: null, view: "crown" });
   expect(walkChapter5MapTo({ ...s, view: null }, "cells")).toEqual({ ...s, view: null });
   const back = walkChapter5MapTo({ ...s, view: null }, "door");
   expect(back).toMatchObject({ node: "door", mapWaypoint: null });
@@ -206,9 +246,9 @@ test("walking out of ordinary scenes acknowledges them and applies abandonment o
   expect(canLeaveChapter5Scene(distracted)).toBe(true);
   expect(walkChapter5MapTo(distracted, "carriage")).toBe(distracted); // An invalid direction cannot dismiss the scene.
   const left = walkChapter5MapTo(distracted, "hub");
-  expect(left).toMatchObject({ node: "hub", ledgerOfficerDistracted: false, ledgerResolved: false, briarhold: { alert: "suspicious" } });
+  expect(left).toMatchObject({ node: "ledger", mapWaypoint: "h02", ledgerOfficerDistracted: false, ledgerResolved: false, briarhold: { alert: "suspicious" } });
   expect(left.seenScenes.ledger).toMatch(/^scene-v1:/);
-  const returned = walkChapter5MapTo(left, "ledger");
+  const returned = moveChapter5OnMap(walkChapter5MapTo(left, "ledger"), "up");
   expect(returned).toMatchObject({ node: "ledger", ledgerOfficerDistracted: false, briarhold: { alert: "suspicious" } });
   expect(leaveChapter5Scene(leaveChapter5Scene(returned)).briarhold.alert).toBe("suspicious");
 });

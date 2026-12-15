@@ -9,7 +9,10 @@ import { MapStage } from "./components/MapStage";
 import { Chapter5Spike } from "./components/Chapter5Spike";
 import { buildChapter5BattleEnemies, buildChapter5SaveState, finishChapter5Battle, getChapter5AreaName, rememberChapter5Scene, type Chapter5Resources, type Chapter5SaveState } from "./game/chapter5Runtime";
 import { advanceChapter5SignalOfficerAlarm } from "./game/chapter5Runtime";
-import { applyChapter5ProgressRewards, applyChapter5Rest, isChapter5Complete } from "./game/chapter5Progress";
+import { rememberChapter5Beat } from "./story/chapter5Beat";
+import { applyChapter5ProgressRewards, applyChapter5Rest, brewChapter5SilverFizzpop, canBrewChapter5SilverFizzpop,
+  harvestChapter5Silverleaf, isAtChapter5HighTrailCamp, isChapter5Complete } from "./game/chapter5Progress";
+import { CHAPTER_5_CHECKS } from "./story/chapter5";
 import { getChapter5EntryErrors } from "./game/chapter5";
 import { getBriarholdCompanionGuard, resolveBriarholdBossIntentEffects } from "./game/chapter5Combat";
 import { Button, ItemIcon, Meter, Panel, StatBadge } from "./components/ui";
@@ -841,6 +844,7 @@ export default function LiamsGamePrototype() {
     const recovered = applyChapter5Rest(chapter5Ref.current, next, resources.player || player, resources.companion || companion);
     const nextCompanion = recovered.companion;
     next = rememberChapter5Scene(next, nextCompanion, chapter5Ref.current);
+    next = rememberChapter5Beat(chapter5Ref.current, next, nextCompanion);
     const nextPlayer = { ...applyChapter5ProgressRewards(chapter5Ref.current, next, recovered.player), checkpointLabel: getChapter5AreaName(next) };
     const nextFlags = { ...flags, chapterFiveStarted: next.started,
       captiveLanternsRestored: next.briarhold.lanternsRestored,
@@ -6994,6 +6998,15 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
     );
   };
   const craftRecipe = (recipeId) => {
+    if (craftContext === "hestaCamp") {
+      if (recipeId !== "direct" && recipeId !== "upgrade") return;
+      const current = chapter5Ref.current;
+      if (!canBrewChapter5SilverFizzpop(current, player, recipeId)) return;
+      const { stat, dc } = CHAPTER_5_CHECKS.silverFizzpop;
+      const next = brewChapter5SilverFizzpop(current, player, recipeId, resolveSkillCheck(derivedStats, stat, dc));
+      if (next !== current) commitChapter5(next);
+      return;
+    }
     const recipe = RECIPE_DB[recipeId];
     if (!recipe || !canCraftRecipe(player, recipe)) return;
     (Object.entries(recipe.ingredients) as [string, number][]).forEach(([id, qty]) =>
@@ -8399,7 +8412,7 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
     !flags.crownDenPatrolEscaped;
 
   return (
-    <div className="storybook-shell min-h-screen p-3 pb-28 text-white sm:p-5 lg:pb-5">
+    <div className="storybook-shell adventure-play-shell min-h-screen p-3 text-white sm:p-5">
       <div className="mx-auto max-w-[96rem]">
         <div className="relative mb-3 flex items-center justify-between gap-3">
           <div>
@@ -8531,6 +8544,14 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
               state={chapter5} player={player} companion={companion} stats={derivedStats}
               blocked={!!(battle || dialogue || adventureMenuOpen || saveModalMode || levelUpPending || shopOpen || craftOpen || interiorScene)}
               commit={commitChapter5} startBattle={startChapter5Battle}
+              openHestaCrafting={() => {
+                const current = chapter5Ref.current;
+                if (!isAtChapter5HighTrailCamp(current)) return;
+                const harvested = harvestChapter5Silverleaf(current);
+                if (harvested !== current) commitChapter5(harvested);
+                setCraftContext("hestaCamp");
+                setCraftOpen(true);
+              }}
             /> : <div className="map-stage-shell">
               <MapStage
                 region={region}
@@ -8815,6 +8836,9 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
           close={() => setCraftOpen(false)}
           craftRecipe={craftRecipe}
           context={craftContext}
+          craftDisabled={craftContext === "hestaCamp" && !!chapter5.checks.silverFizzpop}
+          feedback={craftContext === "hestaCamp" && chapter5.checks.silverFizzpop && chapter5.feedback.startsWith(chapter5.checks.silverFizzpop.label)
+            ? chapter5.feedback : ""}
         />
       ) : null}
       {lootBanner ? (

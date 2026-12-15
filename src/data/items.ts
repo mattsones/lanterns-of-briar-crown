@@ -39,15 +39,19 @@ export const ITEM_DB = {
   warden_chain: { id: "warden_chain", name: "Warden Chain", rarity: "Rare", slot: "trinket1", description: "A heavy chain-token pulled from the cellar guardian.", bonuses: { Guard: 1, Will: 1, Grit: 1 }, skills: ["rootbind"], icon: "⛓️" },
   edden_cloth: { id: "edden_cloth", name: "Edden's Blue Watch Cloth", rarity: "Story", type: "story", description: "A torn strip of blue watch-runner cloth found beside the sealed iron door. Proof that Edden reached the old way below Bramblecross.", icon: "🧵" },
   healing_fizzpop: { id: "healing_fizzpop", name: "Healing Fizzpop", rarity: "Crafted", type: "consumable", description: "Restores HP and turns your hair mint green for a while. Worth it.", effectText: "Use: Restore 10 HP", icon: "🧪" },
+  silver_fizzpop: { id: "silver_fizzpop", name: "Silver Fizzpop", rarity: "Crafted", type: "consumable", description: "Hesta's stronger brew, made by steeping Silverleaf in a Healing Fizzpop.", effectText: "Use: Restore 20 HP", icon: "🧪" },
   trail_snack: { id: "trail_snack", name: "Trail Snack", rarity: "Common", type: "consumable", description: "A crunchy pocket snack that restores a bit of HP.", effectText: "Use: Restore 6 HP", icon: "🥨" },
   fizzberry_handpie: { id: "fizzberry_handpie", name: "Fizzberry Handpie", rarity: "Uncommon", type: "consumable", description: "A flaky pocket pie with suspiciously energetic berries inside.", effectText: "Use: Restore 8 HP", icon: "🥧" },
   bubbleburst_tonic: { id: "bubbleburst_tonic", name: "Bubbleburst Tonic", rarity: "Crafted", type: "consumable", description: "A fizzy brew that pops loudly and heals a little.", effectText: "Use: Restore 4 HP", icon: "🫧" },
   moonmint: { id: "moonmint", name: "Moonmint", rarity: "Common", type: "ingredient", description: "Cool, bright leaves used in cheerful tonics.", icon: "🌿" },
+  silverleaf: { id: "silverleaf", name: "Silverleaf", rarity: "Rare", type: "ingredient", description: "A bundle of pale-backed leaves from the high fir trail. Hesta knows how to steep it in a Healing Fizzpop.", icon: "🌿" },
+  tusker_bristles: { id: "tusker_bristles", name: "Rainroot Tusker Bristles", rarity: "Uncommon", type: "ingredient", description: "Coarse bristles snagged on the bark in tusker hollow. Useful for making stiff brushes.", icon: "🪮" },
   bubblecap: { id: "bubblecap", name: "Bubblecap Mushroom", rarity: "Common", type: "ingredient", description: "A mushroom that literally bubbles when squeezed.", icon: "🍄" },
 };
 
 export const BATTLE_CONSUMABLES = {
   healing_fizzpop: { name: "Healing Fizzpop", heal: 10, description: "A minty burst that restores a solid chunk of HP.", allyTarget: true },
+  silver_fizzpop: { name: "Silver Fizzpop", heal: 20, description: "A strong restorative brewed with Silverleaf.", allyTarget: true },
   trail_snack: { name: "Trail Snack", heal: 6, description: "A quick bite that patches you up in a pinch.", allyTarget: true },
   fizzberry_handpie: { name: "Fizzberry Handpie", heal: 8, description: "A sturdier snack with enough sugar and courage for a fight.", allyTarget: true },
   bubbleburst_tonic: { name: "Bubbleburst Tonic", heal: 4, description: "A fizzy quick-fix with unnecessary sound effects.", allyTarget: true },
@@ -55,7 +59,7 @@ export const BATTLE_CONSUMABLES = {
 
 export const SHOP_PRICES = {
   old_hatchet: 6, turnipwood_blade: 12, pebbleknock_hammer: 19, kettle_helm: 10, briar_vest: 16, giggleleaf_cloak: 17,
-  brackens_sabre: 34,
+  brackens_sabre: 34, tusker_bristles: 8,
   friendmaker_cloak: 14, stormbell_charm: 18, lantern_pin: 15, warden_chain: 26, healing_fizzpop: 7, trail_snack: 5,
   gatewright_hookblade: 32, gatewright_passage_pike: 30, gatewright_counterweight_maul: 34, ironroot_ribplate: 29, low_arch_roothelm: 23, old_waykeeper_helm: 28, fizzberry_handpie: 9, bubbleburst_tonic: 6, moonmint: 4, bubblecap: 4,
 };

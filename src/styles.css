@@ -704,7 +704,16 @@ img[alt^="Portrait of "] {
   }
 }
 
-@media (max-width: 1023px) {
+@media (width < 1024px) {
+  :root:has(.adventure-play-shell) {
+    --mobile-adventure-bar-clearance: calc(7rem + env(safe-area-inset-bottom, 0px));
+    scroll-padding-bottom: var(--mobile-adventure-bar-clearance);
+  }
+
+  .adventure-play-shell {
+    padding-bottom: var(--mobile-adventure-bar-clearance);
+  }
+
   .adventure-workspace-backdrop {
     align-items: flex-end;
   }

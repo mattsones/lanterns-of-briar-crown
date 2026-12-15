@@ -12,7 +12,7 @@ export const CHAPTER_5_SCENES = {
   "workshop-porter-released": { src: new URL("../../assets/scenes/workshop-porter-released-v03.webp", import.meta.url).href, alt: "Mara wraps Orren's wrist beside the press" },
   "signal-landing": { src: new URL("../../assets/scenes/signal-landing-v01.webp", import.meta.url).href, alt: "A steep ladder rises from the dark landing beside the bound amber guide lamp" },
   "signal-landing-open": { src: new URL("../../assets/scenes/signal-landing-open-v01.webp", import.meta.url).href, alt: "The amber reflector casts light down the guard stair beside the tower ladder" },
-  "signal-platform": { src: new URL("../../assets/scenes/signal-platform-v05.webp", import.meta.url).href, alt: "The signal officer watches the yard beside three shuttered lamps on the tower deck" },
+  "signal-platform": { src: new URL("../../assets/scenes/signal-platform-v06.webp", import.meta.url).href, alt: "The signal officer watches the yard beyond the freestanding ladder well on the tower deck" },
   "signal-investigator": { src: new URL("../../assets/scenes/signal-investigator-v01.webp", import.meta.url).href, alt: "An inner guard pauses on the tower ladder while the signal officer watches the yard" },
   "bound-guide-shutter": { src: new URL("../../assets/scenes/bound-guide-shutter-v04.webp", import.meta.url).href, alt: "Briar stems secure the iron shutter directly over the amber guide lamp's reflector" },
   "first-grille-sight": { src: new URL("../../assets/scenes/first-grille-sight-v07.webp", import.meta.url).href, alt: "Through the grille, an officer reads while Lio sits cuffed to the cart" },

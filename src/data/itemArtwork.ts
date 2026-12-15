@@ -28,6 +28,7 @@ const witnessNoteForBramblecrossIcon = new URL(
   import.meta.url,
 ).href;
 const healingFizzpopIcon = new URL("../../assets/icons/items/healing-fizzpop-icon-v01.png", import.meta.url).href;
+const silverFizzpopIcon = new URL("../../assets/icons/items/silver-fizzpop-icon-v01.png", import.meta.url).href;
 const trailSnackIcon = new URL("../../assets/icons/items/trail-snack-icon-v01.png", import.meta.url).href;
 const fizzberryHandpieIcon = new URL("../../assets/icons/items/fizzberry-handpie-icon-v01.png", import.meta.url).href;
 const bubbleburstTonicIcon = new URL("../../assets/icons/items/bubbleburst-tonic-icon-v01.png", import.meta.url).href;
@@ -174,6 +175,10 @@ export const ITEM_ARTWORK: Record<string, ItemArtwork> = {
   healing_fizzpop: {
     src: healingFizzpopIcon,
     alt: "Painted icon of the Healing Fizzpop",
+  },
+  silver_fizzpop: {
+    src: silverFizzpopIcon,
+    alt: "Silver-blue Fizzpop in a corked flask with a silver leaf tag",
   },
   trail_snack: {
     src: trailSnackIcon,

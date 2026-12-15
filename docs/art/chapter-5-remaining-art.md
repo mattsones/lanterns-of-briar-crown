@@ -12,7 +12,7 @@ After testing, remove the small on-map icons and waypoint dots from the painted 
 | Seal workshop | Approved v02 painted and playable | The cast, shim and seal evidence art are wired. Its stair, lamplit crossing, rack cover and signal exit are playable. |
 | Signal platform and tower | Approved v06 maps playable with [guide closed](../../assets/maps/briarhold-signal-tower-landing-closed-v06.webp), [guide open](../../assets/maps/briarhold-signal-tower-landing-open-v06.webp), and the [upper deck](../../assets/maps/briarhold-signal-tower-deck-v06.webp) | Include the climb, officer timing, and separate guide action in the illustrated playthrough. The [lower landing](../../assets/scenes/signal-landing-v01.webp), [open guide scene](../../assets/scenes/signal-landing-open-v01.webp), [bound shutter](../../assets/scenes/bound-guide-shutter-v04.webp), [signal deck](../../assets/scenes/signal-platform-v05.webp) and [Crown Table](../../assets/scenes/crown-table-v04.webp) follow the new layout. |
 | Rescue room and cells | Closed/open v02 painted and playable | The cast portraits and dropped sabre overlay follow the existing encounter and rescue states. |
-| Rainroot return | Schematic | Draw the site and scale master before painting. Establish the long eastward route, Garrick's clearing, high detour, tusker hollow, bridge reconvergence and arrival. Reuse Bramblecross. |
+| Rainroot return | Painted route playable | The [western ridge and clearing](../../assets/maps/rainroot-west-ridge-v01.webp) is approved. Review the [eastern fork and bridge](../../assets/maps/rainroot-east-crossing-v02.webp) and [high fir trail](../../assets/maps/rainroot-high-trail-v01.webp) in play. Bramblecross uses its existing town painting. |
 
 ## Non-map review batch
 

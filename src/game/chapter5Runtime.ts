@@ -6,7 +6,7 @@ import { isCompanionConscious } from "./companions";
 import type { Companion, Player, SkillCheckResult } from "./types";
 import { CHAPTER_5_CHECKS, type LanternArrangement, type LanternPane } from "../story/chapter5";
 import { CHAPTER_5_ACTION_NARRATIVE, getChapter5Arrival, getChapter5BattleAftermath, getChapter5CulvertGrateNarrative, getChapter5EntryNarrative, getChapter5GuideLampOutcome, getChapter5LedgerAmbushNarrative, getChapter5LitSignalOutcome, getChapter5SceneParagraphs, getChapter5SignalNarrative } from "../story/chapter5Narrative";
-import { buildChapter5Progress, isChapter5ProgressValid, isChapter5ReturnCleared, type Chapter5Progress } from "./chapter5Progress";
+import { buildChapter5Progress, harvestChapter5Silverleaf, isChapter5ProgressValid, isChapter5ReturnCleared, type Chapter5Progress } from "./chapter5Progress";
 import { CHAPTER_5_AFTERMATH, getChapter5FullArrival } from "../story/chapter5Aftermath";
 import { getChapter5HallwayOutcome } from "../story/chapter5Hallway";
 import { isChapter5MapPositionValid, type Chapter5MapWaypoint } from "../data/chapter5Maps";
@@ -54,11 +54,13 @@ export type Chapter5SaveState = Chapter5Progress & {
   briarhold: BriarholdState;
   panes: [LanternPane | null, LanternPane | null, LanternPane | null];
   feedback: string;
+  beatContext: string[] | null;
   seenScenes: Partial<Record<Chapter5Node, string>>;
   hubPassages: number;
   hubInterlude: "lamp" | "load" | null;
   recoveryUsed: boolean;
   ledgerResolved: boolean;
+  drawerLatchKnown: boolean;
   ledgerOfficerDistracted: boolean;
   clerkFreed: boolean;
   workshopResolved: boolean;
@@ -67,10 +69,11 @@ export type Chapter5SaveState = Chapter5Progress & {
   signalOfficerDefeated: boolean;
   signalOfficerAlarmStep: 0 | 1 | 2;
   lioSeen: boolean;
+  brackenAnswered: boolean;
   brackenDefeated: boolean;
   carriageStage: CarriageStage;
   brakeCheck: SkillCheckResult | null;
-  checks: Partial<Record<"culvert" | "receiving" | "investigator" | "ledgerOfficer" | "guardBluff", SkillCheckResult>>;
+  checks: Partial<Record<"culvert" | "receiving" | "investigator" | "ledgerOfficer" | "guardBluff" | "silverFizzpop", SkillCheckResult>>;
   milestoneAwarded: boolean;
   pendingBattle: Chapter5BattleKind | null;
   bossProfile: ReturnType<typeof getBriarholdBossProfile> | null;
@@ -80,9 +83,9 @@ export function buildChapter5SaveState(): Chapter5SaveState {
   return {
     ...buildChapter5Progress(),
     version: 1, started: false, node: "overlook", mapWaypoint: null, view: "opening", briarhold: buildBriarholdState(),
-    panes: [null, null, null], feedback: "", seenScenes: {}, hubPassages: 0, hubInterlude: null, recoveryUsed: false, ledgerResolved: false,
-    ledgerOfficerDistracted: false, clerkFreed: false,
-    workshopResolved: false, chartRead: false, goldChannelUncovered: false, lioSeen: false, brackenDefeated: false,
+    panes: [null, null, null], feedback: "", beatContext: null, seenScenes: {}, hubPassages: 0, hubInterlude: null, recoveryUsed: false, ledgerResolved: false,
+    ledgerOfficerDistracted: false, clerkFreed: false, drawerLatchKnown: false,
+    workshopResolved: false, chartRead: false, goldChannelUncovered: false, lioSeen: false, brackenAnswered: false, brackenDefeated: false,
     signalOfficerDefeated: false, signalOfficerAlarmStep: 0,
     carriageStage: "secure-carriage", brakeCheck: null, checks: {}, milestoneAwarded: false,
     pendingBattle: null, bossProfile: null,
@@ -99,6 +102,8 @@ export function normalizeChapter5Save(value: unknown): Chapter5SaveState {
   const raw = value as Partial<Chapter5SaveState>;
   if (raw.version !== 1) return fail();
   const next = { ...defaults, ...raw, briarhold: { ...defaults.briarhold, ...raw.briarhold } };
+  if (raw.drawerLatchKnown === undefined && next.ledgerResolved &&
+    (next.view === "ledger" || !!next.seenScenes?.ledger || next.briarhold.spareKeyFound)) next.drawerLatchKnown = true;
   // Keep a legacy signal already in progress playable.
   if (raw.signalOfficerDefeated === undefined && (next.briarhold.invalidSignals > 0 ||
     next.briarhold.guardsDistracted || next.briarhold.investigatorPending || next.briarhold.investigatorRemoved !== "none")) {
@@ -106,6 +111,16 @@ export function normalizeChapter5Save(value: unknown): Chapter5SaveState {
   }
   // Earlier saves could stop at the records threshold before reaching cover.
   if ((raw.mapWaypoint as unknown) === "l01") next.mapWaypoint = "l00";
+  if (raw.brackenAnswered === undefined) {
+    if (next.pendingBattle === "boss") next.brackenAnswered = true;
+    else if (next.lioSeen && next.briarhold.innerDoorOpened && !next.brackenDefeated &&
+      (next.node === "crown" || next.mapWaypoint === "r02" || next.mapWaypoint === "r03" || next.mapWaypoint === "r04" || next.mapWaypoint === "r05")) {
+      next.node = "crown";
+      next.mapWaypoint = "r02";
+      next.view = "crown";
+      next.feedback = "";
+    }
+  }
   // Keep a porter already encountered/rescued in the old cell layout there.
   // Earlier checkpoints receive the new forced-work detail without a rescue grant.
   if (raw.porterAtWorkshop === undefined) next.porterAtWorkshop = !(raw.cellsOpened || raw.porterFreed || raw.node === "cells" || raw.departed);
@@ -118,6 +133,7 @@ export function normalizeChapter5Save(value: unknown): Chapter5SaveState {
   if (!Object.keys(CH5_NODES).includes(next.node) || ![null, "opening", "investigator", "guardPeek", "guardChallenge", "workshopPlan", "workshopCaught", ...Object.keys(CH5_NODES)].includes(next.view)) return fail();
   if (typeof next.feedback !== "string" || !Array.isArray(next.panes) || next.panes.length !== 3 ||
     next.panes.some((pane) => ![null, "red", "blue", "green", "amber"].includes(pane))) return fail();
+  if (next.beatContext !== null && (!Array.isArray(next.beatContext) || next.beatContext.some(paragraph => typeof paragraph !== "string"))) return fail();
   if (!next.seenScenes || typeof next.seenScenes !== "object" || Array.isArray(next.seenScenes) ||
     Object.entries(next.seenScenes).some(([node, key]) => !Object.keys(CH5_NODES).includes(node) ||
       typeof key !== "string" || !/^scene-v1:[0-9a-f]{8}$/.test(key))) return fail();
@@ -145,7 +161,10 @@ export function normalizeChapter5Save(value: unknown): Chapter5SaveState {
     typeof check.success === "boolean" && check.success === (check.total >= check.dc);
   if (next.brakeCheck !== null && !validCheck(next.brakeCheck)) return fail();
   if (!next.checks || typeof next.checks !== "object" || Array.isArray(next.checks) ||
-    Object.entries(next.checks).some(([key, check]) => !["culvert", "receiving", "investigator", "ledgerOfficer", "guardBluff"].includes(key) || !validCheck(check))) return fail();
+    Object.entries(next.checks).some(([key, check]) => !["culvert", "receiving", "investigator", "ledgerOfficer", "guardBluff", "silverFizzpop"].includes(key) || !validCheck(check))) return fail();
+  const brewCheck = next.checks.silverFizzpop;
+  if (brewCheck && (!next.silverleafHarvested || brewCheck.stat !== CHAPTER_5_CHECKS.silverFizzpop.stat ||
+    brewCheck.dc !== CHAPTER_5_CHECKS.silverFizzpop.dc)) return fail();
   const grateCheck = next.checks.culvert;
   if (grateCheck && (!next.started || grateCheck.stat !== CHAPTER_5_CHECKS.culvertGrate.stat ||
     grateCheck.dc !== CHAPTER_5_CHECKS.culvertGrate.dc || b.entry === "culvert" && !grateCheck.success)) return fail();
@@ -192,7 +211,7 @@ export function tryChapter5CulvertGrate(state: Chapter5SaveState, check: SkillCh
 
 export function enterChapter5Culvert(state: Chapter5SaveState): Chapter5SaveState {
   if (!state.started || state.briarhold.entry || state.node !== "culvert" || state.view !== "culvert" || !state.checks.culvert?.success) return state;
-  return { ...state, node: "landing", view: "landing", briarhold: enterBriarhold(state.briarhold, "culvert"),
+  return { ...state, node: "landing", mapWaypoint: "courtHatch", view: null, briarhold: enterBriarhold(state.briarhold, "culvert"),
     feedback: getChapter5EntryNarrative("culvert", null) };
 }
 
@@ -243,7 +262,7 @@ export function secureLedgerOfficer(state: Chapter5SaveState, check: SkillCheckR
   if (!state.started || !state.briarhold.entry || state.node !== "ledger" || state.view !== "ledger" || state.ledgerResolved || !state.ledgerOfficerDistracted || state.checks.ledgerOfficer) return state;
   const alert = check.success || state.briarhold.alert === "alerted" ? state.briarhold.alert
     : state.briarhold.alert === "quiet" ? "suspicious" : "alerted";
-  return { ...state, ledgerResolved: true, ledgerOfficerDistracted: false,
+  return { ...state, ledgerResolved: true, ledgerOfficerDistracted: false, mapWaypoint: "l02",
     checks: { ...state.checks, ledgerOfficer: check },
     briarhold: { ...state.briarhold, alert,
       guardsDistracted: !check.success && alert === "alerted" ? false : state.briarhold.guardsDistracted },
@@ -251,7 +270,7 @@ export function secureLedgerOfficer(state: Chapter5SaveState, check: SkillCheckR
 }
 
 export function freeLedgerClerk(state: Chapter5SaveState): Chapter5SaveState {
-  if (!state.started || !state.briarhold.entry || state.node !== "ledger" || state.view !== "ledger" || !state.ledgerResolved || state.clerkFreed) return state;
+  if (!state.started || !state.briarhold.entry || state.node !== "ledger" || state.view !== "ledger" || !state.ledgerResolved || state.mapWaypoint === "l02" || state.clerkFreed) return state;
   return { ...state, clerkFreed: true, feedback: state.carriageStage === "rescued" ? CHAPTER_5_AFTERMATH.freeClerkAfterRescue : CHAPTER_5_ACTION_NARRATIVE.freeClerk + (state.briarhold.spareKeyFound
     ? "\n\nShe sees the key beside Mara's wrapped shim and points to it. “That opens the inner door,” she whispers. “Watch for the guards at the post.”"
     : "\n\nShe glances at the lower drawer and whispers, “He keeps a spare inner-door key in there. I watched him lock it away.” Mara crouches beside the drawer and studies its narrow join."), };
@@ -283,7 +302,8 @@ export function getChapter5SceneKey(state: Chapter5SaveState, node: Chapter5Node
   const opportunities: Partial<Record<Chapter5Node, unknown[]>> = {
     ledger: [state.chartRead, state.ledgerResolved && !b.spareKeyFound && b.shimFound,
       state.evidence.includes("transfer-ledger"), state.evidence.includes("genuine-office-instruction")],
-    workshop: [state.porterFreed, state.evidence.includes("false-seals"), !b.workshopDisabled && companion?.id === "moss" && isCompanionConscious(companion)],
+    workshop: [state.porterFreed, state.evidence.includes("false-seals"), canTakeChapter5Shim({ ...state, node, view: node }),
+      !b.workshopDisabled && companion?.id === "moss" && isCompanionConscious(companion)],
     lanterns: [state.chartRead],
     door: [canOpenBriarholdInnerDoor(b)],
     crown: [state.carriageStage === "rescued", state.evidence.includes("examiner-transfer-record")],
@@ -302,8 +322,21 @@ export function rememberChapter5Scene(state: Chapter5SaveState, companion?: Comp
   if (!state.started || state.pendingBattle) return state;
   const presented = state.view === state.node || state.view === null && previous?.view === state.node && previous.node === state.node;
   if (!presented) return state;
+  if (state.node === "ledger" && state.ledgerResolved && state.mapWaypoint !== "l02" && !state.drawerLatchKnown) state = { ...state, drawerLatchKnown: true };
   const key = getChapter5SceneKey(state, state.node, companion);
   return state.seenScenes[state.node] === key ? state : { ...state, seenScenes: { ...state.seenScenes, [state.node]: key } };
+}
+
+export function canTakeChapter5Shim(state: Chapter5SaveState) {
+  return state.started && !!state.briarhold.entry && state.node === "workshop" && state.view === "workshop" &&
+    !state.pendingBattle && state.drawerLatchKnown && !state.briarhold.shimFound &&
+    (state.workshopResolved || state.workshopResolution === "bypassed");
+}
+
+export function takeChapter5Shim(state: Chapter5SaveState): Chapter5SaveState {
+  if (!canTakeChapter5Shim(state)) return state;
+  return { ...state, briarhold: { ...state.briarhold, shimFound: true },
+    feedback: state.workshopResolved ? CHAPTER_5_ACTION_NARRATIVE.takeShim : CHAPTER_5_ACTION_NARRATIVE.retrieveShimAfterDiversion };
 }
 
 export function canLeaveChapter5Scene(state: Chapter5SaveState) {
@@ -328,14 +361,14 @@ export function chooseChapter5WorkshopApproach(state: Chapter5SaveState, approac
     feedback: "The lever snaps against its stop. You cross under the lamp and duck behind the cooling rack. On the next clack, Mara follows. The workers keep their eyes on the press." }, companion);
 }
 
-export function sneakPastChapter5Workshop(state: Chapter5SaveState, check: SkillCheckResult, companion?: Companion): Chapter5SaveState {
+export function sneakPastChapter5Workshop(state: Chapter5SaveState, check: SkillCheckResult): Chapter5SaveState {
   const spec = CHAPTER_5_CHECKS.workshopSneak;
   if (!atChapter5WorkshopPlan(state) || check.stat !== spec.stat || check.dc !== spec.dc) return state;
   if (!check.success) return { ...state, mapWaypoint: "w02", view: "workshopCaught",
     briarhold: { ...state.briarhold, alert: "alerted", guardsDistracted: false },
     feedback: `The sealwright looks up between strokes and sees you in the aisle. She pulls the alarm cord and reaches for her hammer. ${check.label}.` };
-  const next = moveChapter5({ ...state, mapWaypoint: null, view: null }, "signalLanding", companion);
-  return { ...next, feedback: `You cross on the clack of the press and wait in the shadow of the east stair. Mara joins you on the next stroke. The workers stay at the press below as you climb. ${check.label}.` };
+  return { ...state, node: "signalLanding", mapWaypoint: "s05", view: null,
+    feedback: `You cross on the clack of the press and wait in the shadow of the east stair. Mara joins you on the next stroke. The workers stay at the press below as you climb. ${check.label}.` };
 }
 
 export function isChapter5GuardBayOccupied(state: Chapter5SaveState) {
@@ -390,13 +423,23 @@ export function moveChapter5(state: Chapter5SaveState, destination: Chapter5Node
   const hubPassages = destination === "hub" ? Math.min(3, state.hubPassages + 1) : state.hubPassages;
   const hubInterlude = destination === "hub" && !state.brackenDefeated && state.briarhold.alert !== "alerted" && state.hubPassages < 3
     ? hubPassages === 2 ? "lamp" : hubPassages === 3 ? "load" : null : null;
-  const next: Chapter5SaveState = { ...state, node: destination, mapWaypoint: null, returnRoute, hubPassages, hubInterlude,
+  const next: Chapter5SaveState = { ...state, node: destination,
+    mapWaypoint: destination === "ledger" && state.ledgerResolved && state.checks.ledgerOfficer ? "l03" : null,
+    returnRoute, hubPassages, hubInterlude,
     workshopResolved: state.node === "workshop" && state.workshopResolution === "bypassed" ? false : state.workshopResolved,
     returnedToBramblecross: state.returnedToBramblecross || destination === "townGate", view: null, feedback: "" };
+  return presentChapter5Arrival(state, next, companion);
+}
+
+export function presentChapter5Arrival(previous: Chapter5SaveState, next: Chapter5SaveState, companion?: Companion): Chapter5SaveState {
+  const destination = next.node;
+  if (destination === "hub" && next.brackenDefeated) return next;
+  const harvested = harvestChapter5Silverleaf(next);
+  if (harvested !== next) return rememberChapter5Scene({ ...harvested, view: destination }, companion);
   const unread = next.seenScenes[destination] !== getChapter5SceneKey(next, destination, companion);
-  if (!unread && !(destination === "grille" && !state.lioSeen)) return next;
+  if (!unread && !(destination === "grille" && !previous.lioSeen)) return next;
   return rememberChapter5Scene({ ...next, view: destination,
-    feedback: getChapter5FullArrival(state, destination) || getChapter5Arrival(state, destination) }, companion);
+    feedback: getChapter5FullArrival(previous, destination) || getChapter5Arrival(previous, destination) }, companion);
 }
 
 export function buildChapter5BattleEnemies(state: Chapter5SaveState) {
@@ -440,7 +483,7 @@ export function buildChapter5BattleEnemies(state: Chapter5SaveState) {
 export function finishChapter5Battle(state: Chapter5SaveState): Chapter5SaveState {
   if (!state.pendingBattle) return state;
   const kind = state.pendingBattle;
-  if (kind === "signalOfficer") return { ...state, pendingBattle: null, signalOfficerDefeated: true, view: "lanterns",
+  if (kind === "signalOfficer") return { ...state, pendingBattle: null, signalOfficerDefeated: true, view: state.mapWaypoint === "s04" ? null : "lanterns",
     feedback: state.signalOfficerAlarmStep === 2
       ? "You subdue the officer and pull him away from the speaking tube. His warning has already reached the inner post. The signal controls are clear."
       : "You subdue the officer before he can call down the speaking tube. Mara binds and gags him beside the ladder well. The signal controls are clear." };
@@ -455,6 +498,7 @@ export function finishChapter5Battle(state: Chapter5SaveState): Chapter5SaveStat
     briarhold: kind === "door" ? { ...defeatBriarholdDoorDetail(state.briarhold), innerDoorOpened: true } :
       kind === "investigator" ? resolveInvestigatingGuard(state.briarhold, "assault") : state.briarhold,
     brackenDefeated: kind === "boss" || state.brackenDefeated,
+    mapWaypoint: kind === "boss" ? null : state.mapWaypoint,
     node: kind === "boss" ? "carriage" : kind === "gate" ? "landing" : state.node,
     view: kind === "boss" ? "carriage" : kind === "gate" ? "landing" : kind === "door" ? "door" : "lanterns",
     feedback: getChapter5BattleAftermath(kind),
