@@ -97,8 +97,9 @@ async function loadChapter2Checkpoint(page, flagOverrides = {}, options = {}) {
   await expect(page.getByTestId("hero-token").getByTestId("hero-token-art")).toBeVisible();
 }
 
-async function loadChapter2BriefingCheckpoint(page) {
+async function loadChapter2BriefingCheckpoint(page, customize = (_payload: ReturnType<typeof buildChapter2BriefingCheckpoint>) => {}) {
   const payload = buildChapter2BriefingCheckpoint();
+  customize(payload);
   await page.addInitScript(
     ({ key, value }) => window.localStorage.setItem(key, JSON.stringify(value)),
     { key: STORAGE_KEY, value: payload },
@@ -108,6 +109,35 @@ async function loadChapter2BriefingCheckpoint(page) {
   await expect(page.getByRole("heading", { name: MAPS.bramblecross.name })).toBeVisible();
   await expect(page.getByRole("button", { name: "Inspect Road", exact: true })).toBeVisible();
 }
+
+test("Bramblecross shows optional entrance dots that use normal adjacent interactions", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await loadChapter2BriefingCheckpoint(page);
+  const toggle = page.getByRole("checkbox", { name: "Show map markers" });
+  const markers = page.locator("[data-map-marker]");
+  await expect(toggle).toBeChecked();
+  await expect(markers).toHaveCount(7);
+  await expect(page.getByRole("img", { name: "Willow Market Door", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Move to Willow Market Door", exact: true })).toHaveCount(0);
+  await toggle.uncheck();
+  await expect(markers).toHaveCount(0);
+  await toggle.check();
+  await page.getByRole("button", { name: "Move to Watchhouse Door", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Watchhouse", exact: true })).toBeVisible();
+});
+
+test("the Bramblecross smithy dot stays usable from the side lane after Chapter 2", async ({ page }) => {
+  await loadChapter2BriefingCheckpoint(page, payload => {
+    payload.position = { x: 3, y: 7 };
+    payload.chapterId = 3;
+    payload.flags.chapterTwoClear = true;
+  });
+  await expect(page.getByRole("checkbox", { name: "Show map markers" })).toBeChecked();
+  await page.locator('[data-map-marker="bramble_smith_door"]').click();
+  await expect(page.getByRole("dialog", { name: "Bramblecross Smithy" })).toBeVisible();
+  await page.getByRole("button", { name: "Enter", exact: true }).click();
+  await expect(page.getByTestId("shop-modal")).toHaveAttribute("data-shop-mode", "brambleSmith");
+});
 
 test("Mossgirl's completed Three-Door save can open the No-Handle Door", async ({ page }) => {
   await page.addInitScript(() => window.localStorage.clear());

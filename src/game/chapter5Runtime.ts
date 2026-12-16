@@ -400,7 +400,11 @@ export function bluffChapter5GuardBay(state: Chapter5SaveState, check: SkillChec
 // consequences. Critical authored choices remain locked until their own action.
 export function leaveChapter5Scene(state: Chapter5SaveState, companion?: Companion): Chapter5SaveState {
   if (!state.view || !canLeaveChapter5Scene(state)) return state;
-  return { ...abandonLedgerDistraction(rememberChapter5Scene(state, companion)), view: null };
+  const next = abandonLedgerDistraction(rememberChapter5Scene(state, companion));
+  if (state.view === "carriage" && state.carriageStage === "rescued") {
+    return { ...next, view: null, feedback: "", beatContext: null };
+  }
+  return { ...next, view: null };
 }
 
 export function resolveChapter5HubPassage(state: Chapter5SaveState, response: "wait" | "cross"): Chapter5SaveState {
@@ -414,7 +418,7 @@ export function moveChapter5(state: Chapter5SaveState, destination: Chapter5Node
     (state.brackenDefeated && state.carriageStage !== "rescued")) return state;
   if (!getChapter5Edges(state).some(([a, b]) => (a === state.node && b === destination) || (b === state.node && a === destination))) return state;
   if (destination === "fork" && !state.woodsmanHeard) return { ...state, view: "woodsman", feedback: "The woodsman points toward the two trails. Listen to his warning before choosing a way through the hollow." };
-  if ((state.node === "hollow" && destination === "hollowEdge" || state.node === "eastRoad" && destination === "hollowEdge") && !state.tuskersDefeated) return { ...state, feedback: "The tuskers hold the crossing between the two banks. The high trail is back at the fork, beyond the woodsman's clearing." };
+  if (state.node === "hollow" && destination === "hollowEdge" && !state.tuskersDefeated) return { ...state, feedback: "The tuskers hold the crossing between the two banks. The high trail is back at the fork, beyond the woodsman's clearing." };
   if (destination === "eastRoad" && !isChapter5ReturnCleared(state)) return state;
   if (destination === "townGate" && !state.returnConversationHeard) return { ...state, view: "eastRoad", feedback: "Lio pauses beside the trail as the others catch up. Walk with him before the final stretch into town." };
   if (destination === "watchhouse" && !state.homecomingSeen) return { ...state, view: "square", feedback: "Hollis has come down into the square. Enna is beside him, looking toward the people arriving with you." };

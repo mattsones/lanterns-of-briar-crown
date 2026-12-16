@@ -297,8 +297,9 @@ export function getChapter5SceneParagraphs(state: Chapter5SaveState, companion?:
       chapter5CompanionBeat(companion, "grille"),
     ]; break;
     case "crown": paragraphs = state.brackenDefeated ? [
-      "The route table's green instruction plates lie scattered among the broken fittings. The Thornroot Sentry has collapsed, and the remaining guards have either fallen out of the fight or abandoned the room. Bracken's personnel passage has closed behind his wounded escape, leaving a streak of blood beside its latch.",
-      ...(!state.brackenLootClaimed ? ["His sabre lies beneath the route table where it fell during the fight. Its steel edge catches the lamplight beneath a broken instruction board."] : []),
+      state.brackenLootClaimed
+        ? "You step up to Bracken's route table. Green instruction plates lie scattered across it."
+        : "You step up to Bracken's route table. Beneath it, his sabre catches the lamplight where it fell during the fight.",
     ] : [
       "You ease into an alcove beside the old stone console, where Mara crouches below the lip with Lio's blue knot gripped in her hand. Across the room, the man you watched through the grille stands at the old route table amid open ledgers and stacks of sealed instructions. Ink stains his cuffs; a weapon hangs close beneath the edge of his coat. Beside him stands a tall figure built from bound roots, its knotted arms braced against the floor. It shifts its weight with a dry creak.",
       b.alert === "quiet"
@@ -334,16 +335,13 @@ export function getChapter5SceneParagraphs(state: Chapter5SaveState, companion?:
           : "Two handles jut out beside the seat. A painted arrow points toward one, but the rods beneath it disappear into shadow. You reach past the wheel to find which handle works the brake.",
       ];
       else if (state.carriageStage === "free-lio") paragraphs = [
-        "The cart is still. You ease your weight off it. The brake holds. Mara climbs beside Lio and takes his face between her hands. He is shaking.",
+        "Mara climbs beside Lio and takes his face between her hands. He is shaking.",
         "His wrist is still cuffed to the cart. You find the pin holding the cuff shut, just behind the seat. Lio holds his arm steady while Mara helps him turn toward you.",
       ];
       else paragraphs = [
-        "Mara stays beside Lio after the restraint has opened, one arm around his back while he tests his weight on the floor. Up close, the marks of captivity are harder to overlook: a sleeve rubbed thin against the cuff, ink worked into his fingers, the careful way he draws breath before moving. She brushes a strand of hair out of his eyes as though they were standing in the doorway at home, then pulls him close again.",
-        "Lio looks from his sister to you. “I kept thinking someone would notice the routes,” he says. His voice catches, and he has to swallow before he can continue. Mara loosens her hold enough to show him the blue knot. “We did.” For a while he holds that little loop of cord between his stained fingers, feeling the familiar weave without trying to say anything else.",
         state.porterFreed && state.wardenFreed
-          ? "Lio looks along the passage to the open cells. Their release bar rests against the wall, and the voices of the people you brought out carry from the sheltered court. He takes Mara's hand before you return to the others, leaving the stopped cart and its opened cuff behind."
-          : "Lio looks along the service passages, turning carefully while he keeps Mara's hand in his. “There are others here,” he tells you. “They took some of us out to work. We have to bring everyone back.” The broken Sentry lies between the table and the cart, and Bracken's surviving commands have lost their guards. For the first time since entering Briarhold, you can plan the next move with Lio standing beside you.",
-        chapter5CompanionBeat(companion, "reunion"),
+          ? "The cells stand open. Voices carry from the sheltered court, where the rescued prisoners are gathering."
+          : "Lio looks along the service passages. “There are others here. They took some of us out to work. We have to bring everyone back.”",
       ];
       break;
   }
@@ -360,7 +358,7 @@ export function getChapter5WorkshopDiversion(porterAtWorkshop: boolean): string 
 
 export const CHAPTER_5_ACTION_NARRATIVE = {
   crossRidge: "You climb toward the shelter in silence, keeping the fir trunks between you and the lamps below. At a patch of loose stone you turn and hold out a hand; Mara takes it, placing her boots where yours have found firm ground. A low gesture brings her beneath the broken wall, and you ease through the empty doorway after her. Ferns push between the old paving slabs, and fallen roof timbers lie undisturbed across the floor. You settle together behind the surviving masonry, let your breathing quiet, and look down toward the gate to begin working out a way inside.",
-  recover: "You unpack water and clean wrappings in the shelter's dry pocket, laying your buckles on a folded cloth. Mara helps bind the worst injuries while the wagon below advances a few feet through the gate. By the time you put the supplies away, the party's HP is restored and the straps sit securely over the fresh bandages.",
+  recover: "You unpack water and clean wrappings in the shelter's dry pocket, laying your buckles on a folded cloth. Mara helps bind the worst injuries while the wagon below advances a few feet through the gate. By the time you put the supplies away, the party's HP is restored and the straps sit securely over the fresh bandages.\n\nYou take a steadying breath and ready yourself for the quiet climb back down to the path.",
   takeShim: "You lift the spring tool from its hook while Mara holds the neighboring tools apart to keep them from chiming together. She tests the thin tip against her thumb, then wraps it in a strip of cloth. “That will get behind an ordinary drawer latch,” she whispers, slipping the lock shim into her pocket.",
   retrieveShimAfterDiversion: "From behind the cooling rack, you wait until the supervisor turns to check the quenching trough and the laborer leans into the next stroke. On the clack of the press, Mara slips to the hook beside the lamp, lifts the thin shim, and ducks back beside you. “This should reach the drawer catch,” she whispers.",
   disableWorkshop: "You pull the pin from the workshop feed while Mara lowers the disconnected coupling onto a folded cloth. The cord slackens. The next root brace stops at the wall opening, and the Briar machinery beyond it can no longer draw replacement braces along this line.",
@@ -375,6 +373,9 @@ export const CHAPTER_5_ACTION_NARRATIVE = {
   restoreGold: "Mara steadies the frame while you work the briars out of the hinge, catching the brittle pieces in a cloth. You swing the shutter aside against its worn stop. Amber light strikes the stair below and spreads over the central paving. The brass reflector sends another branch deeper into the wall toward Bracken's room.",
   unlockDoor: "You fit the spare key beneath the inner door's handle while Mara listens toward the receiving stairs. The wards turn cleanly and release the latch. You guide the door inward with your sleeve against its hinge and set it against the wall, exposing a narrow inspection passage.",
   recognizeLio: "You draw back from the grille before the attendant guard can follow Lio's glance. Mara keeps the blue knot lifted for one more heartbeat, then lowers it beneath the stone sill. “He knows,” she whispers, steadying her breath. She follows you toward the entrance console, keeping low along the sheltered side of the passage.",
+  releaseLio: "You lift the release pin and guide the cuff away from Lio's wrist. Mara reaches him before the iron has finished settling against the seat, holding him so tightly that he has to laugh once, breathlessly, against her shoulder. “Still you,” she whispers. His free hand closes around the back of her coat. “Still me.” You step clear of the frame, giving them room while keeping the empty passage in view.",
+  lioRouteReply: "“I kept thinking someone would notice the routes,” Lio says. Mara loosens her hold enough to show him the blue knot. “We did.” For a moment he holds the loop between his stained fingers.",
+  escapeDoor: "A streak of blood marks the latch where Bracken pulled the door shut. You listen at the door. The passage beyond is quiet.",
 };
 
 function guideLampExposure(s: Chapter5SaveState, guards: number, source: "opening" | "returning" | "posted"): string {
@@ -451,7 +452,7 @@ export function getChapter5SignalNarrative(signal: string, state: BriarholdState
     "hold-deliveries": "The yard foreman comes out beside the wheels. He lowers the barrier and halts the waiting wagon, making the driver gather his reins with a muttered complaint. The inner guards remain on duty.",
     meaningless: state.investigatorPending
       ? "No matching work signal follows those panes. The crew wait, looking from the lamps to one another, until a guard leaves the inner post to find out who is using the platform. You hear his chair scrape and his lamp chain strike the stair rail. Choose how to meet him before leaving or transmitting again."
-      : "The crew recognize a second unexplained activation and call straight into the station. The inner bell answers, doors close, and the remaining personnel prepare for intruders. Briarhold is Alerted; the path to Lio remains open through the direct confrontation.",
+      : "An alarm bell answers from inside the station. Boots scrape on stone, and a voice carries up through the ladder well. “Hold the inner door!” Mara draws back from the opening. “They're waiting for us now,” she whispers.",
   };
   return transmission + results[signal];
 }
@@ -464,13 +465,14 @@ export function getChapter5BattleAftermath(kind: Chapter5BattleKind): string {
 }
 
 export function getChapter5BrakeNarrative(lit: boolean, check: SkillCheckResult | null, injury: number): string {
-  if (lit) return "You grab the handle and haul it down. Metal shrieks against the wheel. The cart jerks to a stop, a few feet short of the stairs. You hold a moment longer. It stays still. “It's stopped,” you tell Mara. “I've got it.”";
+  if (lit) return "You grab the handle and haul it down. Metal shrieks against the wheel. The cart jerks to a stop, a few feet short of the stairs. “I've got it,” you tell Mara.";
   return `${check.success
-    ? "You feel beneath the seat. One rod runs straight to the wheel. You grab its handle and haul it down. Metal grinds. The cart stops."
-    : `You pull the handle beneath the painted arrow. It snaps back and strikes your arm${injury ? ` (${injury} HP)` : ""}. Pain shoots to your shoulder. “Here!” Lio points beneath the seat. You find the second handle and wrench it down. The brake catches.`}\n\nThe cart stops short of the stairs. You keep hold until you are sure it will stay. Mara reaches for Lio. ${checkSummary(check)}.`;
+    ? "You feel beneath the seat. One rod runs straight to the wheel. You grab its handle and haul it down. Metal grinds."
+    : `You pull the handle beneath the painted arrow. It snaps back and strikes your arm${injury ? ` (${injury} HP)` : ""}. Pain shoots to your shoulder. “Here!” Lio points beneath the seat. You find the second handle and wrench it down.`} The cart stops short of the stairs.`;
 }
 
 export function getChapter5Arrival(state: Chapter5SaveState, destination: Chapter5Node): string {
+  if (destination === "crown" && state.brackenDefeated) return "";
   const routes: Partial<Record<Chapter5Node, string>> = {
     ridge: "You leave the shelter beneath the fir branches, keeping low where the ridge breaks against the receiving lamps. Ahead, the wagon road approaches the gate; the darker runoff trail drops away beneath it.",
     runoff: "You take the downhill branch, placing your boots between the wet drainage stones while Mara steadies herself against the bank. Wax scraps and thorn cord have caught among the stones below the low window.",
@@ -491,7 +493,7 @@ export function getChapter5Arrival(state: Chapter5SaveState, destination: Chapte
         : state.mapWaypoint === "s01"
           ? "You skirt the ladder well. The officer has turned to check the wagons, and you can see the speaking tube beside him."
         : "You climb to the last rung and pause. The officer has turned to check the wagons. From here you can see the speaking tube beside him.",
-    crown: state.brackenDefeated ? "You return past the inspection grille to the broken fittings around the route table. Bracken's closed escape door lies beyond it, while the way back to the cart remains clear." : "You pass the inspection grille and approach the broad entrance console, keeping Mara on its sheltered side. Beyond it, the route table occupies the center of the room, with Lio's cart visible farther in.",
+    crown: "You pass the inspection grille and approach the broad entrance console, keeping Mara on its sheltered side. Beyond it, the route table occupies the center of the room, with Lio's cart visible farther in.",
     carriage: state.carriageStage === "rescued" ? `You return to the stopped cart with Mara and Lio. The brake holds securely. ${state.cellsOpened ? "Along the adjoining passage, both cell doors stand open beside the lowered release bar." : "Lio turns toward the barred side passage and listens before stepping away from the cart."}` : "You cross the broken floor markings toward Lio's cart. Mara runs beside you, watching her brother struggle with his cuff.",
   };
   if (routes[destination]) return routes[destination];

@@ -11,11 +11,11 @@ import { buildChapter5BattleEnemies, buildChapter5SaveState, finishChapter5Battl
 import { advanceChapter5SignalOfficerAlarm } from "./game/chapter5Runtime";
 import { rememberChapter5Beat } from "./story/chapter5Beat";
 import { applyChapter5ProgressRewards, applyChapter5Rest, brewChapter5SilverFizzpop, canBrewChapter5SilverFizzpop,
-  CHAPTER_5_SILVERLEAF_HARVEST, isAtChapter5HighTrailCamp, isChapter5Complete } from "./game/chapter5Progress";
+  CHAPTER_5_EVIDENCE_ITEMS, CHAPTER_5_SILVERLEAF_HARVEST, isAtChapter5HighTrailCamp, isChapter5Complete } from "./game/chapter5Progress";
 import { CHAPTER_5_CHECKS } from "./story/chapter5";
 import { getChapter5EntryErrors } from "./game/chapter5";
 import { getBriarholdCompanionGuard, resolveBriarholdBossIntentEffects } from "./game/chapter5Combat";
-import { Button, ItemIcon, Meter, Panel, StatBadge } from "./components/ui";
+import { Button, ItemIcon, MapMarkerToggle, Meter, Panel, StatBadge } from "./components/ui";
 import { getBattleReward } from "./data/battleRewards";
 import {
   BASE_STATS,
@@ -116,7 +116,7 @@ import {
   normalizePlayerData,
 } from "./game/state";
 import { addBonuses, formatBonuses, getDerivedStats } from "./game/stats";
-import type { CompanionId, CompanionRoster, Flags, Position } from "./game/types";
+import type { CompanionId, CompanionRoster, Flags, Player, Position } from "./game/types";
 import {
   CHAPTER_1_STORY,
   appendChapter1CompanionReaction,
@@ -496,6 +496,11 @@ export default function LiamsGamePrototype() {
   const [tab, setTab] = useState("quests");
   const [adventureMenuOpen, setAdventureMenuOpen] = useState(false);
   const [mapDebug, setMapDebug] = useState(false);
+  const [showMapMarkers, setShowMapMarkers] = useState(() => localStorage.getItem("liams-game-show-map-markers") !== "false");
+  const updateMapMarkers = (checked: boolean) => {
+    setShowMapMarkers(checked);
+    localStorage.setItem("liams-game-show-map-markers", String(checked));
+  };
   const [equipmentFocusSlot, setEquipmentFocusSlot] = useState("weapon");
   const [pouchFocusSlot, setPouchFocusSlot] = useState("slot1");
   const [battleItemsOpen, setBattleItemsOpen] = useState(false);
@@ -762,6 +767,10 @@ export default function LiamsGamePrototype() {
     setToast(message);
     if (loot.length) setLootBanner({ message, loot, id: Date.now() });
   };
+  const openWillowMarket = () => {
+    setShopMode("market");
+    setShopOpen(true);
+  };
   const revealArea = (regionId, x, y, radius = 1) =>
     setVisited((prev) => ({
       ...prev,
@@ -842,6 +851,9 @@ export default function LiamsGamePrototype() {
   };
   const commitChapter5 = (next: Chapter5SaveState, resources: Chapter5Resources = {}) => {
     const foundSilverleaf = next.silverleafHarvested && !chapter5Ref.current.silverleafHarvested;
+    const defeatedTuskers = next.tuskersDefeated && !chapter5Ref.current.tuskersDefeated;
+    const collectedEvidence = next.evidence.filter(id => !chapter5Ref.current.evidence.includes(id))
+      .map(id => ({ id: CHAPTER_5_EVIDENCE_ITEMS[id], qty: 1 }));
     const recovered = applyChapter5Rest(chapter5Ref.current, next, resources.player || player, resources.companion || companion);
     const nextCompanion = recovered.companion;
     next = rememberChapter5Scene(next, nextCompanion, chapter5Ref.current);
@@ -862,6 +874,8 @@ export default function LiamsGamePrototype() {
     const payload = { ...buildCurrentSavePayload(next.feedback || "Chapter Five checkpoint.", nextPlayer, nextCompanion), chapter5: next, flags: nextFlags, chapterId: 5, region: nextRegion, position: nextPosition };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
     if (foundSilverleaf) announce("You add Hesta's bundle of Silverleaf to your pack.", [{ id: "silverleaf", qty: CHAPTER_5_SILVERLEAF_HARVEST }]);
+    if (defeatedTuskers) announce("You gather the coarse bristles snagged on the fallen trunk.", [{ id: "tusker_bristles", qty: 1 }]);
+    if (collectedEvidence.length) announce("You add the evidence to your pack.", collectedEvidence);
   };
   useEffect(() => {
     if (battle?.rewardKey !== "ch5-signalOfficer") return;
@@ -1166,10 +1180,7 @@ export default function LiamsGamePrototype() {
       return openEnterPrompt(
         "Willow Market",
         "Enter Willow Market? The bell over the door keeps ringing even before you touch it, as if Ada's anxiety has taught it anticipation.",
-        () => {
-          setShopMode("market");
-          setShopOpen(true);
-        },
+        openWillowMarket,
         "brambleMarket",
       );
     if (tile === "bramble_smith_door")
@@ -7031,6 +7042,11 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
       { id: recipe.resultId, qty: recipe.resultQty },
     ]);
   };
+  const updateShopPlayer = (update: (current: Player) => Player) => {
+    const current = chapter5Ref.current;
+    if (current.started) commitChapter5(current, { player: update(player) });
+    else setPlayer(update);
+  };
   const buyItem = (itemId) => {
     const base = getBuyPrice(itemId);
     const isEquipment = !!ITEM_DB[itemId]?.slot;
@@ -7045,8 +7061,10 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
           : 0;
     const cost = Math.max(1, base - discount);
     if (player.gold < cost) return;
-    gainItem(setPlayer, itemId, 1);
-    setPlayer((p) => ({ ...p, gold: p.gold - cost }));
+    updateShopPlayer((current) => ({
+      ...current, inventory: { ...current.inventory, [itemId]: (current.inventory[itemId] || 0) + 1 },
+      gold: current.gold - cost,
+    }));
     if (shopMode === "smith" && discount)
       setFlags((f) => ({ ...f, smithStarterDiscountUsed: true }));
     if (
@@ -7065,14 +7083,17 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
     const sellable =
       (player.inventory[itemId] || 0) - getEquippedCount(player, itemId);
     if (sellable <= 0) return setToast("Unequip it before selling.");
-    removeItem(setPlayer, itemId, 1);
-    setPlayer((p) => ({ ...p, gold: p.gold + getSellPrice(itemId) }));
-    setToast(`Sold ${ITEM_DB[itemId].name} for ${getSellPrice(itemId)} gold.`);
+    const price = getSellPrice(itemId);
+    updateShopPlayer((current) => ({
+      ...current, inventory: { ...current.inventory, [itemId]: current.inventory[itemId] - 1 },
+      gold: current.gold + price,
+    }));
+    setToast(`Sold ${ITEM_DB[itemId].name} for ${price} gold.`);
   };
   const unequipItemForSale = (itemId) => {
     const equippedSlot = Object.entries(player.equipment).find(([, equippedId]) => equippedId === itemId)?.[0];
     if (!equippedSlot) return setToast(`${ITEM_DB[itemId]?.name || "That item"} is not equipped.`);
-    setPlayer((current) => ({
+    updateShopPlayer((current) => ({
       ...current,
       equipment: { ...current.equipment, [equippedSlot]: null },
     }));
@@ -8412,6 +8433,13 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
     !flags.crownDoorDungeonCleared &&
     !flags.crownDenPatrolDefeated &&
     !flags.crownDenPatrolEscaped;
+  const isCellarMap = region === "rootCellar";
+  const mapStatus = (
+    <div data-testid="map-status-overlay" className={`map-status-overlay${isCellarMap ? " map-status-overlay--below-map" : ""}`} role="status" aria-live="polite">
+      <span className="map-status-label">Latest update</span>
+      <span className="map-status-message">{toast || `You are standing on: ${currentTileLabel}.`}</span>
+    </div>
+  );
 
   return (
     <div className="storybook-shell adventure-play-shell min-h-screen p-3 text-white sm:p-5">
@@ -8544,15 +8572,17 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
           >
             {chapter5.started ? <Chapter5Spike
               state={chapter5} player={player} companion={companion} stats={derivedStats}
+              showMapMarkers={showMapMarkers} setShowMapMarkers={updateMapMarkers}
               blocked={!!(battle || dialogue || adventureMenuOpen || saveModalMode || levelUpPending || shopOpen || craftOpen || interiorScene)}
               commit={commitChapter5} startBattle={startChapter5Battle}
+              openWillowMarket={openWillowMarket}
               openHestaCrafting={() => {
                 const current = chapter5Ref.current;
                 if (!isAtChapter5HighTrailCamp(current) || !current.silverleafHarvested) return;
                 setCraftContext("hestaCamp");
                 setCraftOpen(true);
               }}
-            /> : <div className="map-stage-shell">
+            /> : <><div className="map-stage-shell">
               <MapStage
                 region={region}
                 map={currentMap}
@@ -8581,23 +8611,14 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
                     : []
                 }
                 onNodeClick={handleMapNodeClick}
+                showMapMarkers={showMapMarkers}
                 debug={mapDebug}
                 fogComplete={
                   (region === "rootCellar" && !!flags.chapterOneClear) ||
                   (region === "crownDoorDen" && !!flags.crownDoorDungeonCleared)
                 }
               />
-              <div
-                data-testid="map-status-overlay"
-                className="map-status-overlay"
-                role="status"
-                aria-live="polite"
-              >
-                <span className="map-status-label">Latest update</span>
-                <span className="map-status-message">
-                  {toast || `You are standing on: ${currentTileLabel}.`}
-                </span>
-              </div>
+              {!isCellarMap ? mapStatus : null}
               <div className="map-movement-overlay" aria-label="Map movement controls">
                 <div className="map-movement-controls">
                   <Button aria-label="Move up" data-testid="move-up" onClick={() => movePlayer(0, -1)}>↑</Button>
@@ -8607,7 +8628,12 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
                   <Button aria-label="Move down" data-testid="move-down" onClick={() => movePlayer(0, 1)}>↓</Button>
                 </div>
               </div>
-            </div>}
+            </div>
+              {isCellarMap ? mapStatus : null}
+              <div className="mt-2 flex justify-end">
+                <MapMarkerToggle checked={showMapMarkers} onChange={updateMapMarkers} />
+              </div>
+            </>}
           </Panel>
           <AdventureStatusRail
             player={player}

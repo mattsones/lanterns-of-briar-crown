@@ -1062,6 +1062,12 @@ test("cellar stairs return to the painted Bramblecross entrance", async ({ page 
   );
   await page.goto("/");
   await page.getByRole("button", { name: "Continue Checkpoint" }).click();
+  for (const viewport of [{ width: 1061, height: 889 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(viewport);
+    const map = await page.getByTestId("map-stage").boundingBox();
+    const update = await page.getByTestId("map-status-overlay").boundingBox();
+    expect(update!.y).toBeGreaterThanOrEqual(map!.y + map!.height);
+  }
   await page.getByRole("button", { name: "Inspect", exact: true }).click();
 
   await expect(page.getByRole("heading", { name: "Bramblecross" })).toBeVisible();

@@ -89,6 +89,8 @@ const MAP_TOKEN_CONFIG: Record<
   market_door: { kind: "action" },
   bramble_smith_door: { kind: "action" },
   watch_door: { kind: "action" },
+  well: { kind: "action" },
+  pond: { kind: "action" },
   gate: {
     kind: "threat",
     artworkSrc: ENEMY_DB.bramble_boar.artwork.src,
@@ -124,6 +126,7 @@ const MAP_TOKEN_CONFIG: Record<
     hideWhenSpent: true,
   },
   crown_den_exit: { kind: "action" },
+  crown_vestibule: { kind: "action" },
   wax_table: { kind: "action" },
   slat_rack: { kind: "action" },
   witness_ledger: { kind: "action" },
@@ -143,6 +146,7 @@ const MAP_TOKEN_CONFIG: Record<
     hideWhenSpent: true,
   },
   westroot_first_gate: { kind: "action" },
+  westroot_lower_gate: { kind: "action" },
   rootmarket: { kind: "action" },
   mossgarden: { kind: "action" },
   witness_stones: { kind: "action" },
@@ -175,6 +179,7 @@ const MAP_TOKEN_CONFIG: Record<
   construction_signal_rig: { kind: "action", hideWhenSpent: true },
   underway_route_exit: { kind: "action" },
   convergence_entry: { kind: "action" },
+  ambush_approach: { kind: "action" },
   convergence_exit: { kind: "action" },
   listening_mile_entry: { kind: "action" },
   listening_mile_exit: { kind: "action" },
@@ -244,6 +249,7 @@ export function MapStage({
   exploredMap,
   getStoryTile,
   onNodeClick,
+  showMapMarkers = false,
   debug = false,
   fogComplete = false,
   getTokenState = (_tile: string, _tileRegion: string) => "active",
@@ -262,13 +268,17 @@ export function MapStage({
   const nodes = map.flatMap((row, y) =>
     row.map((rawTile, x) => {
       const tile = getStoryTile(rawTile, region);
-      const point = getMapNodePoint(region, x, y, columns, rows);
+      const point = visual.landmarkPoints?.[tile] ?? getMapNodePoint(region, x, y, columns, rows);
       const isPlayer = position.x === x && position.y === y;
       const explored = !!exploredMap[getVisitedKey(x, y)] || isPlayer;
       const withinLantern = isPlayer || areMapNodesConnected(region, position, { x, y });
       const visible = revealAll || (localLantern ? withinLantern : explored) || debug;
       const meta = TILE_META[tile] || TILE_META.hidden;
       const tokenState = getTokenState(tile, region);
+      const token = MAP_TOKEN_CONFIG[tile];
+      const isLandmark = token?.kind === "action" || tile === "gate" && tokenState === "spent";
+      const showMarker = showMapMarkers && visible && isLandmark && tokenState !== "hidden" &&
+        !(token?.kind === "action" && token.hideWhenSpent && tokenState === "spent");
       const clickable =
         isPlayer || areMapNodesConnected(region, position, { x, y });
       const debugState = getDebugState(tile);
@@ -287,6 +297,7 @@ export function MapStage({
         tokenState,
         clickable,
         debugState,
+        showMarker,
       };
     }),
   );
@@ -342,7 +353,7 @@ export function MapStage({
     (node) =>
       !usesNavigationGraph || isMapNavigationNode(region, node.x, node.y),
   );
-  const heroPoint = getMapNodePoint(
+  const heroPoint = nodes.find(node => node.isPlayer)?.point ?? getMapNodePoint(
     region,
     position.x,
     position.y,
@@ -481,6 +492,10 @@ export function MapStage({
         </svg>
       ) : null}
       <div className="map-node-layer" aria-label="Map movement layer">
+        {!debug && renderedNodes.filter(node => node.showMarker && !node.clickable).map(node => (
+          <span key={node.key} className="map-marker-dot map-marker-dot--distant" data-map-marker={node.tile}
+            title={node.meta.label} role="img" aria-label={node.meta.label} style={{ left: `${node.point.x}%`, top: `${node.point.y}%` }} />
+        ))}
         {renderedNodes.filter((node) => debug || node.clickable).map((node) => (
           <button
             key={node.key}
@@ -508,7 +523,7 @@ export function MapStage({
               <span className="map-debug-label">
                 {node.x},{node.y}
               </span>
-            ) : null}
+            ) : node.showMarker ? <span className="map-marker-dot" data-map-marker={node.tile} aria-hidden="true" /> : null}
           </button>
         ))}
       </div>

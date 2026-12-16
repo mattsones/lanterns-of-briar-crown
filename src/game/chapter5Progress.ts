@@ -5,7 +5,7 @@ import { CHAPTER_5_AFTERMATH, getChapter5FullOutcome } from "../story/chapter5Af
 import { getChapter5WorkshopDiversion } from "../story/chapter5Narrative";
 import type { Chapter5SaveState } from "./chapter5Runtime";
 import { SILVER_FIZZPOP_RECIPES, type SilverFizzpopRecipe } from "../data/recipes";
-import { canCraftRecipe, getSellPrice, hasItem } from "./inventory";
+import { canCraftRecipe } from "./inventory";
 import type { Companion, Player, SkillCheckResult } from "./types";
 
 export type WorkshopResolution = "bypassed" | "contained" | "fought" | "surrendered" | null;
@@ -27,7 +27,6 @@ export type Chapter5Progress = {
   woodsmanHeard: boolean;
   returnRoute: "safe-detour" | "tusker-hollow" | null;
   tuskersDefeated: boolean;
-  tuskerBristlesSold: boolean;
   silverleafHarvested: boolean;
   highTrailRested: boolean;
   silverFizzpopRecipe: SilverFizzpopRecipe | null;
@@ -44,7 +43,7 @@ export function buildChapter5Progress(): Chapter5Progress {
     cellsOpened: false, porterFreed: false, porterAtWorkshop: true, wardenFreed: false, evidence: [],
     examinerLeadLearned: false, siblingsReunited: false, suppliesClaimed: false, brackenLootClaimed: false, postRescueRested: false,
     departed: false, woodsmanHeard: false, returnRoute: null, tuskersDefeated: false,
-    tuskerBristlesSold: false, silverleafHarvested: false, highTrailRested: false, silverFizzpopRecipe: null, silverFizzpopAttempts: 0,
+    silverleafHarvested: false, highTrailRested: false, silverFizzpopRecipe: null, silverFizzpopAttempts: 0,
     returnConversationHeard: false, returnedToBramblecross: false, homecomingSeen: false,
     caseWallEvidenceRead: false, caseWallComplete: false };
 }
@@ -184,10 +183,6 @@ export function brewChapter5SilverFizzpop(s: Chapter5SaveState, player: Player, 
   return { ...s, silverFizzpopRecipe: recipe, silverFizzpopAttempts: s.silverFizzpopAttempts + 1, checks: { ...s.checks, silverFizzpop: assisted },
     feedback: `${assisted.label} ${unassisted} ${assisted.success ? CHAPTER_5_AFTERMATH.brewSilverFizzpop : CHAPTER_5_AFTERMATH.spoilSilverleaf}` };
 }
-export function sellChapter5TuskerBristles(s: Chapter5SaveState, player: Player): Chapter5SaveState {
-  return !at(s, "square") || !s.homecomingSeen || !s.tuskersDefeated || s.tuskerBristlesSold || !hasItem(player, "tusker_bristles") ? s
-    : { ...s, tuskerBristlesSold: true, feedback: CHAPTER_5_AFTERMATH.sellTuskerBristles };
-}
 export function seeChapter5Homecoming(s: Chapter5SaveState, companion: Companion): Chapter5SaveState {
   return !at(s, "square") || !s.returnedToBramblecross || s.homecomingSeen ? s
     : { ...s, homecomingSeen: true, feedback: getChapter5FullOutcome("homecoming", companion) };
@@ -219,9 +214,7 @@ export function applyChapter5ProgressRewards(previous: Chapter5SaveState, next: 
     inventory.trail_snack = (inventory.trail_snack || 0) + 2;
   }
   const defeatedTuskers = next.tuskersDefeated && !previous.tuskersDefeated;
-  const soldBristles = next.tuskerBristlesSold && !previous.tuskerBristlesSold;
   if (defeatedTuskers) inventory.tusker_bristles = (inventory.tusker_bristles || 0) + 1;
-  if (soldBristles) inventory.tusker_bristles -= 1;
   if (next.silverleafHarvested && !previous.silverleafHarvested) inventory.silverleaf = (inventory.silverleaf || 0) + CHAPTER_5_SILVERLEAF_HARVEST;
   const brew = next.checks.silverFizzpop;
   if (brew && next.silverFizzpopAttempts > previous.silverFizzpopAttempts && next.silverFizzpopRecipe) {
@@ -230,7 +223,7 @@ export function applyChapter5ProgressRewards(previous: Chapter5SaveState, next: 
     for (const [id, qty] of Object.entries(ingredients)) inventory[id] -= qty;
     if (brew.success) inventory[recipe.resultId] = (inventory[recipe.resultId] || 0) + recipe.resultQty;
   }
-  return { ...player, inventory, gold: player.gold + (supplies ? 12 : 0) + (soldBristles ? getSellPrice("tusker_bristles") : 0),
+  return { ...player, inventory, gold: player.gold + (supplies ? 12 : 0),
     xp: player.xp + (defeatedTuskers ? 8 : 0) };
 }
 
@@ -253,8 +246,8 @@ export function isChapter5ProgressValid(s: Chapter5SaveState) {
     s.departed && (!s.postRescueRested || getBriarholdDepartureErrors(getChapter5Outcome(s)).length) ||
     !s.departed && (s.woodsmanHeard || s.returnRoute || s.tuskersDefeated || s.returnConversationHeard || s.returnedToBramblecross) ||
     s.returnRoute && !s.woodsmanHeard || s.tuskersDefeated && !s.returnRoute ||
-    (s.silverleafHarvested || s.highTrailRested) && !s.returnRoute || s.tuskerBristlesSold && (!s.tuskersDefeated || !s.homecomingSeen) ||
-    s.returnConversationHeard && !isChapter5ReturnCleared(s) || s.returnedToBramblecross && !s.returnConversationHeard ||
+    (s.silverleafHarvested || s.highTrailRested) && !s.returnRoute ||
+    s.returnConversationHeard && !s.returnRoute || s.returnedToBramblecross && (!s.returnConversationHeard || !isChapter5ReturnCleared(s)) ||
     s.homecomingSeen && !s.returnedToBramblecross || s.caseWallEvidenceRead && !s.homecomingSeen ||
     s.caseWallComplete && (!s.caseWallEvidenceRead || !isChapter5Complete(s))) return false;
   const wilderness = ["dawn", "returnRidge", "woodsman", "fork", "detour", "longTrail", "hollow", "hollowEdge", "eastRoad"];

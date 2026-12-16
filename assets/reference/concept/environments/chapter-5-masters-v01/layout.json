@@ -124,10 +124,11 @@
       { "id": "r02", "label": "Entrance below the console", "point": [47.8,19.65] },
       { "id": "r03", "label": "South aisle", "point": [49.3,19.65] },
       { "id": "r04", "label": "Clear of the fallen Sentry", "point": [51.3,19.65] },
-      { "id": "r05", "label": "East bend", "point": [53,18.4] },
-      { "id": "crown", "pin": "T", "label": "Confrontation anchor", "point": [54,16.8], "anchor": true, "trigger": "Existing boss; Mara remains behind the entrance console" },
+      { "id": "r05", "label": "East bend", "point": [51.95,19.1] },
+      { "id": "crown", "pin": "T", "label": "Bracken’s route table", "point": [50.7,16.65], "anchor": true, "trigger": "Find the fallen sabre after rescuing Lio" },
       { "id": "carriage", "pin": "L", "label": "Cart-side rescue stance", "point": [52.85,19.1], "anchor": true, "trigger": "Catch cart → brake → cuff; departure remains blocked" },
       { "id": "r06", "label": "East aisle", "point": [57.8,16.8] },
+      { "id": "escapeDoor", "label": "Bracken’s escape door", "point": [58.8,18.15], "trigger": "Notice blood on the latch after rescuing Lio" },
       { "id": "cells", "pin": "P", "label": "Cell release / safe threshold", "point": [57.8,21.9], "anchor": true, "trigger": "After rescue: release bar, captive/evidence cleanup" }
     ],
     "edges": [
@@ -138,9 +139,10 @@
       { "from": "r03", "to": "r04", "direction": "right" },
       { "from": "r04", "to": "r05", "direction": "right" },
       { "from": "r05", "to": "crown", "direction": "up" },
-      { "from": "r05", "to": "carriage", "direction": "down", "gate": "Boss victory; authored rescue takes control" },
+      { "from": "r05", "to": "carriage", "direction": "right", "gate": "Boss victory; authored rescue takes control" },
       { "from": "crown", "to": "r06", "direction": "right", "gate": "Lio rescued" },
-      { "from": "r06", "to": "cells", "direction": "down", "gate": "Lio rescued" }
+      { "from": "r06", "to": "cells", "direction": "down", "gate": "Lio rescued" },
+      { "from": "r06", "to": "escapeDoor", "direction": "right", "gate": "Lio rescued" }
     ],
     "portals": [ { "from": "r00", "target": "briarholdHub:door", "point": [42,17.3], "condition": "Established inner passage" } ],
     "solids": [

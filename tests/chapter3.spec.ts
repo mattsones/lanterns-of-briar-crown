@@ -699,6 +699,7 @@ test("Rootmarket sells regional provisions and returns to the market conversatio
   );
   await page.goto("/");
   await page.getByRole("button", { name: "Continue Checkpoint" }).click();
+  await expect(page.locator('[data-map-marker="rootmarket"]')).toBeVisible();
   await page.getByRole("button", { name: "Inspect", exact: true }).click();
   await page.getByRole("button", { name: "Browse the provision stalls." }).click();
 

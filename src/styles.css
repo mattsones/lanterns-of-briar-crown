@@ -29,23 +29,19 @@
   cursor: pointer;
   border-radius: 50%;
 }
-.ch5-map-stop > span {
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border: 1px solid #bdae8b;
+.map-marker-dot {
+  display: block;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
-  background: rgb(15 25 28 / .85);
-  font-size: 13px;
-  opacity: .6;
+  background: #f0e2bf;
+  box-shadow: 0 0 0 2px rgb(16 26 29 / .75);
 }
 .ch5-map-stop--waypoint { z-index: 2; }
-.ch5-map-stop--waypoint > span { width: 7px; height: 7px; font-size: 0; background: #dfc794; }
-.ch5-map-stop.is-available > span { opacity: 1; box-shadow: 0 0 0 2px rgb(16 26 29 / .75); }
+.ch5-map-stop:disabled .map-marker-dot, .map-marker-dot--distant { opacity: .7; }
 .ch5-map-stop:disabled { pointer-events: none; cursor: default; }
 .ch5-map-stop:focus-visible { outline: 2px solid #f8da93; outline-offset: -3px; }
-.ch5-map-stop.is-available:hover > span { border-color: #fff1be; background: #5b4a2d; }
+.ch5-map-stop.is-available:hover .map-marker-dot { background: #fff7e5; }
 .ch5-hero-token { pointer-events: none; transition: none !important; }
 .ch5-map-exit { padding: .5rem .65rem; border: 1px solid rgb(253 230 138 / .25); border-radius: .6rem; }
 .ch5-map-exit:disabled { opacity: .4; }
@@ -230,6 +226,13 @@ textarea {
   opacity: 1;
 }
 
+.map-node-hitbox .map-marker-dot, .map-marker-dot--distant {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
 .map-node-hitbox.is-clickable {
   cursor: pointer;
 }
@@ -362,6 +365,10 @@ textarea {
   position: relative;
 }
 
+.map-stage-shell .map-hero-token {
+  pointer-events: none;
+}
+
 .map-status-overlay {
   position: absolute;
   z-index: 20;
@@ -378,6 +385,12 @@ textarea {
   background: rgb(2 6 23 / 0.76);
   box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.22);
   backdrop-filter: blur(10px) saturate(1.15);
+}
+
+.map-status-overlay.map-status-overlay--below-map {
+  position: static;
+  margin-top: 0.5rem;
+  max-height: none;
 }
 
 .map-status-label {
@@ -766,6 +779,12 @@ img[alt^="Portrait of "] {
   .map-movement-overlay {
     left: clamp(0.5rem, 1.6vw, 0.85rem);
     align-items: flex-end;
+  }
+
+  .map-stage-shell .map-status-overlay,
+  .map-stage-shell .map-movement-overlay {
+    position: static;
+    margin-top: 0.5rem;
   }
 
   .map-movement-controls {

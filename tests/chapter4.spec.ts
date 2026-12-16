@@ -228,6 +228,8 @@ test("the decoded story map opens the playable Old Keeper Road Underway graph", 
   await expect(approachDialogue).not.toContainText("high stone bridge");
   await choice(page, CHAPTER_4_CHOICE_IDS.approachRootwater).click();
   await expect(page.getByTestId("map-background")).toHaveAttribute("src", /rootwater-bridge-map-v01\.webp$/);
+  await expect(page.locator('[data-map-marker="rootwater_entry"]')).toBeVisible();
+  await expect(page.locator('[data-map-marker="rootwater_exit"]')).toHaveCount(0);
   await expect(page.getByTestId("rootwater-upstream-reveal")).toHaveCount(1);
   await expect(page.getByTestId("rootwater-downstream-reveal")).toHaveCount(1);
   await page.getByTestId("move-right").click();

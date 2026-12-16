@@ -42,6 +42,8 @@ test("starts a new adventure and passes built-in QA checks", async ({
   expect(statusBox!.y).toBeGreaterThanOrEqual(mapBox!.y);
   expect(statusBox!.y + statusBox!.height).toBeLessThan(mapBox!.y + mapBox!.height);
   await expect(mapStage.getByTestId("map-background")).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: "Show map markers" })).toBeChecked();
+  await expect(mapStage.locator('[data-map-marker="home_door"]')).toBeVisible();
   await expect(heroToken).toBeVisible();
   await expect(heroToken.getByTestId("hero-token-art")).toBeVisible();
   await expect(page.getByTestId("map-grid")).toHaveCount(0);

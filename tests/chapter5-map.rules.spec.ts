@@ -71,6 +71,24 @@ test("approach arrows save intermediate footsteps without inventing scenes, roll
   expect(moveChapter5OnMap(clicked, "down").seenScenes.ridge).toBe(clicked.seenScenes.ridge);
 });
 
+test("the bridge connects to the tusker trail with both horizontal and vertical controls", () => {
+  const home = parseDiskSaveText(readFileSync("public/saves/chapter-5-way-home-playtest.json", "utf8")).payload.chapter5;
+  const bridge: Chapter5SaveState = { ...home, node: "eastRoad", view: null, woodsmanHeard: true,
+    returnConversationHeard: true, returnRoute: "safe-detour" };
+  for (const tuskersDefeated of [false, true]) {
+    const start = { ...bridge, tuskersDefeated };
+    const west = moveChapter5OnMap(start, "left");
+    expect(west.node).toBe("hollowEdge");
+    expect(moveChapter5OnMap(start, "down")).toEqual(west);
+    const east = moveChapter5OnMap(west, "right");
+    expect(east.node).toBe("eastRoad");
+    expect(moveChapter5OnMap(west, "up")).toEqual(east);
+    const hollow = moveChapter5OnMap(west, "left");
+    expect(hollow).toMatchObject({ node: "hollow", returnRoute: "tusker-hollow", tuskersDefeated, returnConversationHeard: true });
+    expect(roundTrip(hollow)).toEqual(hollow);
+  }
+});
+
 test("main-floor paths keep the cover, stair turn, guard bend and court approach distinct", () => {
   const base = { ...grille(), node: "landing" as const, lioSeen: false,
     briarhold: { ...grille().briarhold, innerDoorOpened: false } };

@@ -3,6 +3,7 @@ import { canLeaveChapter5Scene, getChapter5Edges, hasChapter5ActiveWorkshop, isC
 import type { Companion } from "./types";
 import { harvestChapter5Silverleaf } from "./chapter5Progress";
 import { CHAPTER_5_AFTERMATH } from "../story/chapter5Aftermath";
+import { CHAPTER_5_ACTION_NARRATIVE } from "../story/chapter5Narrative";
 
 const reverse = { up: "down", down: "up", left: "right", right: "left" } as const;
 const movementBlocked = (s: Chapter5SaveState) => !canLeaveChapter5Scene(s);
@@ -21,8 +22,9 @@ export function getChapter5MapNeighbors(s: Chapter5SaveState, source = getChapte
     if (edge.gate === "first-sight" && !s.lioSeen || edge.gate === "boss" && !s.brackenDefeated || edge.gate === "rescued" && s.carriageStage !== "rescued") return [];
     // The unacknowledged first sight cannot be backed out of through a raw save.
     if (source === "grille" && !s.lioSeen) return [];
-    return edge.from === source ? [{ id: edge.to, direction: edge.direction }] :
-      edge.to === source ? [{ id: edge.from, direction: reverse[edge.direction] }] : [];
+    if (edge.from !== source && edge.to !== source) return [];
+    const directions = edge.alternateDirection ? [edge.direction, edge.alternateDirection] : [edge.direction];
+    return directions.map(direction => edge.from === source ? { id: edge.to, direction } : { id: edge.from, direction: reverse[direction] });
   });
 }
 
@@ -65,6 +67,7 @@ export function stepChapter5Map(s: Chapter5SaveState, target: Chapter5MapPoint, 
   if (target === "l03") return { ...s, mapWaypoint: "l03", view: "ledger", feedback: "You cross the aisle to the writing desk. Mara joins you beside the captive's chair." };
   if (target === "highTrailStoneGap") return harvestChapter5Silverleaf({ ...s, mapWaypoint: target, feedback: "" });
   if (target === "highTrailShoulder") return { ...s, mapWaypoint: target, feedback: CHAPTER_5_AFTERMATH.highTrailCamp };
+  if (target === "escapeDoor") return { ...s, mapWaypoint: target, feedback: CHAPTER_5_ACTION_NARRATIVE.escapeDoor };
   if (isChapter5MapWaypoint(target)) return { ...s, mapWaypoint: target, feedback: leavingDistraction ? s.feedback : "" };
   if (target === s.node && (source === "s00" || source === "s01" || source === "s04" ||
     source === "s05" || source === "s06" || source === "w02" || source === "courtApproach")) {

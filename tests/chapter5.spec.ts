@@ -594,7 +594,12 @@ test("command recall, direct door, four-card boss, saved retry, and unlit rescue
   expect(afterBrake.chapter5.brakeCheck).toMatchObject({ roll: 1, success: false });
   await reload(page);
   expect((await saved(page)).player.hp).toBe(afterBrake.player.hp);
+  const brakeStory = page.getByTestId("ch5-scene-narrative");
+  await expect(brakeStory).toContainText("The cart stops short of the stairs.");
+  await expect(brakeStory).not.toContainText(/Instinct Check|The brake holds|The cart is still/);
+  await expect(page.getByTestId("ch5-brake-check-result")).toContainText("Complication — Instinct Check:");
   await choice(page, "ch5-rescue-step").click();
+  await expect(page.getByTestId("ch5-brake-check-result")).toHaveCount(0);
   await expect(page.getByText("Lio is rescued.", { exact: true })).toBeVisible();
   const growth = page.getByRole("dialog", { name: "Level Up!" });
   await expect(growth).toBeVisible();
@@ -606,6 +611,11 @@ test("command recall, direct door, four-card boss, saved retry, and unlit rescue
   expect(done.player).toMatchObject({ level: 5, xp: 33 });
   await expect(page.getByRole("dialog", { name: "Level Up!" })).toHaveCount(0);
   await expect(choice(page, "ch5-rescue-step")).toHaveCount(0);
+  await choice(page, "ch5-continue-rescue").click();
+  await expect(page.getByTestId("ch5-feedback")).toHaveCount(0);
+  await go(page, "crown"); await go(page, "carriage"); await inspect(page);
+  await expect(page.getByTestId("ch5-scene-narrative")).toContainText("We have to bring everyone back");
+  await expect(page.getByTestId("ch5-scene-narrative")).not.toContainText("Still you");
 });
 
 test("phone controls, pane keyboard navigation, menu Back, and gold rescue with no companion", async ({ page }) => {
@@ -637,6 +647,7 @@ test("phone controls, pane keyboard navigation, menu Back, and gold rescue with 
   await page.locator('input[type="file"]').setInputFiles({ name: "chapter5-rescue.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(payload)) });
   await choice(page, "ch5-rescue-step").click();
   expect((await saved(page)).chapter5.brakeCheck).toBeNull();
+  await expect(page.getByTestId("ch5-brake-check-result")).toHaveCount(0);
   await choice(page, "ch5-rescue-step").click();
   expect((await saved(page)).flags.lioRescued).toBe(true);
 });
@@ -806,7 +817,12 @@ test("downed companions receive no stealth bonus and the overlook can restore th
   await importPayload(page, payload);
   await choice(page, "ch5-recover").click();
   expect((await saved(page)).companion.hp).toBe(payload.companion.maxHp);
+  const recovery = page.getByTestId("ch5-scene-narrative");
+  await expect(recovery).toContainText("the party's HP is restored");
+  await expect(recovery).toContainText("the quiet climb back down to the path");
+  await expect(recovery).not.toContainText("The shelter's roof has fallen inward");
   await reload(page); await expect(choice(page, "ch5-recover")).toHaveCount(0);
+  await expect(recovery).not.toContainText("The shelter's roof has fallen inward");
   payload.chapter5 = spike({ node: "lanterns", view: "lanterns", signalOfficerDefeated: true });
   payload.companion.hp = payload.companion.maxHp;
   await importPayload(page, payload);
@@ -824,12 +840,14 @@ test("the culvert hatch leads from the sheltered court to the service landing", 
   const before = await saved(page);
   await choice(page, "ch5-open-culvert-grate").click();
   await expect(page.getByTestId("ch5-feedback")).toContainText("Might Check:");
-  await expect(page.getByTestId("ch5-scene-narrative")).toContainText("stone Mara pushed beneath it");
+  await expect(page.getByTestId("ch5-scene-narrative")).toContainText("a flat stone beneath the lower edge");
+  await expect(page.getByTestId("ch5-scene-narrative")).not.toContainText("stone Mara pushed beneath it");
   expect((await saved(page)).chapter5).toMatchObject({ node: "culvert", checks: { culvert: { stat: "Might", dc: 12, roll: 20, success: true } }, briarhold: { entry: null } });
   // The first chapter action updates checkpoint metadata, preserving gameplay state.
   expect((await saved(page)).player).toEqual({ ...before.player, checkpointLabel: "Briarhold Waystation" });
   await reload(page);
   await expect(choice(page, "ch5-open-culvert-grate")).toHaveCount(0);
+  await expect(page.getByTestId("ch5-scene-narrative")).not.toContainText("stone Mara pushed beneath it");
   await choice(page, "ch5-enter-culvert").click();
   const map = page.getByTestId("ch5-painted-map");
   await expect(map).toHaveAttribute("data-map-position", "courtHatch");
@@ -897,7 +915,9 @@ test("receiving-gate assault enters after combat and keeps its declared alarm", 
   await expect(page.getByRole("dialog", { name: /Battle/ })).toContainText("2 of 2 enemies");
   await win(page);
   await expect(page.locator('[data-scene-id="ch5-service-landing"]')).toBeVisible();
-  await expect(page.getByTestId("ch5-scene-narrative")).toContainText("defeated gate detail");
+  await expect(page.getByTestId("ch5-scene-narrative")).toContainText("The receiving guards fall out of the fight");
+  await expect(page.getByTestId("ch5-scene-narrative")).toContainText("a thick stone pier");
+  await expect(page.getByTestId("ch5-scene-narrative")).not.toContainText("defeated gate detail");
   expect((await saved(page)).chapter5).toMatchObject({ node: "landing", pendingBattle: null, briarhold: { entry: "assault", alert: "alerted" } });
 });
 
@@ -998,7 +1018,8 @@ test("walking opens new scenes on phone, unchanged saved revisits skip, and Insp
   await page.locator('[data-ch5-map-node="ridge"]').click();
   await expect(page.getByRole("dialog", { name: "Ridge path", exact: true })).toBeFocused();
   await expect(page.getByTestId("ch5-scene-narrative")).toContainText("root bank");
-  const box = await page.getByTestId("ch5-feedback").boundingBox();
+  await expect(page.getByTestId("ch5-feedback")).toHaveCount(0);
+  const box = await page.getByTestId("ch5-scene-narrative").boundingBox();
   expect(box.y).toBeGreaterThanOrEqual(-1); expect(box.y).toBeLessThan(844);
   await page.screenshot({ path: "test-results/ch5-auto-arrival-phone.png", fullPage: true });
   await page.keyboard.press("Escape"); await page.keyboard.press("s");

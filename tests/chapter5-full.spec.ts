@@ -31,6 +31,12 @@ async function back(page: Page) {
   if (await a(page, "hub-wait").isVisible()) await a(page, "hub-wait").click();
   await page.keyboard.press("Escape");
 }
+async function collectEvidence(page: Page, action: string, name: string) {
+  await a(page, action).click();
+  const banner = page.getByRole("button", { name: new RegExp(`Loot found.*${name}.*\\+1`) });
+  await expect(banner).toBeVisible();
+  await banner.click();
+}
 async function win(page: Page, ordinary = false) {
   for (let turn = 0; turn < 32; turn++) {
     const claim = page.getByRole("button", { name: "Claim Victory", exact: true });
@@ -55,9 +61,20 @@ function gathered(): Chapter5SaveState {
 }
 async function finishCleanup(page: Page) {
   await a(page, "continue-rescue").click();
-  await go(page, "crown"); await inspect(page); await a(page, "take-docket").click();
+  await expect(page.getByTestId("ch5-feedback")).toHaveCount(0);
+  await page.getByRole("button", { name: "Move left", exact: true }).click();
+  await expect(page.getByTestId("ch5-painted-map")).toHaveAttribute("data-map-position", "r05");
+  await go(page, "crown"); await inspect(page);
+  await expect(page.getByTestId("ch5-map-location")).toHaveText("Bracken’s route table");
+  await expect(page.getByTestId("ch5-scene-narrative")).toContainText("Beneath it, his sabre catches the lamplight");
+  await expect(page.getByTestId("ch5-scene-narrative")).not.toContainText("streak of blood");
+  await a(page, "take-docket").click();
   await a(page, "take-bracken-loot").click();
-  await back(page); await go(page, "cells"); await inspect(page);
+  await page.locator('[data-ch5-map-node="r06"]').click();
+  await page.locator('[data-ch5-map-node="escapeDoor"]').click();
+  await expect(page.getByTestId("ch5-feedback")).toContainText("A streak of blood marks the latch");
+  await page.locator('[data-ch5-map-node="r06"]').click();
+  await go(page, "cells"); await inspect(page);
   await a(page, "open-cells").click();
   if (await a(page, "free-porter").isVisible()) await a(page, "free-porter").click();
   await a(page, "free-warden").click();
@@ -86,6 +103,7 @@ async function walkToFork(page: Page, alreadyDeparted = false) {
   await expect(map).toHaveAttribute("data-map-id", "rainrootWest");
   await expect(page.getByTestId("ch5-map-background")).toHaveAttribute("src", /rainroot-west-ridge-v01/);
   await expect(page.getByTestId("ch5-scene-art")).toHaveAttribute("data-art-key", "dawn-departure");
+  await expect(page.getByTestId("ch5-scene-narrative")).not.toContainText("You count the party before descending");
   await back(page); await go(page, "returnRidge", "woodsman");
   await expect(a(page, "hear-woodsman")).toBeVisible();
   await a(page, "hear-woodsman").click();
@@ -138,11 +156,21 @@ async function finishTown(page: Page) {
   await a(page, "homecoming").click();
   await expect(page.getByTestId("ch5-scene-art")).toHaveAttribute("data-art-key", "bramblecross-welcome");
   await expect(page.getByTestId("ch5-feedback")).toContainText("Hollis catches him by both shoulders");
+  await expect(page.getByTestId("ch5-scene-narrative")).not.toContainText("Chairs and cups have appeared");
+  await expect(a(page, "review-homecoming")).toHaveCount(0);
+  await expect(a(page, "sell-tusker-bristles")).toHaveCount(0);
   const bristles = await saved(page);
   if (bristles.player.inventory.tusker_bristles) {
-    await a(page, "sell-tusker-bristles").click();
+    await page.getByRole("button", { name: "Visit Willow Market" }).click();
+    const market = page.getByTestId("shop-modal");
+    await expect(market).toHaveAttribute("data-shop-mode", "market");
+    await market.getByRole("tab", { name: "Sell" }).click();
+    await market.locator('[data-shop-sell-item="tusker_bristles"]').getByRole("button", { name: /Sell.*4g/ }).click();
     expect((await saved(page)).player).toMatchObject({ gold: bristles.player.gold + 4, inventory: { tusker_bristles: 0 } });
-    await expect(a(page, "sell-tusker-bristles")).toHaveCount(0);
+    await expect(market.locator('[data-shop-sell-item="tusker_bristles"]')).toHaveCount(0);
+    await market.getByRole("button", { name: "Close", exact: true }).click();
+    await reload(page);
+    expect((await saved(page)).player).toMatchObject({ gold: bristles.player.gold + 4, inventory: { tusker_bristles: 0 } });
   }
   expect((await saved(page)).flags.briarCrownFactionRevealed).toBe(false);
   await a(page, "head-to-watchhouse").click(); await inspect(page);
@@ -151,19 +179,25 @@ async function finishTown(page: Page) {
   await a(page, "read-case").click();
   await expect(page.getByTestId("ch5-scene-art")).toHaveAttribute("data-art-key", "private-case-reading");
   await expect(page.getByTestId("ch5-scene-art")).toHaveAttribute("src", /private-case-reading-v04/);
+  await expect(page.getByTestId("ch5-scene-narrative")).not.toContainText("Quill finishes recording the witnesses' names");
+  await expect(a(page, "review-case")).toHaveCount(0);
   expect((await saved(page)).flags.chapterFiveClear).toBe(false);
   await reload(page);
   await a(page, "close-chapter").click();
   await expect(page.getByTestId("ch5-feedback")).toContainText("He is still out there.");
   await expect(page.getByTestId("ch5-feedback")).toContainText("So are we.");
+  await expect(page.getByTestId("ch5-scene-narrative")).not.toContainText("The witness accounts are copied and signed");
   await expect(page.getByTestId("ch5-complete")).toBeVisible();
+  await expect(a(page, "review-ending")).toHaveCount(0);
   const done = await saved(page);
   expect(done).toMatchObject({ region: "bramblecross", position: { x: 6, y: 8 }, chapterId: 5,
     flags: { chapterFiveClear: true, lioRescued: true, brackenEscaped: true, briarCrownFactionRevealed: true } });
   for (const item of Object.values(CHAPTER_5_EVIDENCE_ITEMS)) expect(done.player.inventory[item]).toBe(1);
   await reload(page);
   await expect(page.getByTestId("ch5-complete")).toBeVisible();
-  await a(page, "review-case").click(); await a(page, "review-ending").click();
+  await a(page, "review-case").click();
+  await expect(a(page, "review-case")).toHaveCount(0);
+  await a(page, "review-ending").click();
   expect((await saved(page)).player).toEqual(done.player);
   return done;
 }
@@ -187,9 +221,12 @@ test("full chapter from the title: ordinary quiet puzzle route, rescue, safe ret
   await a(page, "approach-writing-desk").click();
   await page.evaluate(() => { Math.random = () => .5; });
   await a(page, "free-clerk").click();
-  await a(page, "take-ledger").click(); await a(page, "take-instruction").click(); await a(page, "read-chart").click();
+  await collectEvidence(page, "take-ledger", "Briarhold Transfer Ledger");
+  await collectEvidence(page, "take-instruction", "Briarhold Office Instruction");
+  await a(page, "read-chart").click();
   await back(page); await go(page, "hub", "workshop"); await inspect(page);
-  await a(page, "resolve-workshop").click(); await a(page, "take-shim").click(); await a(page, "disable-workshop").click(); await a(page, "take-seals").click();
+  await a(page, "resolve-workshop").click(); await a(page, "take-shim").click(); await a(page, "disable-workshop").click();
+  await collectEvidence(page, "take-seals", "Briarhold Seal Evidence");
   await back(page); await go(page, "hub", "ledger"); await inspect(page); await a(page, "open-drawer").click();
   await back(page); await go(page, "hub", "workshop", "signalLanding"); await inspect(page);
   await a(page, "climb-signal-ladder").click();
@@ -210,6 +247,8 @@ test("full chapter from the title: ordinary quiet puzzle route, rescue, safe ret
   await back(page); await go(page, "grille"); await a(page, "recognize-lio").click(); await go(page, "crown"); await inspect(page);
   await a(page, "answer-bracken").click(); await a(page, "fight-bracken").click(); await win(page, true);
   for (let i = 0; i < 3; i++) await a(page, "rescue-step").click();
+  await expect(page.getByTestId("ch5-scene-narrative")).toContainText("Still you");
+  await expect(page.getByTestId("ch5-scene-narrative")).not.toContainText("Mara stays beside Lio after the restraint has opened");
   await page.getByRole("dialog", { name: "Level Up!" }).getByRole("button", { name: /Resolve/ }).click();
   expect((await saved(page)).player).toMatchObject({ level: 5, xp: 33 });
   await finishCleanup(page);
@@ -366,6 +405,10 @@ test("optional tuskers use ordinary combat and can be followed by a reverse high
   await expect(battle).toContainText("Lio leads Mara and the rescued party behind the fallen trunk");
   await page.screenshot({ path: "test-results/ch5-tuskers-phone.png", fullPage: true });
   await reload(page); await a(page, "resume-battle").click(); await win(page, true);
+  const bristleLoot = page.getByRole("button", { name: /Loot found.*Rainroot Tusker Bristles.*\+1/ });
+  await expect(bristleLoot).toBeVisible();
+  await expect(bristleLoot.getByRole("img")).toHaveAttribute("src", /rainroot-tusker-bristles-icon-v01/);
+  await bristleLoot.click();
   const won = await saved(page);
   expect(won.player.xp).toBe(before.player.xp + 8);
   expect(won.player.inventory.tusker_bristles).toBe(1);
@@ -395,7 +438,8 @@ test("optional tuskers use ordinary combat and can be followed by a reverse high
   for (const stop of climbToCamp.slice(0, -1).reverse()) await page.locator(`[data-ch5-map-node="${stop}"]`).click();
   await go(page, "longTrail", "eastRoad"); await inspect(page);
   const done = await finishTown(page);
-  expect(done.chapter5).toMatchObject({ returnRoute: "tusker-hollow", tuskersDefeated: true, tuskerBristlesSold: true });
+  expect(done.chapter5).toMatchObject({ returnRoute: "tusker-hollow", tuskersDefeated: true });
+  expect(done.player.inventory.tusker_bristles).toBe(0);
   expect(done.player.xp).toBe(won.player.xp);
   expect(done.player.hp).toBeGreaterThan(0);
 });
@@ -424,5 +468,12 @@ test("Rowan containment and Moss bypass require a conscious companion; open room
     expect(s.briarhold.alert).toBe("alerted");
     expect(room === "ledger" ? s.ledgerResolved : s.workshopResolution === "fought").toBe(true);
     await reload(page); await expect(a(page, room === "ledger" ? "fight-officer" : "fight-workshop")).toHaveCount(0);
+    if (room === "ledger") {
+      const narrative = page.getByTestId("ch5-scene-narrative");
+      await expect(narrative).toContainText("Mara kneels and finds the retaining pin");
+      await expect(narrative).not.toContainText("The officer sits bound beside the tally recess");
+      await expect(narrative).not.toContainText("The woman's cuff is tethered");
+      await expect(a(page, "free-clerk")).toBeEnabled();
+    }
   }
 });

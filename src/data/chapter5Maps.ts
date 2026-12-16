@@ -6,7 +6,7 @@ import { MAPS } from "./maps";
 const HUB_WAYPOINTS = ["h01", "h02", "h03", "guardCorridor", "guardBend", "guardBay", "guardStair", "courtApproach", "h05", "h06", "courtHatch"] as const;
 const HIGH_TRAIL_WAYPOINTS = ["highTrailStoneGap", "highTrailClimb", "highTrailSwitchback", "highTrailUpperTurn",
   "highTrailShoulder", "highTrailEastBend", "highTrailLowerTurn", "highTrailDescent", "highTrailFernTurn"] as const;
-export const CH5_MAP_WAYPOINTS = ["a01", "a02", "a03", "a04", "a05", "r00", "r01", "r02", "r03", "r04", "r05", "r06", "l00", "l02", "l03", "w00", "w01", "w02", "w03", "s00", "s01", "s02", "s03", "s04", "s05", "s06", ...HIGH_TRAIL_WAYPOINTS, ...HUB_WAYPOINTS] as const;
+export const CH5_MAP_WAYPOINTS = ["a01", "a02", "a03", "a04", "a05", "r00", "r01", "r02", "r03", "r04", "r05", "r06", "escapeDoor", "l00", "l02", "l03", "w00", "w01", "w02", "w03", "s00", "s01", "s02", "s03", "s04", "s05", "s06", ...HIGH_TRAIL_WAYPOINTS, ...HUB_WAYPOINTS] as const;
 export type Chapter5MapWaypoint = typeof CH5_MAP_WAYPOINTS[number];
 export type Chapter5MapPoint = Chapter5Node | Chapter5MapWaypoint;
 export type Chapter5MapDirection = "up" | "down" | "left" | "right";
@@ -18,8 +18,8 @@ export type Chapter5PaintedLayout = {
   aspectRatio: string;
   background: string;
   openBackground?: string;
-  nodes: Partial<Record<Chapter5MapPoint, { point: readonly [number, number]; label?: string; portal?: boolean; icon?: string }>>;
-  edges: { from: Chapter5MapPoint; to: Chapter5MapPoint; direction: Chapter5MapDirection; via?: readonly (readonly [number, number])[]; gate?: "first-sight" | "boss" | "rescued" | "court-passage" | "culvert-arrival" | "ledger-secured" | "workshop-visited" }[];
+  nodes: Partial<Record<Chapter5MapPoint, { point: readonly [number, number]; label?: string; portal?: boolean }>>;
+  edges: { from: Chapter5MapPoint; to: Chapter5MapPoint; direction: Chapter5MapDirection; alternateDirection?: Chapter5MapDirection; via?: readonly (readonly [number, number])[]; gate?: "first-sight" | "boss" | "rescued" | "court-passage" | "culvert-arrival" | "ledger-secured" | "workshop-visited" }[];
 };
 export const CH5_COURT_HATCH = {
   src: new URL("../../assets/maps/briarhold-culvert-hatch-v01.webp", import.meta.url).href,
@@ -105,9 +105,10 @@ export const CH5_RESCUE_MAP: Chapter5PaintedLayout = {
     door: { point: [42.2, 17.3], portal: true }, r00: { point: [43.9, 17.3], label: "Gallery entry" },
     r01: { point: [43.9, 19.65], label: "Gallery bend" }, grille: { point: [43.9, 14] },
     r02: { point: [47.8, 19.65], label: "Entrance below the console" }, r03: { point: [49.3, 19.65], label: "South aisle" },
-    r04: { point: [51.3, 19.65], label: "Far end of the south aisle" }, r05: { point: [53, 18.4], label: "East bend" },
-    crown: { point: [54, 16.8] }, carriage: { point: [52.85, 19.1] },
+    r04: { point: [51.3, 19.65], label: "Far end of the south aisle" }, r05: { point: [51.95, 19.1], label: "East bend" },
+    crown: { point: [50.7, 16.65], label: "Bracken’s route table" }, carriage: { point: [52.85, 19.1] },
     r06: { point: [57.8, 16.8], label: "East aisle" }, cells: { point: [57.8, 21.9] },
+    escapeDoor: { point: [58.8, 18.15], label: "Bracken’s escape door" },
   },
   edges: [
     { from: "r00", to: "grille", direction: "up" },
@@ -116,9 +117,10 @@ export const CH5_RESCUE_MAP: Chapter5PaintedLayout = {
     { from: "r01", to: "r02", direction: "right", gate: "first-sight" },
     { from: "r02", to: "r03", direction: "right", gate: "boss" }, { from: "r03", to: "r04", direction: "right" },
     { from: "r04", to: "r05", direction: "right" }, { from: "r05", to: "crown", direction: "up" },
-    { from: "r05", to: "carriage", direction: "down", gate: "boss" },
+    { from: "r05", to: "carriage", direction: "right", gate: "boss" },
     { from: "crown", to: "r06", direction: "right", gate: "rescued" },
     { from: "r06", to: "cells", direction: "down", gate: "rescued" },
+    { from: "r06", to: "escapeDoor", direction: "right", gate: "rescued" },
   ],
 };
 
@@ -241,7 +243,7 @@ export const CH5_RAINROOT_EAST_MAP: Chapter5PaintedLayout = {
     { from: "longTrail", to: "eastRoad", direction: "down", via: [[27.3, 3.6], [27.7, 4.65], [27.95, 6.5], [27.55, 8.8], [28.25, 10.35], [29.8, 11.6], [31.65, 12.6]] },
     { from: "fork", to: "hollow", direction: "down", via: [[7, 15.6], [9.2, 16.85], [10.35, 18.8], [11.55, 19.2]] },
     { from: "hollow", to: "hollowEdge", direction: "right", via: [[15.2, 20], [16.9, 20.65], [19.85, 20.55], [22.65, 19.85]] },
-    { from: "hollowEdge", to: "eastRoad", direction: "up", via: [[27.65, 17.5], [30.6, 15.6]] },
+    { from: "hollowEdge", to: "eastRoad", direction: "right", alternateDirection: "up", via: [[27.65, 17.5], [30.6, 15.6]] },
     { from: "eastRoad", to: "townGate", direction: "right" },
   ],
 };
@@ -252,11 +254,11 @@ export const CH5_RAINROOT_HIGH_TRAIL_MAP: Chapter5PaintedLayout = {
   nodes: {
     fork: { point: [10.2, 27], portal: true, label: "↓ Return to the fork" },
     detour: { point: [9.3, 24.8] },
-    highTrailStoneGap: { point: [8.1, 19.2], label: "Silverleaf fern bank", icon: "🌿" },
+    highTrailStoneGap: { point: [8.1, 19.2], label: "Silverleaf fern bank" },
     highTrailClimb: { point: [8.55, 9], label: "Fir slope" },
     highTrailSwitchback: { point: [26.3, 6.8], label: "Upper switchback" },
     highTrailUpperTurn: { point: [22.4, 4], label: "Upper hairpin" },
-    highTrailShoulder: { point: [35.6, 1.75], label: "Rocky shoulder campsite", icon: "🔥" },
+    highTrailShoulder: { point: [35.6, 1.75], label: "Rocky shoulder campsite" },
     highTrailEastBend: { point: [44.1, 5.7], label: "East bend" },
     highTrailLowerTurn: { point: [36.3, 9.3], label: "Lower hairpin" },
     highTrailDescent: { point: [43.9, 14.1], label: "Pine descent" },

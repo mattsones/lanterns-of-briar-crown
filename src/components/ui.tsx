@@ -12,6 +12,13 @@ export function Button({ children, className = "", ...props }: ButtonHTMLAttribu
   );
 }
 
+export function MapMarkerToggle({ checked, onChange }: { checked: boolean; onChange: (checked: boolean) => void }) {
+  return <label className="flex w-fit cursor-pointer items-center gap-2 text-xs text-amber-50/75">
+    <input type="checkbox" checked={checked} onChange={event => onChange(event.target.checked)} />
+    Show map markers
+  </label>;
+}
+
 export function Panel({ title, children, right }: { title: ReactNode; children: ReactNode; right?: ReactNode }) {
   return (
     <section className="story-panel rounded-3xl border border-white/10 bg-slate-900/80 p-4 shadow-2xl backdrop-blur">

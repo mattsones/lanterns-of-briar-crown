@@ -10,6 +10,7 @@ type Direction = "up" | "down" | "left" | "right";
 type MapVisualConfig = {
   aspectRatio: string;
   navBounds: MapBounds;
+  landmarkPoints?: Record<string, { x: number; y: number }>;
   revealAll?: boolean;
   localLantern?: boolean;
   fogColor?: string;
@@ -380,6 +381,15 @@ export const MAP_VISUALS: Record<string, MapVisualConfig> = {
     navBounds: { left: 7, top: 8, width: 86, height: 78 },
     revealAll: true,
     fogRadius: 7,
+    landmarkPoints: {
+      bram_inn_door: { x: 22, y: 28.5 },
+      watch_door: { x: 49.5, y: 25.5 },
+      market_door: { x: 76, y: 32 },
+      bramble_smith_door: { x: 24.5, y: 64.5 },
+      town_gate: { x: 49, y: 82 },
+      board: { x: 54.8, y: 47.5 },
+      cellar: { x: 25.2, y: 49.7 },
+    },
     pointOverrides: {
       "3,5": { x: 25.2, y: 49.7 },
       "7,5": { x: 54.8, y: 47.5 },
