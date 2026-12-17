@@ -313,7 +313,7 @@ export function getChapter5PaintedLayout(state: Chapter5SaveState) {
   if (state.node === "workshop" || state.node === "hub" && (state.mapWaypoint === "w00" || state.mapWaypoint === "w01" || state.mapWaypoint === "w02")) return CH5_WORKSHOP_MAP;
   if (state.node === "signalLanding") return CH5_SIGNAL_LANDING_MAP;
   if (state.node === "lanterns") return CH5_SIGNAL_DECK_MAP;
-  if (state.node === "door" && state.mapWaypoint === "r00") return CH5_RESCUE_MAP;
+  if (state.node === "door" && (state.mapWaypoint === "r00" || state.mapWaypoint === "r01")) return CH5_RESCUE_MAP;
   if (["landing", "hub", "door", "gathering"].includes(state.node)) return CH5_HUB_MAP;
   return ["grille", "crown", "carriage", "cells"].includes(state.node) ? CH5_RESCUE_MAP : null;
 }

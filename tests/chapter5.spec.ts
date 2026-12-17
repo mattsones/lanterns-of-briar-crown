@@ -768,6 +768,43 @@ test("the ordinary alerted fixture wins without lamp or workshop preparation usi
   });
 });
 
+test("defeat at the Crown Table restores the saved approach and allows opening the guide lamp", async ({ page }) => {
+  test.slow();
+  await page.clock.install();
+  await page.addInitScript(() => { Math.random = () => .5; });
+  const payload = fixture();
+  payload.player.hp = 1;
+  payload.companion.recruited = false;
+  payload.companionRoster = {};
+  payload.flags.companionChoice = null;
+  payload.chapter5 = spike({ node: "crown", view: "crown", mapWaypoint: "r02", lioSeen: true });
+  payload.chapter5.briarhold = { ...payload.chapter5.briarhold, alert: "alerted", innerDoorOpened: true, doorDetailDefeated: true };
+  await importPayload(page, payload);
+  await choice(page, "ch5-answer-bracken").click();
+  await choice(page, "ch5-fight-bracken").click();
+  await reload(page);
+  await choice(page, "ch5-resume-battle").click();
+  await page.clock.runFor(1600);
+  const battle = page.getByRole("dialog", { name: /Battle/ });
+  const strike = battle.getByRole("button", { name: /^Pebbleknock Slam/ });
+  if (await strike.isEnabled()) { await strike.click(); await page.clock.runFor(1600); }
+  await battle.getByRole("button", { name: "You Died • Return", exact: true }).click();
+  await page.getByRole("dialog", { name: "Defeat", exact: true }).getByRole("button", { name: "Continue", exact: true }).click();
+  expect((await saved(page)).chapter5).toMatchObject({ node: "crown", mapWaypoint: "r02", pendingBattle: null, bossProfile: null });
+  expect((await saved(page)).player.hp).toBe(1);
+  await go(page, "door"); await go(page, "signalLanding"); await inspect(page);
+  await choice(page, "ch5-uncover-gold").click();
+  await choice(page, "ch5-restore-gold").click();
+  expect((await saved(page)).chapter5.briarhold.lanternsRestored).toBe(true);
+  await go(page, "door");
+  for (const [direction, position] of [["right", "r00"], ["down", "r01"], ["right", "r02"]]) {
+    await page.getByRole("button", { name: `Move ${direction}`, exact: true }).click();
+    await expect(page.getByTestId("ch5-painted-map")).toHaveAttribute("data-map-position", position);
+  }
+  await choice(page, "ch5-fight-bracken").click();
+  expect((await saved(page)).chapter5.bossProfile.falseOrderPenalty).toBe(0);
+});
+
 test("Pebbleknock Slam bypasses five Guard, while Shaken can reduce its minimum HP damage to one", async ({ page }) => {
   await page.addInitScript(() => { Math.random = () => .01; });
   const payload = fixture();

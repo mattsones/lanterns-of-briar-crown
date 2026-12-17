@@ -4,7 +4,15 @@ This file is the starting point for Codex.
 
 Story-writing work must also follow `docs/story/writing-rules.md`. Singular characters use he/him or she/her; *they/them/their* is reserved for genuinely plural antecedents.
 
-## Latest Handoff — 2026-12-09
+## Latest Handoff — 2026-12-16
+
+**Chapter 5 approved.** The owner accepted the chapter through the Bramblecross ending and approved the Silverleaf and Rainroot Tusker Bristles icons. The latest balance checks cover the alerted four-enemy Bracken fight with all three companions. Defeat returns the party to a place where the player can prepare before trying again. The uninterrupted illustrated Chapters 1–5 human playthrough remains a separate whole-prototype milestone. [Chapter 5 contract](story/chapter-5-vertical-slice-contract.md) · [Art approvals](art/chapter-5-remaining-art.md)
+
+**Release verification.** The production build, asset audit, and all 299 automated checks passed. These include the 21 alerted Bracken replays, retreat and reload checks, both return routes, the ending, and Chapters 1–4 regression coverage.
+
+**Next story discussion.** Step back and review the direction of the first five chapters with the owner before starting new implementation. Chapter 6 has an early Bramblecross objective to return the borrowed Willowmark Lens to Ada. [Chapter 6 continuity](story/chapters-2-5-story-bible.md#chapter-6-continuity)
+
+## Handoff — 2026-12-09
 
 **Chapter 5 non-map art review is complete.** Private Case Reading v04 is accepted and wired into the playable chapter with the rest of the reviewed scenes, cast, loot and evidence art. Measured Cut v02 stays on file and combat buttons are text-only. [Review decisions and revised candidates](art/chapter-5-remaining-art.md) · [Art review gallery](../assets/reference/concepts/chapter-5-non-map-v01/review.html)
 
@@ -12,7 +20,7 @@ Story-writing work must also follow `docs/story/writing-rules.md`. Singular char
 
 **Briarhold main floor now playable.** The v03 paintings replace the schematic service landing, hub, inner post, and court. At the foot of the workshop stair, the party can cross to the cooling rack one at a time, confront the workers, or try to sneak upstairs. The guard-bay peek shows the occupied post from cover, with separate art for one or two guards. [Painted map integration](art/chapter-5-painted-map-integration.md)
 
-**Briarhold map cleanup after testing.** Keep the small icons and waypoint dots visible during testing. Once testing is complete, remove those overlays from the painted maps while retaining their underlying movement stops and routes.
+**Map markers.** The approved **Show map markers** preference controls the plain ivory dots across Chapters 1–5.
 
 **The Rainroot high trail has its own painted map.** The eastern crossing shows the branch at the fork, the shortcut through tusker hollow, and the high trail rejoining at the bridge. The approved western map covers the ridge to Garrick’s clearing. The Chapter 5 homecoming uses the existing Bramblecross town painting from the gate through the square to the watchhouse. [Painted map integration](art/chapter-5-painted-map-integration.md)
 

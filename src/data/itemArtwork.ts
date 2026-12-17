@@ -180,6 +180,10 @@ export const ITEM_ARTWORK: Record<string, ItemArtwork> = {
     src: silverFizzpopIcon,
     alt: "Silver-blue Fizzpop in a corked flask with a silver leaf tag",
   },
+  silverleaf: {
+    src: new URL("../../assets/icons/items/silverleaf-icon-v01.png", import.meta.url).href,
+    alt: "Bundle of Silverleaf with one leaf turned to show its silvery underside",
+  },
   tusker_bristles: {
     src: new URL("../../assets/icons/items/rainroot-tusker-bristles-icon-v01.png", import.meta.url).href,
     alt: "Coarse Rainroot tusker bristles tied with flax thread",

@@ -1251,6 +1251,10 @@ Already recovered in Chapter 4 at the Listening Mile and kept by Mara. The Chapt
 
 ---
 
+# Chapter 6 Continuity
+
+**Return the Willowmark Lens to Ada.** If the party borrowed the lens in Chapter 2, add this as an early Chapter 6 objective while the party is still in Bramblecross. Liam promised to bring the lens back to Ada Willowmarket, who asked him to bring it back with fewer scratches than he brought back himself. Complete the objective when Liam hands it back to her at Willow Market. If the party left without borrowing it, skip this objective.
+
 # Open Questions for Later
 
 The map roles of **Hearthward**, **Lanthorne**, **Coravene**, and the other v05 seats are settled planning direction. That does not automatically place every name in playable dialogue. The following choices remain genuinely open:

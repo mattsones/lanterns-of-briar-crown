@@ -346,6 +346,30 @@ export function canLeaveChapter5Scene(state: Chapter5SaveState) {
     !(state.view === "grille" && !state.lioSeen) && !(state.brackenDefeated && state.carriageStage !== "rescued");
 }
 
+export function getChapter5BattleRetreat(state: Chapter5SaveState, kind: Chapter5BattleKind): Chapter5SaveState {
+  const safe = { ...state, pendingBattle: null, view: null, feedback: "", beatContext: null };
+  switch (kind) {
+    case "boss":
+      return { ...safe, node: "crown", mapWaypoint: "r02", bossProfile: null };
+    case "gate":
+      return { ...safe, node: "gate", mapWaypoint: null,
+        briarhold: state.pendingBattle ? { ...state.briarhold, entry: null } : state.briarhold };
+    case "door":
+      return { ...safe, node: "door", mapWaypoint: "guardBend" };
+    case "officer":
+      return { ...safe, node: "ledger", mapWaypoint: "l00", ledgerOfficerDistracted: false };
+    case "workshop":
+      return { ...safe, node: "workshop", mapWaypoint: "w00" };
+    case "signalOfficer":
+      return { ...safe, node: "lanterns", mapWaypoint: "s02" };
+    case "investigator":
+      return { ...safe, node: "signalLanding", mapWaypoint: null,
+        briarhold: { ...state.briarhold, investigatorPending: false } };
+    case "tuskers":
+      return { ...safe, node: "hollow", mapWaypoint: null };
+  }
+}
+
 export function hasChapter5ActiveWorkshop(state: Chapter5SaveState) {
   return state.started && !!state.briarhold.entry && !state.workshopResolved && !state.brackenDefeated;
 }
@@ -460,12 +484,22 @@ export function buildChapter5BattleEnemies(state: Chapter5SaveState) {
     state.pendingBattle === "gate" ? ["thornseal_guard", "thornseal_guard"] :
       state.pendingBattle === "tuskers" ? ["rainroot_tusker", "rainroot_tusker"] :
         state.pendingBattle === "door" ? Array(state.briarhold.investigatorRemoved === "none" ? 2 : 1).fill("thornseal_guard") : ["thornseal_guard"];
-  return ids.map((id) => {
+  return ids.map((id, index) => {
     const enemy = buildEnemy(id);
     if (id === "bracken_voss") enemy.artwork = CHAPTER_5_PORTRAITS.bracken;
     if (id === "thornroot_sentry") enemy.artwork = CHAPTER_5_PORTRAITS.sentry;
     if (id === "rainroot_tusker") enemy.artwork = CHAPTER_5_PORTRAITS.tusker;
-    if (id === "thornseal_guard") enemy.artwork = state.pendingBattle === "gate" ? CHAPTER_5_PORTRAITS.localGuard : CHAPTER_5_PORTRAITS.eliteGuard;
+    if (id === "thornseal_guard") {
+      enemy.artwork = state.pendingBattle === "gate" ? CHAPTER_5_PORTRAITS.localGuard : CHAPTER_5_PORTRAITS.eliteGuard;
+      if (state.pendingBattle === "boss" && ids.length === 4) {
+        enemy.hp = enemy.maxHp = 22;
+        if (index === 3) {
+          enemy.intent = enemy.intentB;
+          enemy.currentAttackSpec = enemy.attackB;
+          enemy.currentEffect = enemy.effectB;
+        }
+      }
+    }
     if (state.pendingBattle === "officer" || state.pendingBattle === "workshop") {
       const officer = state.pendingBattle === "officer";
       enemy.name = officer ? "Records Officer" : "Sealwright";

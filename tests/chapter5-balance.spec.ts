@@ -1,6 +1,10 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { parseDiskSaveText, STORAGE_KEY } from "../src/game/save";
+import { COMPANION_OPTIONS } from "../src/data/companions";
+import { buildChapter5SaveState } from "../src/game/chapter5Runtime";
+
+test.describe.configure({ mode: "parallel" });
 
 // Byte-for-byte copy of the owner's pending-boss export, not a boosted fixture.
 const checkpoint = () => parseDiskSaveText(readFileSync("tests/fixtures/chapter5-alerted-owner.json", "utf8")).payload;
@@ -85,4 +89,115 @@ for (const attackStyle of ["hammer", "mixed"] as const) for (const seed of [11, 
     expect(saved.player.maxHp).toBe(payload.player.maxHp);
     expect(saved.chapter5.bossProfile).toEqual(payload.chapter5!.bossProfile);
   });
+}
+
+const companionCases = {
+  rowan: { command: "Defend Me", ability: "Shielding Step" },
+  tilda: { command: "Use Support Skills", ability: "Pocket Tricks" },
+  moss: { command: "Use Support Skills", ability: "Field Mending" },
+} as const;
+
+for (const setup of ["prepared", "unprepared"] as const) {
+  for (const id of ["rowan", "tilda", "moss"] as const) {
+    if (setup === "prepared" && id === "rowan") continue; // Covered by the exact checkpoint above.
+    for (const seed of [11, 23, 41]) {
+      test(`${id} can win the ${setup} four-enemy alerted fight, seed ${seed}`, async ({ page }) => {
+        test.slow();
+        const prepared = setup === "prepared";
+        const owner = checkpoint();
+        const payload = owner;
+        const { name, style, role, icon, maxHp } = COMPANION_OPTIONS[id];
+        const { command, ability } = companionCases[id];
+        const companionHP = id === "rowan" ? payload.companion.maxHp : maxHp;
+        payload.companion = { ...payload.companion, recruited: true, id, name, style, role, icon, command, hp: companionHP, maxHp: companionHP,
+          ...(id === "rowan" ? {} : { level: 1, xp: 0 }) };
+        payload.flags.companionChoice = id;
+        payload.companionRoster = { [id]: payload.companion };
+        if (!prepared) {
+          payload.player.hp = payload.player.maxHp; // Recoverable at the overlook.
+          const start = buildChapter5SaveState();
+          payload.chapter5 = { ...start, started: true, node: "crown", view: "crown", lioSeen: true,
+            briarhold: { ...start.briarhold, entry: "culvert", alert: "alerted", innerDoorOpened: true } };
+        }
+        await page.clock.install();
+        await page.addInitScript(initial => {
+          let rng = initial >>> 0;
+          Math.random = () => { rng = (Math.imul(rng, 1664525) + 1013904223) >>> 0; return rng / 4294967296; };
+        }, seed);
+        await page.goto("/");
+        await page.getByRole("button", { name: "Load Save Slot", exact: true }).click();
+        await page.locator('input[type="file"]').setInputFiles({ name: "alerted-companion.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(payload)) });
+        if (prepared) await page.getByRole("button", { name: "Resume the fight", exact: true }).click();
+        else {
+          await page.locator('[data-choice-id="ch5-answer-bracken"]').click();
+          await page.locator('[data-choice-id="ch5-fight-bracken"]').click();
+        }
+        await page.clock.runFor(1600);
+        const battle = page.getByRole("dialog", { name: /Battle/ });
+        await expect(battle).toContainText("4 of 4 enemies");
+        await expect(battle).toContainText(ability);
+        const readHP = async (label: string) => Number((await battle.getByText(label, { exact: true }).locator("..").innerText()).match(/(\d+)\/\d+/)![1]);
+        const claim = battle.getByRole("button", { name: "Claim Victory", exact: true });
+        let itemsUsed = 0;
+        let companionItemsUsed = 0;
+        let turns = 0;
+        let minCompanionHP = companionHP;
+        for (; turns < 60 && !await claim.isVisible(); turns++) {
+          const [heroHP, currentCompanionHP] = await Promise.all([readHP("Hero HP"), readHP("Companion HP")]);
+          minCompanionHP = Math.min(minCompanionHP, currentCompanionHP);
+          expect(heroHP, `${name}, ${setup}, seed ${seed}, turn ${turns}, ${itemsUsed} items used`).toBeGreaterThan(0);
+          const recovery = battle.getByRole("button", { name: /^Rootbread Respite/ });
+          const canRecover = await recovery.isEnabled();
+          const healWho = !canRecover && heroHP <= 23 ? `Use on ${payload.player.name}`
+            : !canRecover && currentCompanionHP <= 5 && heroHP >= 28 && companionItemsUsed < 2 ? `Give to ${name}` : null;
+          let usedItem = false;
+          if (healWho) {
+            const items = battle.getByRole("button", { name: "Items", exact: true });
+            if (await items.isVisible()) await items.click();
+            for (const item of [/^Healing Fizzpop\s*×/, /^Fizzberry Handpie\s*×/]) {
+              const heal = battle.getByText(item).locator("..").getByRole("button", { name: healWho, exact: true });
+              if (await heal.isEnabled()) {
+                await heal.click();
+                usedItem = true;
+                itemsUsed++;
+                if (healWho.startsWith("Give")) companionItemsUsed++;
+                break;
+              }
+            }
+          }
+          if (!usedItem) {
+            if (canRecover) await recovery.click();
+            else {
+              const sentry = battle.getByRole("button", { name: /Thornroot Sentry/ });
+              const bracken = battle.getByRole("button", { name: /Bracken Voss/ });
+              const guards = battle.getByRole("button", { name: /Thornseal Guard/ });
+              const firstGuard = await guards.nth(0).isEnabled() ? guards.nth(0) : guards.nth(1);
+              const target = id === "tilda" && await firstGuard.isEnabled() ? firstGuard :
+                await sentry.isEnabled() ? sentry : await bracken.isEnabled() ? bracken : firstGuard;
+              await target.click();
+              const targetGuard = Number((await target.innerText()).match(/Guard:\s*(\d+)/)?.[1] || 0);
+              await battle.getByRole("button", { name: !targetGuard ? /^Rootbind/ : /^Pebbleknock Slam/ }).click();
+            }
+          }
+          await page.clock.runFor(1600);
+        }
+        await expect(claim).toBeVisible();
+        console.log("COMPANION_BOSS_RESULT", JSON.stringify({ id, setup, seed, turns, itemsUsed, minCompanionHP,
+          heroHP: await readHP("Hero HP"), companionHP: await readHP("Companion HP") }));
+        await claim.click();
+        await expect(page.locator('[data-choice-id="ch5-rescue-step"]')).toBeVisible();
+        const saved = await page.evaluate(key => JSON.parse(localStorage.getItem(key)!), STORAGE_KEY);
+        expect(saved.player.baseStats).toEqual(payload.player.baseStats);
+        expect(saved.player.equipment).toEqual(payload.player.equipment);
+        expect(saved.player.maxHp).toBe(payload.player.maxHp);
+        expect(saved.companion).toMatchObject({ id, command, maxHp: companionHP });
+        expect(saved.chapter5.briarhold.alert).toBe("alerted");
+        expect(saved.chapter5.bossProfile).toMatchObject({
+          enemyIds: ["bracken_voss", "thornroot_sentry", "thornseal_guard", "thornseal_guard"],
+          falseOrderPenalty: prepared ? 0 : 2,
+          sentryRepairAvailable: !prepared,
+        });
+      });
+    }
+  }
 }

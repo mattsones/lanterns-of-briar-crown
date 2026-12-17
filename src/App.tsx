@@ -7,14 +7,14 @@ import {
 } from "./components/AdventureShell";
 import { MapStage } from "./components/MapStage";
 import { Chapter5Spike } from "./components/Chapter5Spike";
-import { buildChapter5BattleEnemies, buildChapter5SaveState, finishChapter5Battle, getChapter5AreaName, rememberChapter5Scene, type Chapter5Resources, type Chapter5SaveState } from "./game/chapter5Runtime";
+import { buildChapter5BattleEnemies, buildChapter5SaveState, finishChapter5Battle, getChapter5AreaName, getChapter5BattleRetreat, rememberChapter5Scene, type Chapter5Resources, type Chapter5SaveState } from "./game/chapter5Runtime";
 import { advanceChapter5SignalOfficerAlarm } from "./game/chapter5Runtime";
 import { rememberChapter5Beat } from "./story/chapter5Beat";
 import { applyChapter5ProgressRewards, applyChapter5Rest, brewChapter5SilverFizzpop, canBrewChapter5SilverFizzpop,
   CHAPTER_5_EVIDENCE_ITEMS, CHAPTER_5_SILVERLEAF_HARVEST, isAtChapter5HighTrailCamp, isChapter5Complete } from "./game/chapter5Progress";
 import { CHAPTER_5_CHECKS } from "./story/chapter5";
 import { getChapter5EntryErrors } from "./game/chapter5";
-import { getBriarholdCompanionGuard, resolveBriarholdBossIntentEffects } from "./game/chapter5Combat";
+import { getBriarholdCompanionAbility, getBriarholdCompanionGuard, resolveBriarholdBossIntentEffects } from "./game/chapter5Combat";
 import { Button, ItemIcon, MapMarkerToggle, Meter, Panel, StatBadge } from "./components/ui";
 import { getBattleReward } from "./data/battleRewards";
 import {
@@ -116,7 +116,7 @@ import {
   normalizePlayerData,
 } from "./game/state";
 import { addBonuses, formatBonuses, getDerivedStats } from "./game/stats";
-import type { CompanionId, CompanionRoster, Flags, Player, Position } from "./game/types";
+import type { CompanionId, CompanionRoster, Flags, Player, Position, SavePayload } from "./game/types";
 import {
   CHAPTER_1_STORY,
   appendChapter1CompanionReaction,
@@ -451,7 +451,7 @@ function getMayorDialogue(flags) {
   if (!flags.ennaBriefed)
     return 'Mayor Anwen stands beside a stack of unread petitions, but her eyes keep moving to the road. "We have missing porters, forged notices, delayed carts, and families asking whether to bolt their doors. I can calm a crowd for an hour. I cannot calm a lie unless someone brings me its shape. Take your road report to Enna inside the watchhouse—the large stone building at the north end of the square. She sees patterns before the rest of us admit they exist."';
   if (flags.chapterReported)
-    return 'Mayor Anwen looks west instead of toward the cellar. "Hollis has guards on the entrance, and Enna says the danger beneath us was protecting a road beyond us. Bramblecross can hold its own doors. Follow the Westroot leadâ€”and if Lio Brindle is still on that road, bring him home."';
+    return 'Mayor Anwen looks west instead of toward the cellar. "Hollis has guards on the entrance, and Enna says the danger beneath us was protecting a road beyond us. Bramblecross can hold its own doors. Follow the Westroot lead—and if Lio Brindle is still on that road, bring him home."';
   if (flags.chapterOneClear)
     return 'Mayor Anwen takes in the cellar mud on your boots and the chain in your hands. "You came back. Good. Hollis and Enna have been waiting in the watchhouse. Tell them what was below us before rumor gets there first."';
   if (flags.beatCellarBoss)
@@ -516,6 +516,7 @@ export default function LiamsGamePrototype() {
   const [foldedMapGrayboxOpen, setFoldedMapGrayboxOpen] = useState(false);
   const [chapter5, setChapter5] = useState(buildChapter5SaveState);
   const chapter5Ref = useRef(chapter5);
+  const chapter5BattleRetreatRef = useRef<SavePayload["chapter5BattleRetreat"]>(undefined);
   chapter5Ref.current = chapter5;
 
   useEffect(() => {
@@ -834,18 +835,19 @@ export default function LiamsGamePrototype() {
       companionRoster: companionRosterSnapshot,
       guestNpc: getActiveGuestNpc(flags),
       chapter5,
+      chapter5BattleRetreat: chapter5.pendingBattle ? chapter5BattleRetreatRef.current : undefined,
       flags,
       quest,
       toast: payloadToast,
     };
   };
-  const saveGame = (label = "Checkpoint") => {
+  const saveGame = (label = "Checkpoint", checkpointPosition = position) => {
     if (!player) return;
     const payload = buildCurrentSavePayload(`Checkpoint reached: ${label}`, {
       ...player,
       checkpointLabel: label,
     });
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...payload, position: checkpointPosition }));
     setPlayer((prev) => ({ ...prev, checkpointLabel: label }));
     setToast(`Checkpoint reached: ${label}`);
   };
@@ -871,7 +873,9 @@ export default function LiamsGamePrototype() {
     const nextRegion = next.returnedToBramblecross ? "bramblecross" : region;
     const nextPosition = next.returnedToBramblecross ? MAPS.bramblecross.start : position;
     if (next.returnedToBramblecross) { setRegion(nextRegion); setPosition(nextPosition); }
-    const payload = { ...buildCurrentSavePayload(next.feedback || "Chapter Five checkpoint.", nextPlayer, nextCompanion), chapter5: next, flags: nextFlags, chapterId: 5, region: nextRegion, position: nextPosition };
+    const payload = { ...buildCurrentSavePayload(next.feedback || "Chapter Five checkpoint.", nextPlayer, nextCompanion), chapter5: next,
+      chapter5BattleRetreat: next.pendingBattle ? chapter5BattleRetreatRef.current : undefined,
+      flags: nextFlags, chapterId: 5, region: nextRegion, position: nextPosition };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
     if (foundSilverleaf) announce("You add Hesta's bundle of Silverleaf to your pack.", [{ id: "silverleaf", qty: CHAPTER_5_SILVERLEAF_HARVEST }]);
     if (defeatedTuskers) announce("You gather the coarse bristles snagged on the fallen trunk.", [{ id: "tusker_bristles", qty: 1 }]);
@@ -924,6 +928,7 @@ export default function LiamsGamePrototype() {
     setCompanion(nextCompanion);
     setCompanionRoster(nextCompanionRoster);
     setFlags(nextFlags);
+    chapter5BattleRetreatRef.current = payload.chapter5?.pendingBattle ? payload.chapter5BattleRetreat : undefined;
     setChapter5(payload.chapter5 || buildChapter5SaveState());
     setQuest(nextQuest);
     setLevelUpPending(null);
@@ -5137,7 +5142,7 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
     setPosition(destination);
     revealArea("westrootHub", destination.x, destination.y, 2);
     setDialogue({
-      portrait: "âœ¿",
+      portrait: "✿",
       name: "Noma Greenstill",
       portraitName: "Noma Greenstill",
       text: CHAPTER_3_FULL_SCENE_COPY.mossgarden.converged,
@@ -6469,9 +6474,22 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
       ].filter(Boolean),
     });
     if (!heroStarts) window.setTimeout(() => enemyTurn(), 350);
-    if (!rewardKey.startsWith("ch5-")) saveGame(getRegionCheckpointLabel(region));
+    if (!rewardKey.startsWith("ch5-")) {
+      const forcedEncounter = ["underway_wildlife", "underway_ambush", "relay_guard"].includes(rawCurrentTile);
+      const approach = forcedEncounter ? getNavigationDestination(region, position.x, position.y, "left") : null;
+      saveGame(getRegionCheckpointLabel(region), approach || position);
+    }
   };
   const startChapter5Battle = (next: Chapter5SaveState) => {
+    if (!next.pendingBattle) return;
+    const current = chapter5Ref.current;
+    if (!current.pendingBattle || !chapter5BattleRetreatRef.current) {
+      chapter5BattleRetreatRef.current = {
+        chapter5: getChapter5BattleRetreat(current, next.pendingBattle),
+        player,
+        companion,
+      };
+    }
     commitChapter5(next);
     startBattle(buildChapter5BattleEnemies(next), `ch5-${next.pendingBattle}`, {
       heroStarts: next.pendingBattle === "signalOfficer" ? true : undefined,
@@ -6624,7 +6642,7 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
     setBattle((prev) => (prev ? { ...prev, turn: "companion" } : prev));
     window.setTimeout(() => {
       let allEnemiesDefeated = false;
-      const ability = getCompanionCommandAbility(companion);
+      const ability = battle?.chapter5Profile ? getBriarholdCompanionAbility(companion) : getCompanionCommandAbility(companion);
       const roll = ability?.effect.damage
         ? resolveRoll(ability.effect.damage)
         : null;
@@ -6725,6 +6743,8 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
         let totalCompanionDamage = 0;
         const companionGuard = getBriarholdCompanionGuard(companion, prev.heroGuard || 0, !!prev.chapter5Profile);
         const attackLogs = livingEnemies.map((enemy) => {
+          if (prev.chapter5Profile && enemy.name === "Thornseal Guard" && enemy.intent === "Guard the Ledger")
+            return "A Thornseal Guard braces behind the ledger shield and leaves the attack to the others.";
           const attack = resolveRoll(
             enemy.currentAttackSpec || { count: 1, sides: 6, bonus: 2 },
           );
@@ -6789,6 +6809,21 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
     }, 450);
   };
 
+  const returnToChapter5BattleApproach = () => {
+    const checkpoint = parseCheckpointPayload();
+    const savedChapter = checkpoint?.chapter5;
+    if (!savedChapter?.pendingBattle) return false;
+    const { chapter5BattleRetreat, ...base } = checkpoint;
+    const notice = "You regroup at the approach to the fight.";
+    if (chapter5BattleRetreat?.chapter5 && !chapter5BattleRetreat.chapter5.pendingBattle) {
+      try {
+        if (applyLoadedPayload({ ...base, ...chapter5BattleRetreat }, notice)) return true;
+      } catch {
+        // A legacy or invalid retreat record can use the pending checkpoint as its starting point.
+      }
+    }
+    return applyLoadedPayload({ ...base, chapter5: getChapter5BattleRetreat(savedChapter, savedChapter.pendingBattle) }, notice);
+  };
   const finishBattle = () => {
     if (!battle) return;
     const victory =
@@ -6878,12 +6913,12 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
       });
       announce("Victory!", rewardItems.map((rewardItem) => ({ id: rewardItem, qty: 1 })));
     } else {
-      loadGame();
+      if (!battle.rewardKey.startsWith("ch5-") || !returnToChapter5BattleApproach()) loadGame();
       setDialogue({
         portrait: "💀",
         name: "Defeat",
-        text: "You fall in battle. The world blurs, then snaps back to your last checkpoint.",
-        choices: [{ label: "Try again", effect: () => setDialogue(null) }],
+        text: "You fall in battle and return to the approach. You can step away to prepare or take another run at the fight.",
+        choices: [{ label: "Continue", effect: () => setDialogue(null) }],
       });
     }
     setBattle(null);
@@ -8575,6 +8610,7 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
               showMapMarkers={showMapMarkers} setShowMapMarkers={updateMapMarkers}
               blocked={!!(battle || dialogue || adventureMenuOpen || saveModalMode || levelUpPending || shopOpen || craftOpen || interiorScene)}
               commit={commitChapter5} startBattle={startChapter5Battle}
+              stepAwayFromBattle={returnToChapter5BattleApproach}
               openWillowMarket={openWillowMarket}
               openHestaCrafting={() => {
                 const current = chapter5Ref.current;

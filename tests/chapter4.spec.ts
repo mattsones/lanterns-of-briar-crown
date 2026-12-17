@@ -6,7 +6,7 @@ import {
   type FoldedMapEdge,
   type FoldedMapLanding,
 } from "../src/story/chapter4";
-import { parseDiskSaveText } from "../src/game/save";
+import { parseDiskSaveText, STORAGE_KEY } from "../src/game/save";
 import type { Flags, SavePayload } from "../src/game/types";
 import { choice, continueCheckpoint, openCheckedInFixture, scene } from "./helpers/saveFixtures";
 
@@ -76,6 +76,30 @@ async function moveRight(page: Page, steps: number) {
 }
 
 const SURVEY_STATION_ROUTE_STEPS = 15;
+
+test("defeat in the Root-Gnawer den returns Liam to the last free approach tile", async ({ page }) => {
+  await page.clock.install();
+  await page.addInitScript(() => { Math.random = () => .5; });
+  const payload = chapter4Checkpoint({ underwayWildlifeCleared: false }, { x: 3, y: 2 });
+  payload.player.hp = 1;
+  payload.companion.recruited = false;
+  payload.flags.companionChoice = null;
+  await continueCheckpoint(page, payload);
+  await moveRight(page, 1);
+  await choice(page, CHAPTER_4_CHOICE_IDS.faceUnderwayWildlife).click();
+  await page.clock.runFor(1600);
+  const battle = page.getByRole("dialog", { name: /Battle/ });
+  const strike = battle.getByRole("button", { name: /^Strike/ });
+  if (await strike.isEnabled()) { await strike.click(); await page.clock.runFor(1600); }
+  await battle.getByRole("button", { name: "You Died • Return", exact: true }).click();
+  await page.getByRole("dialog", { name: "Defeat", exact: true }).getByRole("button", { name: "Continue", exact: true }).click();
+  const saved = await page.evaluate(key => JSON.parse(localStorage.getItem(key)!), STORAGE_KEY);
+  expect(saved.position).toEqual({ x: 3, y: 2 });
+  expect(saved.player.hp).toBe(1);
+  await page.getByTestId("move-left").click();
+  await expect(page.locator('[data-map-node="3,1"]')).toHaveClass(/is-current/);
+  await expect(scene(page, CHAPTER_4_SCENE_IDS.underwayWildlife)).toHaveCount(0);
+});
 const SURVEY_STATION_FORWARD_DIRECTIONS = [
   "down", "right", "down", "down", "down", "right", "up", "up",
   "right", "down", "down", "right", "up", "up", "up",

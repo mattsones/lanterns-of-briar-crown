@@ -59,7 +59,7 @@ test("breaking Briarhold Guard clears the current shield while a new defensive a
   expect(resolveBriarholdBossIntentEffects(broken).enemies[0].guard).toBe(5);
 });
 
-test("Rowan's boss-fight self-protection requires a conscious Shielding Step and does not copy stronger hero Guard", () => {
+test("protective companion commands shield both party members at the Crown Table", () => {
   const rowan = { ...payload().companion, command: "Defend Me", hp: 22 };
   expect(getBriarholdCompanionGuard(rowan, 4, true)).toBe(4);
   expect(getBriarholdCompanionGuard(rowan, 7, true)).toBe(4);
@@ -68,7 +68,10 @@ test("Rowan's boss-fight self-protection requires a conscious Shielding Step and
   expect(getBriarholdCompanionGuard({ ...rowan, hp: 0 }, 4, true)).toBe(0);
   expect(getBriarholdCompanionGuard({ ...rowan, recruited: false }, 4, true)).toBe(0);
   expect(getBriarholdCompanionGuard({ ...rowan, command: "Attack Freely" }, 4, true)).toBe(0);
-  expect(getBriarholdCompanionGuard({ ...rowan, id: "tilda" }, 4, true)).toBe(0);
+  const tilda = { ...rowan, id: "tilda" as const, style: "skirmisher" };
+  expect(getBriarholdCompanionGuard(tilda, 4, true)).toBe(0);
+  expect(getBriarholdCompanionGuard({ ...tilda, command: "Use Support Skills" }, 4, true)).toBe(4);
+  expect(getBriarholdCompanionGuard({ ...rowan, id: "moss", style: "sage" }, 4, true)).toBe(3);
   expect(getBriarholdCompanionGuard(undefined, 4, true)).toBe(0);
 });
 

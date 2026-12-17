@@ -1,5 +1,5 @@
 import { resolveEnemyIntentEffects, type BattleEnemy } from "./battle";
-import { isCompanionConscious } from "./companions";
+import { getCompanionCommandAbility, isCompanionConscious } from "./companions";
 import type { Companion } from "./types";
 
 // Briarhold's formation protects the next exchange, not every later exchange.
@@ -12,9 +12,20 @@ export function resolveBriarholdBossIntentEffects(enemies: BattleEnemy[]) {
   return result;
 }
 
+export function getBriarholdCompanionAbility(companion?: Partial<Companion> | null) {
+  const ability = getCompanionCommandAbility(companion);
+  if (ability?.name !== "Pocket Tricks") return ability;
+  return {
+    ...ability,
+    description: "Uses the route-table cover to deal 1d4 damage and give both party members 4 Guard.",
+    effect: { ...ability.effect, heroGuard: 4 },
+  };
+}
+
 export function getBriarholdCompanionGuard(
   companion: Companion | undefined, heroGuard: number, bossFight: boolean,
 ) {
-  return bossFight && isCompanionConscious(companion) && companion?.id === "rowan" &&
-    companion.command === "Defend Me" && heroGuard >= 4 ? 4 : 0;
+  if (!bossFight || !isCompanionConscious(companion)) return 0;
+  const sharedGuard = getBriarholdCompanionAbility(companion)?.effect.heroGuard || 0;
+  return heroGuard >= sharedGuard ? sharedGuard : 0;
 }

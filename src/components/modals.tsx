@@ -12,7 +12,7 @@ import {
   isCompanionConscious,
 } from "../game/companions";
 import { describeEnemyIntentEffect } from "../game/battle";
-import { getBriarholdCompanionGuard } from "../game/chapter5Combat";
+import { getBriarholdCompanionAbility, getBriarholdCompanionGuard } from "../game/chapter5Combat";
 import { checkSummary, resolveSkillCheck } from "../game/dice";
 import { canCraftRecipe, formatIngredients, gainItem, getBuyPrice, getEquippedCount, getItemHighlights, getSellPrice } from "../game/inventory";
 import { formatSaveTimestamp } from "../game/save";
@@ -1164,6 +1164,10 @@ function EnemyPortrait({ enemy, className = "ml-auto aspect-[4/3] w-full max-w-6
 
 export function BattleModal({ battle, player, companion, heroSkills, heroAttack, finishBattle, battleItemsOpen, setBattleItemsOpen, useBattleConsumable, selectTarget }) {
   const chapter5Battle = battle.rewardKey?.startsWith("ch5-");
+  const bossAbility = battle.chapter5Profile ? getBriarholdCompanionAbility(companion) : null;
+  const commandGuard = bossAbility?.effect.heroGuard;
+  const commandHint = companion.id === "tilda" && bossAbility?.name === "Pocket Tricks" && isCompanionConscious(companion)
+    ? `${bossAbility.name}: ${bossAbility.description}` : getCompanionCommandHint(companion);
   const modalRef = useModalAccessibility();
   const livingEnemies = battle.enemies.filter((enemy) => enemy.hp > 0);
   const selectedEnemy =
@@ -1286,7 +1290,7 @@ export function BattleModal({ battle, player, companion, heroSkills, heroAttack,
                 })}
               </div>
             ) : null}
-            {companion.recruited ? <div className="mt-4 text-xs text-white/60">Companion command: <span className="text-white">{companion.command}</span> • {getCompanionCommandHint(companion)}{battle.chapter5Profile && companion.id === "rowan" && companion.command === "Defend Me" ? " In this fight, Shielding Step also gives Rowan 4 Guard." : ""}</div> : null}
+            {companion.recruited ? <div className="mt-4 text-xs text-white/60">Companion command: <span className="text-white">{companion.command}</span> • {commandHint}{commandGuard && bossAbility?.name !== "Pocket Tricks" ? ` In this fight, the same ${commandGuard} Guard also protects ${companion.name}.` : ""}</div> : null}
             {battle.chapter5Profile ? <p className="mt-2 text-xs text-amber-100/70">Enemy Guard lasts until the next enemy turn. A new defensive action can renew it.</p> : null}
           </section>
 

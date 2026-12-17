@@ -322,6 +322,11 @@ export type GuestNpc = {
 
 export type SavePayload = {
   chapter5?: import("./chapter5Runtime").Chapter5SaveState;
+  chapter5BattleRetreat?: {
+    chapter5: import("./chapter5Runtime").Chapter5SaveState;
+    player: Player;
+    companion: Companion;
+  };
   screen: string;
   chapterId?: ChapterId;
   player: Player;

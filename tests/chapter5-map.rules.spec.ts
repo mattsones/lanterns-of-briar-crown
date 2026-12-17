@@ -37,6 +37,15 @@ test("every interior map crossing lands at the corresponding stair or doorway fo
   }
 });
 
+test("a return through the inspection gallery keeps the correct map at the bend", () => {
+  const start: Chapter5SaveState = { ...grille(), node: "door", mapWaypoint: "r00" };
+  const bend = moveChapter5OnMap(start, "down");
+  expect(bend).toMatchObject({ node: "door", mapWaypoint: "r01" });
+  expect(getChapter5PaintedLayout(bend)?.id).toBe("briarholdCrownTable");
+  expect(roundTrip(bend)).toEqual(bend);
+  expect(moveChapter5OnMap(bend, "right")).toMatchObject({ node: "crown", mapWaypoint: "r02", view: "crown" });
+});
+
 test("registered painting coordinates and reciprocal arrow aliases match the accepted masters", () => {
   const master = JSON.parse(readFileSync("assets/reference/concept/environments/chapter-5-masters-v01/layout.json", "utf8"));
   for (const [layout, source] of [[CH5_APPROACH_MAP, master.approach], [CH5_RESCUE_MAP, master.rescue]] as const) {

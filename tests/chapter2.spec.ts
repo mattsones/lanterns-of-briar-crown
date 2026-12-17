@@ -139,6 +139,15 @@ test("the Bramblecross smithy dot stays usable from the side lane after Chapter 
   await expect(page.getByTestId("shop-modal")).toHaveAttribute("data-shop-mode", "brambleSmith");
 });
 
+test("Anwen's Westroot send-off displays the em dash", async ({ page }) => {
+  await loadChapter2BriefingCheckpoint(page, payload => {
+    payload.position = { x: 4, y: 3 };
+    payload.flags.ennaBriefed = true;
+  });
+  await page.getByRole("button", { name: "Move to Mayor Anwen", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Mayor Anwen", exact: true })).toContainText("Follow the Westroot lead—and if Lio Brindle is still on that road, bring him home.");
+});
+
 test("Mossgirl's completed Three-Door save can open the No-Handle Door", async ({ page }) => {
   await page.addInitScript(() => window.localStorage.clear());
   await page.goto("/");

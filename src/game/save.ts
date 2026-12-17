@@ -319,7 +319,7 @@ export function migrateSavePayload(payload: SavePayload, sourceVersion = SAVE_FI
     } else if (flags.underwayDetourDecisionMade && oldX >= 4) {
       region = flags.underwayDetourFollowed ? "underwayRoute817" : "underwayRoute811";
       sourcePosition = MAPS[region].start;
-    } else if (oldX === 3 && sourcePosition.y === 2) {
+    } else if (sourceFlags.underwayWildlifeCleared === undefined && oldX === 3 && sourcePosition.y === 2) {
       sourcePosition = { x: 7, y: 2 };
     }
   }

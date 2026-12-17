@@ -29,13 +29,14 @@ type Props = {
   setShowMapMarkers: (checked: boolean) => void;
   commit: (state: Chapter5SaveState, resources?: Chapter5Resources) => void;
   startBattle: (state: Chapter5SaveState) => void;
+  stepAwayFromBattle: () => void;
   openHestaCrafting: () => void;
   openWillowMarket: () => void;
 };
 const marks = { red: "▲", blue: "●", green: "■", amber: "★" };
 const paneColors = { red: "#fb7185", blue: "#7dd3fc", green: "#86efac", amber: "#fcd34d" };
 
-export function Chapter5Spike({ state, player, companion, stats, blocked, commit, startBattle, openHestaCrafting, openWillowMarket, showMapMarkers, setShowMapMarkers }: Props) {
+export function Chapter5Spike({ state, player, companion, stats, blocked, commit, startBattle, stepAwayFromBattle, openHestaCrafting, openWillowMarket, showMapMarkers, setShowMapMarkers }: Props) {
   const stateRef = useRef(state);
   stateRef.current = state;
   const sceneRef = useRef<HTMLDivElement>(null);
@@ -259,7 +260,10 @@ export function Chapter5Spike({ state, player, companion, stats, blocked, commit
       {!state.highTrailRested ? action("rest-high-trail", "Light a small fire and rest", () => change(restChapter5HighTrailCamp)) : null}
       {state.silverleafHarvested ? action("craft-with-hesta", "Craft with Hesta", openHestaCrafting) : null}
     </div> : null}
-    {state.pendingBattle && !blocked ? action("resume-battle", "Resume the fight", () => startBattle(stateRef.current)) : null}
+    {state.pendingBattle && !blocked ? <div className="flex flex-wrap gap-2">
+      {action("resume-battle", "Resume the fight", () => startBattle(stateRef.current))}
+      {action("step-away-battle", "Step away to prepare", stepAwayFromBattle)}
+    </div> : null}
     {view && !state.pendingBattle ? <div ref={sceneRef} tabIndex={-1} role="dialog" aria-label={view === "opening" ? "The same night" : view === "investigator" ? "An investigating guard" : view === "guardPeek" ? "Around the guard-bay bend" : view === "guardChallenge" ? "Challenged at the inner post" : view === "workshopPlan" ? "At the foot of the workshop stair" : view === "workshopCaught" ? "Spotted in the workshop" : landmark(view).label}
       data-scene-id={sceneId} data-testid="ch5-beat" className="space-y-4 rounded-2xl border border-white/15 bg-slate-900 p-4 text-sm leading-7 sm:p-5">
       <div className={showSceneArt ? "flow-root" : undefined}>

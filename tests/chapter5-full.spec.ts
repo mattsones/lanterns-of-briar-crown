@@ -370,6 +370,7 @@ test("a saved high-trail arrival can recover Silverleaf and backtrack to camp to
   await a(page, "recover-silverleaf").click();
   const loot = page.getByRole("button", { name: /Loot found.*Silverleaf.*\+3/ });
   await expect(loot).toBeVisible();
+  await expect(loot.getByRole("img")).toHaveAttribute("src", /silverleaf-icon-v01/);
   await loot.click();
   await expect(a(page, "recover-silverleaf")).toHaveCount(0);
   await expect(a(page, "craft-with-hesta")).toHaveCount(0);

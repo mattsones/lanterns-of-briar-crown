@@ -2,7 +2,7 @@
 
 ## Maps
 
-After testing, remove the small on-map icons and waypoint dots from the painted Briarhold maps. Keep the movement stops and routes they mark.
+Chapter 5 keeps plain ivory waypoint dots under the **Show map markers** preference.
 
 | Map | Current status | Remaining work |
 |---|---|---|
@@ -86,6 +86,13 @@ Owner review is complete through **42. Private Case Reading**. First Grille Sigh
 | 42. Private Case Reading v04 | Accepted on December 7, 2026. Places the documents and wax impression flat on the table and the die on its side. The game uses this perspective revision. |
 
 The other candidates passed this continuity check as shown. Review the signal-platform illustrations alongside the future map painting for architectural fit.
+
+### Return-route item approvals
+
+| Item | Decision |
+|---|---|
+| [Rainroot Tusker Bristles v01](../../assets/icons/items/rainroot-tusker-bristles-icon-v01.png) | Approved as shown. The painted bundle appears in inventory, shops, and the victory loot notice. |
+| [Silverleaf v01](../../assets/icons/items/silverleaf-icon-v01.png) | Approved with the dark-green rim around the turned leaf. The painted bundle appears in inventory and the fern-bank loot notice. |
 
 ## After art review
 
