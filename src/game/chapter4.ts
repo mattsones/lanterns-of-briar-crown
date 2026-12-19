@@ -245,7 +245,7 @@ export function resolveUnderwayDetour(followDetour: boolean) {
   } satisfies Partial<GameFlags>;
 }
 
-export function resolveUnderwayAmbushDiscovery(total: number, dc = 16) {
+export function resolveUnderwayAmbushDiscovery(total: number, dc = 13) {
   return {
     attempted: true,
     revealed: total >= dc,

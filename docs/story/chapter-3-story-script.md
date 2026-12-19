@@ -284,6 +284,8 @@ Quill asks what else the player needs to know. Any unanswered old-road or green-
 
 ## 3. Auntie Lume and the Rootbread Promise (Optional Side Thread)
 
+The first serving restores up to 8 HP to the hero and traveling companion. Lume offers the bread before any questions.
+
 ### First conversation
 
 **Text**
@@ -306,7 +308,7 @@ The player cannot ask about the **Rootbread Promise** yet. Lume must first use t
 
 ### Lio response
 
-> “Good. A proper answer before a dramatic one.” Lume nods back toward the First Gate. “My young helper carried the ordinary checkpoint tray to an unnamed hooded courier during the false Willow transfer three nights ago. Every traveler waiting at the account rail gets bread and water before Westroot decides on admission. The girl set aside a returned cup that nobody recognized.”
+> “Good. A proper answer before a dramatic one.” Lume nods back toward the First Gate. “My young helper carried the ordinary checkpoint tray to an unnamed hooded courier during the false Willow transfer three nights ago. Every traveler waiting at the account rail gets bread and water before Westroot decides on admission. We call it the Rootbread Promise. The girl set aside a returned cup that nobody recognized.”
 
 ### Hospitality response
 
@@ -314,7 +316,7 @@ The player cannot ask about the **Rootbread Promise** yet. Lume must first use t
 
 ### Promise response, available only after Lume names it
 
-> “If a traveler waits hungry, you offer food before trust is settled. A guarded boundary may delay passage; it may not make a hungry person invisible. Go back to the Transfer Checkpoint. Ask my helper what happened, and do not finish the girl's story for her.”
+> “If a traveler waits hungry, you offer food before trust is settled. The gate can make you wait. It can’t make a hungry person invisible. Go back to the Transfer Checkpoint. Ask my helper what happened, and do not finish the girl's story for her.”
 
 ### Refusal response
 
@@ -335,7 +337,7 @@ Back at the Transfer Checkpoint, Lume's young helper waits beside the ordinary r
 **Choices**
 
 - “What did the courier look like?”
-- “How did Lio manage to mark the cup?”
+- “Did you see how the knot got there?”
 
 Both questions remain available until asked. The completion action does not appear early.
 
@@ -345,7 +347,7 @@ Both questions remain available until asked. The completion action does not appe
 
 ### Cup-mark response
 
-> “He waited until one handler turned toward the account rail,” the girl says. “Then he pulled a short blue thread from his cuff and wound it around the cup before he gave it back. The tray helped him hide the message in an ordinary checkpoint routine.”
+> “He waited until one handler turned toward the account rail,” the girl says. “Then he pulled a short blue thread from his cuff and wound it around the cup before he gave it back. I nearly washed it off. Nobody ever asks me to look for knots before I do the dishes.”
 
 ### Cup reveal
 
@@ -635,7 +637,7 @@ Mara picks it up, then puts it down with both hands.
 
 **Text**
 
-Quill lays the transfer tag beside Lio's confiscated pouch.
+Mara picks out her brother’s courier pouch. Quill reads the transfer tag tied to its strap.
 
 “This record is plain,” he says. “Lio was marched beside the convoy under guard and sent through the Lower West Gate. The crate remained here.”
 
@@ -841,11 +843,11 @@ The Witness Stones are still bright.
 
 Noma lays the recovered transfer tag beside an older carved gate index and brushes moss from the matching Lower Gate symbol. The carving has been here for generations; the fresh evidence is the clerk's transfer record.
 
-The tag records an unnamed courier entering alive under guard and leaving through the Lower Gate during second watch. Lume's checkpoint cup identifies that courier as Lio.
+The tag records an unnamed courier entering alive under guard and leaving through the Lower Gate during second watch. If Mara identified the knot, Lume’s checkpoint cup identifies that courier as Lio. Otherwise Mara sets her brother’s confiscated pouch beside the tag and smooths the torn edge of the paper with her thumb.
 
 Mara reads the two records together, then closes both hands around the blue string at her wrist.
 
-“He got one message through. Now we know which gate they used. Not yet which road.”
+“Now we know which gate they used. Not yet which road.”
 
 Noma taps the index beyond the gate mark.
 

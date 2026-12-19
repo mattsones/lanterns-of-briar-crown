@@ -86,7 +86,7 @@ export const CHAPTER_3_SCENE_COPY = {
       "Westroot gathers at the low oak-and-brass shutter across the Witness Stone walk. Bramwell rests one stone-dusted hand on its latch.\n\n\"I closed this walk when the Willow crate came under hold,\" he says. \"The crate moved anyway. Westroot has missed two water calls to six people at the outer shelter. This shutter is holding the wrong thing.\"\n\nNoma takes the other latch. \"Then we open it together and put the new order under both our names.\"\n\nQuill opens the hold ledger while Bramwell and Noma lift the shutter between them. Four worn stones stand in the running water beyond: witness, warning, shelter, and water. Beside them wait the held-cargo ledger, the unanswered water tally, a shelter list, and a warning slate.",
     prompt: "Which promise should Westroot act on first?",
     success:
-      "The promise you chose receives the first named mark. Around the circle, the other work begins.\n\nBramwell calls a gatekeeper to Warning. Noma invites the outer-shelter runner to Water. Auntie Lume brings a frightened neighbor to Shelter. Quill reads the cargo hold aloud at Witness. A signal lantern opens toward the outer cistern; moments later, its answer returns: six people present, water needed, all accounted for.\n\nQuill reads the new order aloud. The Witness Stone walk and listening marks are open again. The outer shelter may answer. Bramwell and Noma authorize one witnessed investigation of Cargo Siding. The First Gate, side passages, and general traffic remain under hold.\n\nThe cargo clerk unrolls a charcoal copy of the siding floor. \"The false Willow-marked crate is missing from its assigned bay,\" she says. \"Not necessarily from Westroot. Its wheel grooves run deeper into the siding, then somebody brushed the dust and reset the lock.\"\n\nBramwell turns the Cargo Siding key over to Noma, and Noma closes both her hands around it before offering one back to him. She and Bramwell will open the siding together—and your party will follow them to the junction below the held entrance.",
+      "Your promise gets the first named mark. One by one, the other three stones receive theirs. At Warning, a gatekeeper listens for the bell. At Shelter, Auntie Lume counts blankets. Quill keeps the ledger open at Witness.\n\nAt Water, the tally is on its way. The relay runner leans toward the signal lantern as if a few inches might bring the answer sooner. The outer cistern answers at last: six people present, water needed, all accounted for.\n\nQuill reads the new order aloud. The Witness Stone walk and listening marks are open again. The outer shelter may answer. Bramwell and Noma authorize one witnessed investigation of Cargo Siding. The First Gate, side passages, and general traffic remain under hold.\n\nThe cargo clerk unrolls a charcoal copy of the siding floor. \"The false Willow-marked crate is missing from its assigned bay,\" she says. \"Not necessarily from Westroot. Its wheel grooves run deeper into the siding, then somebody brushed the dust and reset the lock.\"\n\nBramwell turns the Cargo Siding key over to Noma, and Noma closes both her hands around it before offering one back to him. She and Bramwell will open the siding together—and your party will follow them to the junction below the held entrance.",
   },
   rootbread: {
     name: "Transfer Checkpoint — The Rootbread Promise",
@@ -115,8 +115,10 @@ export const CHAPTER_3_SCENE_COPY = {
   },
   closing: {
     name: "The Westward Record",
-    text:
-      "In the Mossgarden, Noma lays the recovered transfer tag beside an older carved gate index and brushes moss from the matching Lower Gate symbol. The carving has been here for generations; the fresh evidence is the clerk's transfer record.\n\nIt records the unnamed courier entering alive under guard, then leaving through the Lower Gate during second watch. Lume's checkpoint cup identifies that courier as Lio.\n\nMara reads the two records together, then closes both hands around the blue string at her wrist. \"He got one message through. Now we know which gate they used. Not yet which road.\"\n\nNoma taps the index beyond the gate mark. \"The Underway has an old survey station below the entrance. Whatever route they chose, they chose it out of sight down there.\"\n\nThe westward passage is still dark, but it is no longer an unnamed direction.",
+    text: (sawKnot: boolean) =>
+      "In the Mossgarden, Noma lays the recovered transfer tag beside an older carved gate index and brushes moss from the matching Lower Gate symbol. The carving has been here for generations. The fresh evidence is the clerk's transfer record.\n\nIt records the unnamed courier entering alive under guard, then leaving through the Lower Gate during second watch. " +
+      (sawKnot ? "Lume's checkpoint cup identifies that courier as Lio." : "Mara sets her brother's confiscated pouch beside the tag. She smooths the torn edge of the paper with her thumb.") +
+      "\n\nMara reads the two records together, then closes both hands around the blue string at her wrist. \"Now we know which gate they used. Not yet which road.\"\n\nNoma taps the index beyond the gate mark. \"The Underway has an old survey station below the entrance. Whatever route they chose, they chose it out of sight down there.\"\n\nThe westward passage is still dark, but it is no longer an unnamed direction.",
   },
 } as const;
 
@@ -171,9 +173,9 @@ export const CHAPTER_3_FULL_SCENE_COPY = {
   auntieLume: {
     introduction: "The Mossback baker stands behind a low counter with flour on her sleeves and a kettle steaming at her elbow. Her mossy brow is tied back with a yellow scarf.\n\nShe slides a warm heel of bread toward you before anyone asks whether you deserve it.\n\n\"Eat,\" she says. \"Then explain why the gate is making all my soup nervous. Lume is my name. Auntie if I feed you twice.\"",
     nameReaction: "Lume cuts another slice without asking whether the names are true. \"Names first, questions after bread. Better.\"",
-    lioResponse: "\"Good. A proper answer before a dramatic one.\" Lume nods back toward the First Gate. \"My young helper carried the ordinary checkpoint tray to an unnamed hooded courier during the false Willow transfer three nights ago. Every traveler waiting at the account rail gets bread and water before Westroot decides on admission. The girl set aside a returned cup that nobody recognized.\"",
+    lioResponse: "\"Good. A proper answer before a dramatic one.\" Lume nods back toward the First Gate. \"My young helper carried the ordinary checkpoint tray to an unnamed hooded courier during the false Willow transfer three nights ago. Every traveler waiting at the account rail gets bread and water before Westroot decides on admission. We call it the Rootbread Promise. The girl set aside a returned cup that nobody recognized.\"",
     hospitalityResponse: "Lume rests both floury hands on the counter. \"Trust decides whether I open a door. Hunger decides whether I pass bread through it. Westroot calls that the Rootbread Promise.\"",
-    promiseResponse: "\"If a traveler waits hungry, you offer food before trust is settled. A guarded boundary may delay passage; it may not make a hungry person invisible. Go back to the Transfer Checkpoint. Ask my helper what happened, and do not finish the girl's story for her.\"",
+    promiseResponse: "\"If a traveler waits hungry, you offer food before trust is settled. The gate can make you wait. It can’t make a hungry person invisible. Go back to the Transfer Checkpoint. Ask my helper what happened, and do not finish the girl's story for her.\"",
     refusalResponse: "Lume pushes the bread closer. \"Then take it as evidence. I am feeding you because we do not know you. That is when food matters most. Westroot calls it the Rootbread Promise.\"",
     topicPrompt: "Lume wraps another heel of bread while she waits for your next question.",
     repeat: "\"There,\" Lume says, wrapping another piece of bread for Mara. \"A promise kept does not solve the whole road. It gives the next person a little farther to walk.\"",
@@ -182,11 +184,11 @@ export const CHAPTER_3_FULL_SCENE_COPY = {
     unavailable: "The Transfer Checkpoint's basin, airing rack, inspection bench, account rail, and ordinary rootbread tray stand ready at the First Gate. Nothing here is a puzzle. Auntie Lume in Rootmarket may know why one returned cup was set aside.",
     introduction: "Back at the Transfer Checkpoint, Lume's young helper waits beside the ordinary rootbread tray. The girl points to the wash basin, airing rack, inspection bench, and account rail in the order every admitted traveler uses them.\n\n\"The hooded courier waited here with the Willow crate and two handlers,\" she says. \"I brought the same bread and water everybody gets. I kept the cup he returned because it had a knot I did not know.\"",
     appearanceResponse: "\"He was young,\" the child says. \"Hood over his face. His hands were free so he would look like an ordinary courier, but one handler kept hold of his elbow and the other stood between him and the gate. He ate the bread. He watched everything.\"",
-    routineResponse: "\"He waited until one handler turned toward the account rail,\" the girl says. \"Then he pulled a short blue thread from his cuff and wound it around the cup before he gave it back. The tray helped him hide the message in an ordinary checkpoint routine.\"",
+    routineResponse: "\"He waited until one handler turned toward the account rail,\" the girl says. \"Then he pulled a short blue thread from his cuff and wound it around the cup before he gave it back. I nearly washed it off. Nobody ever asks me to look for knots before I do the dishes.\"",
     childPrompt: "The Mossback child waits beside the Transfer Checkpoint tray. Mara lets the child finish the account before asking to see the returned cup.",
     cupReveal: "The child brings out the set-aside cup. A short blue courier thread circles it in one tiny hooked knot.\n\nMara's breath catches. \"That is Lio's knot. He ate here. He returned this so somebody would know he passed through alive.\"\n\nThe child looks from the cup to the half-empty tray. \"What happens to it now?\"",
     converged: "You and the child restock the ordinary tray with rootbread and water for the next traveler. Mara enters the returned cup and its blue knot in Westroot's witness record.\n\n\"The Rootbread Promise reached Lio,\" she says. \"We did not keep him here. We can keep the promise moving.\"",
-    repeat: "The Transfer Checkpoint tray is restocked for the next traveler. Lio's returned cup and blue knot now sit in Westroot's witness record, not as a reward to take again but as proof that the Rootbread Promise reached him.",
+    repeat: "The Transfer Checkpoint tray is restocked for the next traveler. Lio's returned cup and blue knot now sit in Westroot's witness record. The next cup is already on the tray.",
   },
   mossgarden: {
     nameReaction: "Noma touches two fingers to a blank name tablet beside the water. \"Names tell us who a question belongs to,\" she says. \"Proof tells us what happened.\"",
@@ -214,11 +216,11 @@ export const CHAPTER_3_FULL_SCENE_COPY = {
     manualResult: "Even without the lens, the wax tells on itself. Green market wax has been warmed, pressed, covered, then made to look untouched. Someone wanted trust to arrive before questions did.",
     ledgerResult: "The loading ledger has no sender's name. Instead, it bears two acknowledgements: a Briar Crown route scratch and an old Westroot gate-account mark. One opened the way from outside. One confirmed it from within.",
     preparedResult: "Fresh boot scuffs cross the ledger stand and vanish into a narrow service passage behind the crates. You quietly show Quill. He angles the repaired lantern shutter across that exact route while Bramwell stations two gatekeepers beyond it. If the Cargo Runner bolts after the fight, Quill can close the shutter and the gatekeepers can take him alive.",
-    crateResult: "The lid gives with a reluctant scrape.\n\nInside are no spices. There are blank order sheets cut to official size. Broken seal tools. Thorn-collar fittings wrapped in waxed cloth. Small scratching knives for changing route marks in the dark.\n\nAt the bottom lies Lio's confiscated courier pouch and a torn transfer tag. It records one guarded prisoner marched beside the Willow convoy through the checkpoint and then sent through the Lower West Gate.\n\nMara reads it twice. \"They recorded him like cargo,\" she says, \"but this crate stayed in Westroot. Lio walked through alive.\"",
-    evidence: "Quill lays the transfer tag beside Lio's confiscated pouch. \"This record is plain,\" he says. \"Lio was marched beside the convoy under guard and sent through the Lower West Gate. The crate remained here.\"\n\nNoma reads the two acknowledgement marks without touching them.\n\n\"The operation borrowed trust from both sides of the checkpoint,\" she says. \"Ada's Willow seal outside. Westroot's account mark and second-watch timing inside.\"\n\nBramwell's jaw tightens. \"A gate account can be copied.\"\n\n\"Yes,\" Noma replies. \"This proves procedural knowledge, not a willing traitor. We name that difference too.\"\n\nThere is no accusation in Noma's voice. That makes the silence heavier.\n\nThen, from the far end of the siding, a crate latch snaps shut.\n\nSomeone says, \"You should have left the gate closed.\"",
+    crateResult: "The lid gives with a reluctant scrape.\n\nInside are no spices. There are blank order sheets cut to official size. Broken seal tools. Thorn-collar fittings wrapped in waxed cloth. Small scratching knives for changing route marks in the dark.\n\nAt the bottom, Mara recognizes her brother’s courier pouch. A torn transfer tag is still tied to the strap. It records one guarded prisoner marched beside the Willow convoy through the checkpoint and then sent through the Lower West Gate.\n\nMara reads it twice. \"They recorded him like cargo,\" she says, \"but this crate stayed in Westroot. Lio walked through alive.\"",
+    evidence: "Mara picks out her brother’s courier pouch. Quill reads the transfer tag tied to its strap. \"This record is plain,\" he says. \"Lio was marched beside the convoy under guard and sent through the Lower West Gate. The crate remained here.\"\n\nNoma reads the two acknowledgement marks without touching them.\n\n\"The operation borrowed trust from both sides of the checkpoint,\" she says. \"Ada's Willow seal outside. Westroot's account mark and second-watch timing inside.\"\n\nBramwell's jaw tightens. \"A gate account can be copied.\"\n\n\"Yes,\" Noma replies. \"This proves procedural knowledge, not a willing traitor. We name that difference too.\"\n\nThere is no accusation in Noma's voice. That makes the silence heavier.\n\nThen, from the far end of the siding, a crate latch snaps shut.\n\nSomeone says, \"You should have left the gate closed.\"",
     battle: "A hooded Briar Cargo Runner steps out from behind the stacked crates. A Seal-Forged Sentry unfolds beside him from a bundle of order sheets, wax, route tags, and thorn cord. The runner keeps one hand near a pouch of crown-red powder and one eye on the narrow service passage behind him. He means to hold you here, then carry warning west if he can break away.\n\nMara backs behind a stone loading post before the fight begins. \"Still behind the line,\" she says, breathless but steady. \"I am very committed to this part.\"",
-    captured: "The runner flings his crown-red powder and bolts, but the service passage is the route you prepared. Quill snaps the repaired shutter closed. Bramwell's gatekeepers step through the harmless smoke and bind the runner before he reaches the west tunnel.\n\n\"The fight is over,\" Bramwell says. \"Running was your last choice. Answering questions is the next one.\"",
-    escaped: "You beat the Cargo Runner and disarm him, but winning the fight does not bind his feet. He flings crown-red powder into the lantern and dives into the narrow service passage before Bramwell's gatekeepers can cross the smoke. The passage was not covered, and by the time the air clears he is gone west. The defeated Seal-Forged Sentry and all of the crate evidence remain behind.\n\n\"He ran west,\" Mara says. \"That means west is still a direction, not an answer.\"",
+    captured: "The powder catches in the lantern flame, but the runner is heading straight for the shutter you prepared. Quill snaps the repaired shutter closed. Bramwell's gatekeepers step through the harmless smoke and bind the runner before he reaches the west tunnel.\n\n\"The fight is over,\" Bramwell says. \"Running was your last choice. Answering questions is the next one.\"",
+    escaped: "The powder catches in the lantern flame. You scoop up the loose tags before the red smoke swallows the crates. By the time Bramwell's gatekeepers reach the passage, the runner's footsteps are fading away to the west. Every scrap of evidence is still here.\n\n\"He ran west,\" Mara says. \"That means west is still a direction, not an answer.\"",
     converged: "The recovered tag carries a route notation that Noma recognizes but cannot fully read in the siding's bad light.\n\n\"Not a public road,\" Noma says. \"A listening route. It will need a different map.\"",
   },
   splitHall: {
@@ -273,7 +275,7 @@ export const BRAMBLECROSS_CONTACT_CHOICES = {
 
 export type BramblecrossContactChoice = keyof typeof BRAMBLECROSS_CONTACT_CHOICES;
 
-export function getSplitHallResolution(contactChoice: BramblecrossContactChoice) {
+export function getSplitHallQuestions(contactChoice: BramblecrossContactChoice) {
   const contact = BRAMBLECROSS_CONTACT_CHOICES[contactChoice];
   return `${contact.playerResponse}
 
@@ -285,13 +287,16 @@ The room answers with a single audible gasp. Then the benches erupt in murmurs.
 
 "After sixty years?"
 
-"What reaches the First Gate now?"
+Bramwell raises one hand and waits until the questions settle.`;
+}
 
-Bramwell raises one hand and waits until the questions settle.
+export function getSplitHallAnswer(contactChoice: BramblecrossContactChoice, question: "gate" | "seal") {
+  const contact = BRAMBLECROSS_CONTACT_CHOICES[contactChoice];
+  const gate = `"The First Gate stays guarded. People and cargo still need a named outside account, inside confirmation, checkpoint sanitation, and witnesses. Bramblecross is the only town we are admitting again."`;
+  const seal = `Bramwell lays a hand beside the false Willow seal. "Who in Bramblecross sent that shipment? We never asked. Next time we can send a warning, ask a neighbor to check the records and get an answer while the crate is still outside."`;
+  return `${question === "gate" ? gate : seal}
 
-"This does not throw Westroot open," he says. "The First Gate stays guarded. People and cargo still require a named outside account, inside confirmation, checkpoint sanitation, and witnesses. No other former partner is readmitted by this order."
-
-He places one hand beside the false Willow seal. "But isolation kept us from asking Bramblecross whether this mark was honest. It let a false shipment use trust from both towns while neither town compared its records. A guarded compact gives us people who can verify a seal, carry a warning, answer a shelter call, and tell us when a familiar name is being used as a disguise. That makes both communities harder to fool."
+${question === "gate" ? seal : gate}
 
 Bramwell looks across the repaired table to Noma. "Noma has argued for a witnessed surface compact longer than I have enjoyed hearing it. She was right. Caution without an honest neighbor became a wall around our own blind side."
 
@@ -304,6 +309,10 @@ Quill copies the decision, folds the first warning for ${contact.recipient}, and
 Quill leaves for the First Gate while the Rootmarket baker sets bread on the table. The decision is already in motion.
 
 Mara picks up a piece, breaks it in half, and gives one half to the nearest gatekeeper. "For the next traveler," she says.`;
+}
+
+export function getSplitHallResolution(contactChoice: BramblecrossContactChoice) {
+  return getSplitHallQuestions(contactChoice) + "\n\n" + getSplitHallAnswer(contactChoice, "gate");
 }
 
 type Chapter3CompanionBeat = "firstView" | "holdBell" | "rootbread" | "witnessRenewal" | "cargo" | "resolution";

@@ -1,3 +1,5 @@
+import { enemyTraits } from "./contact";
+
 export function tickCooldowns(cooldowns: Record<string, number> = {}) {
   return Object.fromEntries(
     Object.entries(cooldowns)
@@ -34,6 +36,12 @@ export type BattleEnemy = {
   effectA?: EnemyIntentEffect;
   effectB?: EnemyIntentEffect;
   guard?: number;
+  traits?: import("./contact").CombatTraits;
+  lastDodge?: boolean;
+  followUp?: number;
+  readsAttacks?: boolean;
+  lastHeroMove?: string;
+  anticipatedMove?: string;
   guardBroken?: boolean;
   weakened?: boolean;
 };
@@ -41,6 +49,7 @@ export type BattleEnemy = {
 export function prepareBattleEnemies(enemies: Omit<BattleEnemy, "battleId">[]): BattleEnemy[] {
   return enemies.map((enemy, index) => ({
     ...enemy,
+    traits: enemy.traits ?? enemyTraits("default"),
     battleId: `enemy-${index + 1}`,
   }));
 }
@@ -60,19 +69,37 @@ export function getSelectedBattleEnemy(
   );
 }
 
+// A trained opponent learns the hero's pattern independently. A companion's
+// action, using supplies or selecting another foe doesn't erase that memory.
+export function readAttack(enemy: BattleEnemy, move: string, power: number) {
+  return enemy.readsAttacks && enemy.anticipatedMove === move ? Math.floor(power / 2) : power;
+}
+
+export function signatureOpening(enemy: BattleEnemy | null, skill: { id: string; signature?: boolean }) {
+  return !!(enemy?.readsAttacks && enemy.guard && skill.signature &&
+    enemy.lastHeroMove && enemy.lastHeroMove !== skill.id);
+}
+
 export function damageBattleEnemy(
   enemies: BattleEnemy[],
   battleId: string,
   damage: number,
-  effects: { weaken?: boolean; guardBreak?: boolean } = {},
+  effects: { weaken?: boolean; guardBreak?: boolean; dodged?: boolean; followUp?: number; heroMove?: string } = {},
 ) {
   return enemies.map((enemy) =>
     enemy.battleId === battleId
       ? (() => {
+          const memory = enemy.readsAttacks && effects.heroMove ? {
+            lastHeroMove: effects.heroMove,
+            anticipatedMove: enemy.lastHeroMove === effects.heroMove ? effects.heroMove : undefined,
+          } : {};
+          if (effects.dodged) return { ...enemy, ...memory, lastDodge: true };
           const availableGuard = effects.guardBreak ? 0 : (enemy.guard || 0);
           const absorbed = Math.min(availableGuard, Math.max(0, damage));
           return {
             ...enemy,
+            ...memory,
+            ...(damage > 0 ? { lastDodge: false, followUp: effects.followUp || 0 } : {}),
             hp: Math.max(0, enemy.hp - Math.max(0, damage - absorbed)),
             guard: effects.guardBreak ? 0 : availableGuard - absorbed,
             weakened: !!effects.weaken || enemy.weakened,

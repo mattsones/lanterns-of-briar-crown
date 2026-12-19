@@ -100,17 +100,26 @@ type Chapter4CompanionPresence = {
   objectPronoun: string;
 };
 
-const CHAPTER_4_FOLDED_MAP_BRIEFING_PREFIX =
-  "The descent levels off and opens into a broad stone room built across the road—what looks like an old waykeeper station. Dust lies thick on a waist-high table. Curled notices, route tallies, and stiff map sheets have been left wherever the last clerk dropped them.\n\nBehind the table, three iron route shutters close three different passages. Each bears a different broken road mark. All three lift-bars feed into one counterweight selector beside the table, and with the shutters down there is no way to see which passage carries on. Trying them one at a time would take time—and announce you down every road.\n\nYou begin lifting the least brittle papers. Mara looks over your shoulder, then drops to her knees and crawls beneath the table, feeling along its stone footing.\n\n“Look at this!” Her voice comes from below. She backs out with dust on one cheek and points beneath the table's lip. “I found his mark. Lio was here. And he scratched something else… What's this? It looks like a rectangle, but two of the edges are folded in.”\n\nOn the table you notice a stack of matching maps, each printed differently on its two sides. Their marks break at the paper's edges, just like the marks above the shutters. You look closer, muttering aloud, “This must be a map of the Underway. But how do we know which route they took?”\n\nMara peers down at the map with you. “Lio marked a rectangle, folded twice. Maybe we need to fold one the same way?”";
+export const CHAPTER_4_STATION_ARRIVAL =
+  "The descent levels off and opens into a broad stone room built across the road—what looks like an old waykeeper station. Dust lies thick on a waist-high table. Curled notices, route tallies, and stiff map sheets have been left wherever the last clerk dropped them.\n\nBehind the table, three iron route shutters close three different passages. Each bears a different broken road mark. All three lift-bars feed into one counterweight selector beside the table, and with the shutters down there is no way to see which passage carries on. Trying them one at a time would take time—and announce you down every road.";
+
+const stationSearch = {
+  papers: "You lift the top sheet by its least crumbly corner. A small drift of dust settles on your boots. Mara ducks beneath the table. “Look at this!” She backs out with dust on one cheek and points beneath the table’s lip. “Lio was here. He left his mark!”",
+  underside: "You duck beneath the table. Someone has scratched a small mark under the lip. Mara squeezes in beside you. “Look at this!” She rubs a dusty cheek and manages to make the other one match. “Lio was here. That’s his mark.”",
+};
+
+const stationClue =
+  "Beside the mark, two edges of a scratched rectangle turn inward.\n\nOn the table you notice a stack of matching maps, each printed differently on its two sides. Their marks break at the paper's edges, just like the marks above the shutters. You look closer, muttering aloud, “This must be a map of the Underway. But how do we know which route they took?”\n\nMara peers down at the map with you. “Lio marked a rectangle, folded twice. Maybe we need to fold one the same way?”";
 
 export function getChapter4FoldedMapBriefingText(
   companion?: Chapter4CompanionPresence,
+  search?: keyof typeof stationSearch,
 ) {
   const discardedMapDiscovery = companion
-    ? `${companion.name} has been circling the room, and you hear ${companion.objectPronoun} call out suddenly from behind you. “There's a folded map over here on the floor! It looks like someone tried to fold it but must have gotten it wrong. It was crumpled into a ball, like they tossed it aside.”`
-    : "Behind you, a crumpled map sheet rests against the wall. Someone folded it, got the result wrong, crushed it into a ball, and tossed it aside.";
+    ? `${companion.name} has been circling the room, and you hear ${companion.objectPronoun} call out suddenly from behind you. “There's a folded map over here on the floor! Looks like someone got a fold wrong and gave up on it.”`
+    : "Behind you, a ball of paper rests against the wall. A little stretch of road peeks out between the wrinkles.";
 
-  return `${CHAPTER_4_FOLDED_MAP_BRIEFING_PREFIX}\n\n${discardedMapDiscovery}`;
+  return [search ? null : CHAPTER_4_STATION_ARRIVAL, stationSearch[search ?? "papers"], stationClue, discardedMapDiscovery].filter(Boolean).join("\n\n");
 }
 
 export const CHAPTER_4_ENTRY_COPY = {
@@ -141,7 +150,7 @@ export const CHAPTER_4_ENTRY_COPY = {
   rootwaterBridge: {
     name: "Rootwater Bridge",
     text:
-      "You come to a high stone bridge over a natural underground river, faintly blue-green beneath immense roots. A shallow road-crew ring is carved into the bridge stone—the same mark completed by the folded map.\n\nFresh wheel scuffs and several sets of footprints cross it westward. Lio's captors chose this road, and they were not traveling alone.",
+      "You come to a high stone bridge over a natural underground river, faintly blue-green beneath immense roots. A shallow road-crew ring is carved into the bridge stone—the same mark completed by the folded map.\n\nFresh wheel scuffs and several sets of footprints cross it westward.",
   },
   listeningMileIntro: {
     name: "The Listening Mile",
@@ -342,7 +351,7 @@ export const UNDERWAY_CONTRACT = {
   decision:
     "The party is already following the Old Keeper Road when a legitimate-looking closure board directs traffic into a construction detour that does not appear in the Folded Map. Current safety guidance and older route evidence are both reasonable to trust.",
   ambush: {
-    hiddenCheck: "Instinct DC 16",
+    hiddenCheck: "Instinct DC 13",
     normalEncounter: "underwayAmbush",
     pressuredEncounter: "underwayAmbushHard",
     revealBenefit: "The enemy marker appears and the party may prepare, start first, and gain 4 guard.",

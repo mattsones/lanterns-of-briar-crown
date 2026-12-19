@@ -1,3 +1,8 @@
+import { reviewTools } from "./game/reviewTools";
+import { sceneMusic, useSoundtrack } from "./game/useSoundtrack";
+import { buildHeroMoves } from "./game/heroMoves";
+import { applyHeroGrowth, growthHpGain } from "./game/growth";
+import { contact, contactOdds, shakenPenalty } from "./game/contact";
 import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import {
   AdventureStatusRail,
@@ -14,7 +19,7 @@ import { applyChapter5ProgressRewards, applyChapter5Rest, brewChapter5SilverFizz
   CHAPTER_5_EVIDENCE_ITEMS, CHAPTER_5_SILVERLEAF_HARVEST, isAtChapter5HighTrailCamp, isChapter5Complete } from "./game/chapter5Progress";
 import { CHAPTER_5_CHECKS } from "./story/chapter5";
 import { getChapter5EntryErrors } from "./game/chapter5";
-import { getBriarholdCompanionAbility, getBriarholdCompanionGuard, resolveBriarholdBossIntentEffects } from "./game/chapter5Combat";
+import { getBriarholdCompanionAbility, getBriarholdCompanionGuard, resolveBriarholdBossIntentEffects, shieldAssist } from "./game/chapter5Combat";
 import { Button, ItemIcon, MapMarkerToggle, Meter, Panel, StatBadge } from "./components/ui";
 import { getBattleReward } from "./data/battleRewards";
 import {
@@ -37,11 +42,14 @@ import {
   hasNavigationGraph,
 } from "./data/mapVisuals";
 import { RECIPE_DB } from "./data/recipes";
+import { craftPlan } from "./game/crafting";
 import { SHOP_INVENTORIES } from "./data/shops";
 import { buildQuestJournal } from "./data/quests";
 import { HeroArtwork } from "./components/HeroArtwork";
 import {
   damageBattleEnemy,
+  readAttack,
+  signatureOpening,
   getLivingEnemies,
   getSelectedBattleEnemy,
   prepareBattleEnemies,
@@ -149,7 +157,8 @@ import {
   WITNESS_STONE_LABELS,
   WITNESS_STONE_RESPONSES,
   appendChapter3CompanionReaction,
-  getSplitHallResolution,
+  getSplitHallQuestions,
+  getSplitHallAnswer,
 } from "./story/chapter3";
 import type { BramblecrossContactChoice } from "./story/chapter3";
 import {
@@ -160,6 +169,7 @@ import {
   GATEWRIGHT_WEAPON_CONTRACTS,
   LIO_MESSAGE_CONTRACT,
   getChapter4FoldedMapBriefingText,
+  CHAPTER_4_STATION_ARRIVAL,
 } from "./story/chapter4";
 
 const QuestTab = React.lazy(() =>
@@ -732,37 +742,12 @@ export default function LiamsGamePrototype() {
     return "active";
   };
   const heroSkills = useMemo(() => {
-    const core = [
-      {
-        id: "strike",
-        name: "Strike",
-        kind: "attack",
-        description: `1d6+${2 + Math.floor(derivedStats.Might / 2)} • A dependable physical hit.`,
-        spec: {
-          count: 1,
-          sides: 6,
-          bonus: 2 + Math.floor(derivedStats.Might / 2),
-        },
-      },
-      {
-        id: "focus_step",
-        name: "Focus Step",
-        kind: "attack",
-        description: `1d6+${1 + Math.floor((derivedStats.Precision + derivedStats.Instinct) / 2)} • A precise hit guided by instinct and timing.`,
-        spec: {
-          count: 1,
-          sides: 6,
-          bonus:
-            1 +
-            Math.floor((derivedStats.Precision + derivedStats.Instinct) / 2),
-        },
-      },
-    ];
+    const core = buildHeroMoves(player?.raceId, player?.level || 1, derivedStats);
     const itemSkills = getEquippedSkillIds(player)
       .map((id) => buildCombatSkill(id, derivedStats))
       .filter(Boolean);
     return [...core, ...itemSkills];
-  }, [player?.equipment, derivedStats]);
+  }, [player?.equipment, player?.raceId, player?.level, derivedStats]);
 
   const announce = (message, loot = []) => {
     setToast(message);
@@ -962,32 +947,12 @@ export default function LiamsGamePrototype() {
   const chooseHeroGrowth = (growth) => {
     const target = getHeroXpTarget(player?.level || 1);
     if (!target || !growth) return setLevelUpPending(null);
-    if (chapter5.started) {
-      const nextMaxHp = player.maxHp + 4;
-      commitChapter5(chapter5Ref.current, { player: {
-        ...player, level: player.level + 1, xp: Math.max(0, player.xp - target),
-        maxHp: nextMaxHp, hp: Math.min(nextMaxHp, player.hp + 4),
-        baseStats: addBonuses(player.baseStats, growth.bonuses),
-      } });
-      setLevelUpPending(null);
-      setToast(`Level up! ${growth.name} growth chosen. Max HP +4 • Current HP +4 • ${formatBonuses(growth.bonuses)}`);
-      return;
-    }
-    setPlayer((p) => {
-      const nextMaxHp = (p.maxHp || 0) + 4;
-      return {
-        ...p,
-        level: (p.level || 1) + 1,
-        xp: Math.max(0, (p.xp || 0) - target),
-        maxHp: nextMaxHp,
-        hp: Math.min(nextMaxHp, (p.hp || 0) + 4),
-        baseStats: addBonuses(p.baseStats, growth.bonuses),
-      };
-    });
+    const next = applyHeroGrowth(player, target, growth);
+    if (next === player) return;
+    if (chapter5.started) commitChapter5(chapter5Ref.current, { player: next });
+    else setPlayer(next);
     setLevelUpPending(null);
-    setToast(
-      `Level up! ${growth.name} growth chosen. Max HP +4 • Current HP +4 • ${formatBonuses(growth.bonuses)}`,
-    );
+    setToast(`Level up! ${growth.name} growth chosen. Max HP +${growthHpGain(growth)} • Current HP +${growthHpGain(growth)} • ${formatBonuses(growth.bonuses)}`);
   };
 
   const startGame = () => {
@@ -1088,11 +1053,13 @@ export default function LiamsGamePrototype() {
       return;
     }
     setFlags((f) => ({ ...f, wellVisited: true }));
+    setPlayer((p) => ({ ...p, xp: p.xp + 3 }));
     setDialogue({
       portrait: TILE_META.well.icon,
       mapVignette: "hearthWell",
       name: "Village Well",
       text: "The village well sits exactly where wells like to sit: in everybody's way and somehow still very useful. You consider climbing onto the rim for a better view, but the well has the solemn confidence of a thing that has already watched three generations make that mistake.",
+      feedback: "Discovered the village well. XP +3",
       choices: [
         {
           label: "Respect local infrastructure.",
@@ -1117,15 +1084,16 @@ export default function LiamsGamePrototype() {
               effect: () => {
                 setDialogue(null);
                 setFlags((f) => ({ ...f, pondVisited: true, pondForaged: true }));
+                setPlayer((p) => ({ ...p, xp: p.xp + 3 }));
                 const found = Math.random() > 0.45;
                 if (found) {
                   gainItem(setPlayer, "bubblecap", 1);
                   announce(
-                    "You find a Bubblecap tucked under the pond reeds.",
+                    "You find a Bubblecap tucked under the pond reeds. XP +3",
                     [{ id: "bubblecap", qty: 1 }],
                   );
                 } else
-                  setToast("Wet hands, reeds, and one suspicious frog stare.");
+                  setToast("Wet hands, reeds, and one suspicious frog stare. XP +3");
               },
             }
           : null,
@@ -1427,6 +1395,8 @@ export default function LiamsGamePrototype() {
     return () => window.clearTimeout(timeout);
   }, [lootBanner?.id]);
 
+  // Grant rescue XP immediately, but let the siblings finish their reunion before choosing growth.
+  const inCarriage = chapter5.started && chapter5.view === "carriage";
   useEffect(() => {
     const target = getHeroXpTarget(player?.level || 1);
     if (
@@ -1435,6 +1405,7 @@ export default function LiamsGamePrototype() {
       !target ||
       levelUpPending ||
       player.xp < target ||
+      inCarriage ||
       dialogue ||
       battle ||
       shopOpen ||
@@ -1450,6 +1421,7 @@ export default function LiamsGamePrototype() {
     player?.level,
     player?.xp,
     levelUpPending,
+    inCarriage,
     dialogue,
     battle,
     shopOpen,
@@ -1618,6 +1590,13 @@ She looks from Lio's badge to the lunch packet still tied with Mara's blue strin
             },
           ],
     });
+  const fightBoar = (lured: boolean) => {
+    setDialogue(null);
+    startBattle(buildEncounterEnemies("boar"), "boar", lured ? {
+      heroGuard: 2, openingLog: "The boar skids on loose gravel. +2 Guard against its first charge.",
+    } : {});
+  };
+
   const openGateEvent = () => {
     if (!flags.metElder)
       return setToast("Talk to Elder Brynn before leaving town.");
@@ -1674,25 +1653,25 @@ Deep breath. Am I really ready for this?`,
       choices: [
         {
           label: "Stand and fight before it reaches the square.",
-          effect: () => {
-            setDialogue(null);
-            startBattle(buildEncounterEnemies("boar"), "boar");
-          },
+          effect: () => fightBoar(!!flags.boarLure?.success),
         },
         {
-          label: "Try to draw it away from town.",
+          label: flags.boarLure ? "Return to the edge of the square." : "Try to draw it away from town.",
+          requirement: flags.boarLure ? undefined : "Charm Check DC 9",
           effect: () => {
+            const lure = flags.boarLure ?? resolveSkillCheck(derivedStats, "Charm", 9);
+            if (!flags.boarLure) setFlags(f => ({ ...f, boarLure: lure }));
             setDialogue({
               portrait: "🐗",
               name: "Bramble Boar",
-              text: "You feint toward the road, waving and shouting, trying to pull the boar’s attention away from the square. For a heartbeat, it works. The boar turns. The courier satchel swings wide, and you see a cut strap whipping loose beside the brass badge. Then the animal scrapes the dirt and lunges back toward the gate. There is no clean escape without leaving the village exposed. This fight is coming whether you like it or not.",
+              feedback: checkSummary(lure),
+              text: lure.success
+                ? "You whistle and slap your knees. The boar follows you clear of the square, the cut strap of the satchel snapping beside its brass badge. Now it has to turn on loose gravel. You gain 2 Guard against its first charge."
+                : "You feint toward the road, waving and shouting, trying to pull the boar’s attention away from the square. For a heartbeat, it works. The boar turns. The courier satchel swings wide, and you see a cut strap whipping loose beside the brass badge. Then the animal scrapes the dirt and lunges back toward the gate. There is no clean escape without leaving the village exposed. This fight is coming whether you like it or not.",
               choices: [
                 {
                   label: "Then I stand and fight.",
-                  effect: () => {
-                    setDialogue(null);
-                    startBattle(buildEncounterEnemies("boar"), "boar");
-                  },
+                  effect: () => fightBoar(lure.success),
                 },
                 {
                   label: "Back away for now.",
@@ -1966,7 +1945,7 @@ Deep breath. Am I really ready for this?`,
           {
             speaker: player.name,
             side: "right",
-            text: "Hearthhollow was hit first. A bramble boar reached the gate with Lio Brindle's courier satchel. Pibble noticed the strap looked cut, not torn.",
+            text: "A bramble boar reached the gate at Hearthhollow with Lio Brindle's courier satchel. The strap looked cut, not torn.",
           },
           {
             speaker: "Enna",
@@ -2089,7 +2068,7 @@ Deep breath. Am I really ready for this?`,
       return setDialogue({
         portrait: "🛡️",
         name: "Captain Hollis",
-        text: "Hollis nods toward the public square. “Before you decide whether to brave the cellar, collect every notice about it from the board. When the first porter vanished, I sent Edden Vale below with two others. Edden came back badly shaken. The other two did not. Each notice caught a different piece of what happened before and after they went down—the knocking, the missing workers, the changed routes. I want you to see the full shape of this, not walk into it on the strength of one official report.”",
+        text: "Hollis nods toward the public square. “Before you decide whether to brave the cellar, collect every notice about it from the board. When the first porter vanished, I sent Edden Vale below with two others. Edden came back badly shaken. The other two did not come back at all. Each notice caught a different piece of what happened before and after they went down—the knocking, the missing workers, the changed routes. I want you to see the full shape of this, not walk into it on the strength of one official report.”",
         choices: [
           {
             label: "I'll collect every cellar notice, then come back.",
@@ -2172,7 +2151,7 @@ Deep breath. Am I really ready for this?`,
       name: "Old Root Cellar",
       text:
         flags.beatCellarBoss && !flags.chapterOneClear
-          ? "The guardian is down, but the sealed iron door still holds the cellar's answer. The investigation is not finished until you face what the Warden guarded."
+          ? "A little more mud has flaked off the hinges. Down below, beyond the fallen Warden, the iron door is still sealed."
           : "The old root cellar squats behind the watchhouse like a mouth trying not to open. Someone has freshly scraped mud away from the hinges. The air leaking through the cracks smells of cold stone, old vegetables, and something green that should not be growing underground.",
       choices: flags.beatCellarBoss && !flags.chapterOneClear
         ? [
@@ -2183,7 +2162,7 @@ Deep breath. Am I really ready for this?`,
                   "rootCellar",
                   { x: 10, y: 4 },
                   "Old Root Cellar",
-                  "You return to the truth waiting behind the fallen Warden.",
+                  "You step past the fallen Warden to the iron door.",
                 );
                 openExitDoorDialogue({ beatCellarBoss: true });
               },
@@ -2277,7 +2256,7 @@ Deep breath. Am I really ready for this?`,
       const alreadyAttempted = !!flags.cartTrackCheckAttempted;
       const check = alreadyAttempted
         ? null
-        : resolveSkillCheck(derivedStats, "Instinct", 11);
+        : resolveSkillCheck(derivedStats, "Instinct", 10);
       const success = alreadyAttempted
         ? !!flags.cartTrackCheckSucceeded
         : !!check?.success;
@@ -2352,7 +2331,7 @@ ${success ? successText : failText}`,
               : "Look over the road marks first.",
             requirement: flags.cartTrackCheckAttempted
               ? undefined
-              : "Instinct Check DC 11",
+              : "Instinct Check DC 10",
             effect: roadMarkCheck,
           },
         ],
@@ -2585,13 +2564,21 @@ ${success ? "The marks settle into meaning as you trace them: water here, shelte
           label: flags.readCellarMural
             ? "Step back from the mural."
             : "Study the hidden route pattern.",
+          requirement: flags.readCellarMural ? undefined : "Wit Check DC 10",
           effect: () => {
-            if (!flags.readCellarMural)
-              setPlayer((p) => ({ ...p, xp: p.xp + 6 }));
-            setFlags((f) => ({ ...f, readCellarMural: true }));
-            setDialogue(null);
-            if (!flags.readCellarMural)
-              setToast("You understand part of the old route map. XP +6");
+            if (flags.readCellarMural) return setDialogue(null);
+            const check = resolveSkillCheck(derivedStats, "Wit", 10);
+            setPlayer((p) => ({ ...p, xp: p.xp + 6 }));
+            setFlags((f) => ({ ...f, readCellarMural: true, cellarMuralUnderstood: check.success }));
+            setDialogue({
+              name: "Route Mural",
+              portrait: "🧱",
+              artKey: "rootCellarMural",
+              text: `${checkSummary(check)}\n\n${check.success
+                ? "You hold your notebook against the wall and fold the left edge halfway in. Two broken arrows meet, point to tail. You sketch the fold beside the tunnel sign."
+                : "You sketch the storehouses and the tunnels beneath them. The arrows run off the edge of the page. One ends on your thumb."}\n\nXP +6`,
+              choices: [{ label: "Step back from the mural.", effect: () => setDialogue(null) }],
+            });
           },
         },
       ],
@@ -2642,14 +2629,21 @@ ${success ? "The marks settle into meaning as you trace them: water here, shelte
       text: "A cluster of bubblecaps grows from a crack in the wet stone. They pulse with faint blue light whenever the cellar groans. Pibble would either call this a clue or try to measure it with a spoon.",
       choices: [
         {
-          label: "Harvest one carefully.",
+          label: "Harvest the cluster carefully.",
+          requirement: "Precision Check DC 10",
           effect: () => {
             setFlags((f) => ({ ...f, harvestedCellarFungus: true }));
-            gainItem(setPlayer, "bubblecap", 1);
-            setDialogue(null);
-            announce("You harvest a Bubblecap from the cellar wall.", [
-              { id: "bubblecap", qty: 1 },
-            ]);
+            const check = resolveSkillCheck(derivedStats, "Precision", 10);
+            const qty = check.success ? 2 : 1;
+            gainItem(setPlayer, "bubblecap", qty);
+            setDialogue({
+              name: "Glowcap Cluster", portrait: "🍄",
+              text: check.success
+                ? "A twist at the base frees both stems. Two whole Bubblecaps, and neither has noticed yet."
+                : "One Bubblecap comes away intact. The other bursts with an indignant pop. Your eyebrows smell faintly of blueberries.",
+              feedback: checkSummary(check) + " · Bubblecaps +" + qty,
+              choices: [{ label: "Pack the harvest.", effect: () => setDialogue(null) }],
+            });
           },
         },
         {
@@ -2853,12 +2847,12 @@ ${success ? "The marks settle into meaning as you trace them: water here, shelte
             : "Study the Briar Crown mark.",
           requirement: flags.briarCrownCheckAttempted
             ? undefined
-            : "Will Check DC 12",
+            : "Will Check DC 11",
           effect: () => {
             const alreadyAttempted = !!flags.briarCrownCheckAttempted;
             const check = alreadyAttempted
               ? null
-              : resolveSkillCheck(derivedStats, "Will", 12);
+              : resolveSkillCheck(derivedStats, "Will", 11);
             const success = alreadyAttempted
               ? !!flags.briarCrownCheckSucceeded
               : !!check?.success;
@@ -2882,16 +2876,9 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
                 },
                 getActiveCompanionReaction("briarCrown")
                   ? {
-                      label: `Hear ${companion.name}'s reaction.`,
+                      label: `Ask ${companion.name} about the mark.`,
                       effect: () =>
                         openCellarCompanionReaction("briarCrown", true),
-                    }
-                  : null,
-                getActiveCompanionReaction("sealedDoor", viewFlags)
-                  ? {
-                      label: `Ask ${companion.name} about the door.`,
-                      effect: () =>
-                        openCellarCompanionReaction("sealedDoor", true),
                     }
                   : null,
               ].filter(Boolean),
@@ -2912,7 +2899,7 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
     });
   };
 
-  const completeWestrootBriefing = (closingChoice) => {
+  const completeWestrootBriefing = (closingChoice, reply) => {
     setFlags((f) => ({
       ...f,
       chapterReported: true,
@@ -2924,7 +2911,7 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
       portrait: "🗺️",
       name: "Chapter 2: The Westroot Trail",
       size: "wide",
-      text: CHAPTER_1_STORY.reportBack.expeditionReady,
+      text: reply + "\n\n" + CHAPTER_1_STORY.reportBack.expeditionReady,
       choices: [{ label: "Continue", effect: () => setDialogue(null) }],
     });
   };
@@ -2933,14 +2920,23 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
     setDialogue({
       portrait: "🗺️",
       name: "Westroot",
+      text: CHAPTER_1_STORY.reportBack.westrootTable,
+      choices: [{ label: "Trace the marks west from Bramblecross.", effect: traceWestrootMarks }],
+    });
+
+  const traceWestrootMarks = () =>
+    setDialogue({
+      portrait: "🗺️",
+      name: "Westroot",
       text: appendChapter1CompanionReaction(
-        CHAPTER_1_STORY.reportBack.westrootLead,
+        (derivedStats.Wit >= 5 ? "The root, lantern and tally line up. Could three different records be pointing to the same stop?\n\n" : "") +
+          CHAPTER_1_STORY.reportBack.westrootDiscovery,
         companionIsConscious ? companion.id : null,
         "reportBack",
       ),
-      choices: CHAPTER_1_STORY.reportBack.closingChoices.map((label) => ({
+      choices: CHAPTER_1_STORY.reportBack.closingChoices.map((label, index) => ({
         label,
-        effect: () => completeWestrootBriefing(label),
+        effect: () => completeWestrootBriefing(label, CHAPTER_1_STORY.reportBack.closingReplies[index]),
       })),
     });
 
@@ -2984,6 +2980,7 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
               name: "The Case Wall Changes",
               messages: CHAPTER_1_STORY.reportBack.playerReportMessages(
                 player.name,
+                flags,
               ),
               choices: [
                 {
@@ -3097,7 +3094,7 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
       portrait: "🗺️",
       name: "Bramblecross Watchhouse",
       size: "wide",
-      text: `${companionIsConscious ? "Enna nods once to the companion at your side. \"Good. One clear witness is better than a crowd of half-listeners.\"" : companion.recruited ? `Enna glances toward ${companion.name}. "Your witness needs rest before the road asks anything more of ${companionPronouns.object}."` : "Enna looks at the empty space beside you. \"You can follow this lead alone if you must, but I would rather you did not. The road west is not simply dangerous. It is being edited.\""}\n\nHollis stands near the case wall, where Edden's blue cloth is pinned beside the Briar Crown mark.\n\n\"The sealed cellar door still opens from the far side,\" he says. \"We cannot chase Westroot through it yet. But the old courier maps show a surface cut west of town that reaches the same buried road.\"\n\nEnna taps the public road map and the older courier marks, then leaves a deliberate space between them. Edden reached the buried road; his testimony belongs there when he is ready to give it.\n\n\"Someone else has already opened Westroot,\" she says. \"This chapter of the search is about proving where Lio went and whether he survived the gate. Mara reads his smallest marks. Ada's lens reads copied Willow marks. We should have both before the west road gets a vote.\"\n\nFor the first time, the room stops treating Lio Brindle like a route problem. He becomes someone's brother.`,
+      text: `${companionIsConscious ? "Enna nods once to the companion at your side. \"Good. One clear witness is better than a crowd of half-listeners.\"" : companion.recruited ? `Enna glances toward ${companion.name}. "Your witness needs rest before the road asks anything more of ${companionPronouns.object}."` : "Enna looks at the empty space beside you. \"You can follow this lead alone if you must, but I would rather you did not. The road west is not simply dangerous. It is being edited.\""}\n\n${briefingTableText}\n\nHollis taps the old surface cut west of town. “The cellar door opens from the far side. This is how we reach the same buried road.”`,
       choices: [
         {
           label: "What exactly is Westroot?",
@@ -3108,6 +3105,15 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
               text: "Enna pulls out an older strip of parchment. \"Westroot is not listed like a town. It appears in old courier shorthand as a root mark, a lantern mark, and sometimes a storehouse tally. It may be a route, a gate, a hidden waystation, or all of those wearing one name.\"",
               choices: [{ label: "Then we follow the old marks.", effect: openChapter2Briefing }],
             }),
+        },
+        {
+          label: "Who can help us follow Lio?",
+          effect: () => setDialogue({
+            portrait: "🗺️",
+            name: "At the Map Table",
+            text: `Enna sets a finger on the old marks. “Mara knows how her brother leaves a message. Ada can tell us when a Willow mark is pretending to be one.”\n\n${flags.eddenDrawingReceived ? "She turns Edden’s drawing toward you. “And Edden has shown us what to look for.”" : "She leaves the space beside the map clear. “Edden’s account goes here when he’s ready.”"}${derivedStats.Heart >= 5 ? "\n\nYou ask who’s looking after Mara. Hollis glances toward the door. “She keeps bringing us breakfast. This morning I made sure she stayed to eat some.”" : ""}`,
+            choices: [{ label: "Back to the map table.", effect: openChapter2Briefing }],
+          }),
         },
         flags.eddenDrawingReceived
           ? {
@@ -3263,39 +3269,35 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
         choices: [
           {
             label: "Leave without the Willowmark Lens.",
-            effect: () =>
-              setDialogue({
-                portrait: "trail",
-                name: "Leaving Bramblecross",
-                text: "You choose speed over certainty. If the west road hides false cargo marks, you will have to read them without Ada's lens.",
-                choices: [
-                  { label: "Mara, watch for Lio's smallest marks.", effect: () => departToWestroot("lioMarks") },
-                  { label: "Mara, keep Edden's drawing ready.", effect: () => departToWestroot("eddenDrawing") },
-                  { label: "Mara, watch the lantern signs.", effect: () => departToWestroot("lanternSigns") },
-                  { label: "Mara, stay behind us when danger starts.", effect: () => departToWestroot("safety") },
-                  { label: "Stay in Bramblecross.", effect: () => setDialogue(null) },
-                ],
-              }),
+            effect: confirmWestrootDeparture,
           },
           { label: "I'll check in with Ada first.", effect: () => setDialogue(null) },
         ],
       });
+    confirmWestrootDeparture();
+  };
+
+  const confirmWestrootDeparture = () => {
+    const reaction = companionIsConscious
+      ? chapter2CompanionLine("Rowan adjusts his shield. \"Then we walk carefully.\"", "Tilda grins. \"I have always wanted to argue with a road.\"", "Moss touches the mossy lantern mark. \"Old roads ask so we remember what kind of travelers we are.\"")
+      : "";
     setDialogue({
       portrait: "✦",
       name: "Leaving Bramblecross",
-      text: `The westward cut does not look like a road at first. It looks like a place where the grass has been persuaded to lean the same direction for a very long time.\n\nMara touches the blue string at her wrist. Hollis says, \"Mara stays behind the line when trouble starts.\"\n\n${companionIsConscious ? chapter2CompanionLine("Rowan adjusts his shield. \"Then we walk carefully.\"", "Tilda grins. \"I have always wanted to argue with a road.\"", "Moss touches the mossy lantern mark. \"Old roads ask so we remember what kind of travelers we are.\"") : companion.recruited ? `${companion.name} is still recovering. The westward cut will have to wait—or be faced without ${companionPronouns.possessive} help.` : "The westward cut waits in silence. It does not look safer for being quiet."}`,
+      text: [
+        "The westward cut looks like a place where the grass has been persuaded to lean the same direction for a very long time.",
+        "“Mara,” Hollis begins.\n\n“I am behind the line,” she says immediately.\n\n“There isn’t a line yet.”\n\n“I’m preparing for one.” She tucks Edden’s drawing under her arm. “And when we find those doors, I want a job.”",
+        reaction,
+      ].filter(Boolean).join("\n\n"),
       choices: [
-        { label: "Mara, watch for Lio's smallest marks.", effect: () => departToWestroot("lioMarks") },
-        { label: "Mara, keep Edden's drawing ready.", effect: () => departToWestroot("eddenDrawing") },
-        { label: "Mara, watch the lantern signs.", effect: () => departToWestroot("lanternSigns") },
-        { label: "Mara, stay behind us when danger starts.", effect: () => departToWestroot("safety") },
+        { label: "Walk the Westroot Trail with Mara.", effect: departToWestroot },
         { label: "Stay in Bramblecross.", effect: () => setDialogue(null) },
       ],
     });
   };
 
-  const departToWestroot = (maraJob) => {
-    setFlags((f) => ({ ...f, maraJob }));
+  const departToWestroot = () => {
+    setFlags((f) => ({ ...f, leftForWestroot: true }));
     setDialogue(null);
     travelToRegion(
       "westrootTrail",
@@ -3951,8 +3953,9 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
         !viewFlags.crownDoorCollarsBroken
           ? {
               label: CHAPTER_2_SCENE_COPY.crownDoorDen.collarKennel.labels.easeHound,
+              requirement: "Heart Check DC 11",
               effect: () => {
-                const check = resolveSkillCheck(derivedStats, "Heart", 12);
+                const check = resolveSkillCheck(derivedStats, "Heart", 11);
                 if (!check.success) {
                   setDialogue({
                     portrait: "link",
@@ -4164,54 +4167,39 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
   };
 
   const openMaraHollowJobDialogue = (fallbackPosition) => {
-    setFlags((f) => ({ ...f, maraConsultedAtThreshold: true }));
+    const copy = CHAPTER_2_SCENE_COPY.maraThresholdRead;
+    const finish = (job: keyof typeof copy.labels, updates: Flags, xp: number) => {
+      const result = { ...updates, maraJob: job, maraConsultedAtThreshold: true };
+      setFlags((f) => ({ ...f, ...result }));
+      if (xp) setPlayer((p) => ({ ...p, xp: p.xp + xp }));
+      if (job === "safety") gainItem(setPlayer, "trail_snack", 1);
+      openThreeDoorThresholdDialogue(fallbackPosition, {
+        ...result,
+        localResult: copy.results[job] + (xp ? " XP +" + xp : ""),
+      });
+    };
     setDialogue({
       portrait: "🧵",
-      name: CHAPTER_2_SCENE_COPY.maraThresholdRead.name,
-      text: CHAPTER_2_SCENE_COPY.maraThresholdRead.text,
+      name: copy.name,
+      text: copy.text,
       choices: [
-        {
-          label: CHAPTER_2_SCENE_COPY.maraThresholdRead.labels.lioMarks,
-          effect: () => {
-            setFlags((f) => ({ ...f, maraJob: "lioMarks", maraConsultedAtThreshold: true }));
-            openThreeDoorThresholdDialogue(fallbackPosition, {
-              maraConsultedAtThreshold: true,
-              localResult: CHAPTER_2_SCENE_COPY.maraThresholdRead.results.lioMarks,
-            });
-          },
+        !flags.lioHookMarkFound && {
+          label: copy.labels.lioMarks,
+          effect: () => finish("lioMarks", { maraAskedNoHandleMark: true, lioHookMarkFound: true }, 5),
+        },
+        !flags.eddensDrawingRotated && {
+          label: copy.labels.eddenDrawing,
+          effect: () => finish("eddenDrawing", { eddensDrawingRotated: true }, 4),
+        },
+        !flags.lanternSignCleaned && {
+          label: copy.labels.lanternSigns,
+          effect: () => finish("lanternSigns", { maraWatchedLantern: true, lanternSignCleaned: true, understandsTrueSigns: true }, 4),
         },
         {
-          label: CHAPTER_2_SCENE_COPY.maraThresholdRead.labels.eddenDrawing,
-          effect: () => {
-            setFlags((f) => ({ ...f, maraJob: "eddenDrawing", eddensDrawingRotated: true, maraConsultedAtThreshold: true }));
-            setPlayer((p) => ({ ...p, xp: p.xp + 4 }));
-            openThreeDoorThresholdDialogue(fallbackPosition, {
-              maraConsultedAtThreshold: true,
-              localResult: CHAPTER_2_SCENE_COPY.maraThresholdRead.results.eddenDrawing,
-            });
-          },
+          label: copy.labels.safety,
+          effect: () => finish("safety", {}, 0),
         },
-        {
-          label: CHAPTER_2_SCENE_COPY.maraThresholdRead.labels.lanternSigns,
-          effect: () => {
-            setFlags((f) => ({ ...f, maraJob: "lanternSigns", maraWatchedLantern: true, maraConsultedAtThreshold: true }));
-            openThreeDoorThresholdDialogue(fallbackPosition, {
-              maraConsultedAtThreshold: true,
-              localResult: CHAPTER_2_SCENE_COPY.maraThresholdRead.results.lanternSigns,
-            });
-          },
-        },
-        {
-          label: CHAPTER_2_SCENE_COPY.maraThresholdRead.labels.safety,
-          effect: () => {
-            setFlags((f) => ({ ...f, maraJob: "safety", maraConsultedAtThreshold: true }));
-            openThreeDoorThresholdDialogue(fallbackPosition, {
-              maraConsultedAtThreshold: true,
-              localResult: CHAPTER_2_SCENE_COPY.maraThresholdRead.results.safety,
-            });
-          },
-        },
-      ],
+      ].filter(Boolean),
     });
   };
 
@@ -4963,7 +4951,12 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
   const openAuntieLumeDialogue = (assumedFlags: Flags = {}) => {
     const viewFlags = { ...flags, ...assumedFlags };
     const firstMeeting = !viewFlags.metAuntieLume;
-    if (firstMeeting) setFlags((current) => ({ ...current, metAuntieLume: true }));
+    const breadHp = (member) => Math.min(8, Math.max(0, member.maxHp - member.hp));
+    if (firstMeeting) {
+      setFlags((current) => ({ ...current, metAuntieLume: true }));
+      setPlayer(p => ({ ...p, hp: p.hp + breadHp(p) }));
+      if (companion.recruited) setCompanion(c => ({ ...c, hp: c.hp + breadHp(c) }));
+    }
     if (viewFlags.rootbreadPromiseKept) {
       return setDialogue({
         portrait: "🍞",
@@ -4980,6 +4973,8 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
       portrait: "🍞",
       name: firstMeeting ? "Mossback Baker" : "Auntie Lume",
       portraitName: "Auntie Lume",
+      feedback: firstMeeting ? "Warm rootbread · " + [player, ...(companion.recruited ? [companion] : [])]
+        .map(member => member.name + (breadHp(member) ? " +" + breadHp(member) + " HP" : " at full health")).join(" · ") : undefined,
       text: firstMeeting
         ? `${CHAPTER_3_FULL_SCENE_COPY.auntieLume.introduction}\n\n${introduceWestrootParty()}\n\n${CHAPTER_3_FULL_SCENE_COPY.auntieLume.nameReaction}`
         : CHAPTER_3_FULL_SCENE_COPY.auntieLume.topicPrompt,
@@ -5399,7 +5394,7 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
       portraitName: "Westroot Rootbread Child",
       sceneImage: {
         src: rootbreadCheckpointScene,
-        alt: "A young Mossback presents Lio's returned cup to Mara at Westroot's Transfer Checkpoint.",
+        alt: "A young Mossback speaks with Mara beside the tray at Westroot's Transfer Checkpoint.",
       },
       text: `${response}${hasAnotherQuestion ? "" : `\n\n${CHAPTER_3_FULL_SCENE_COPY.rootbread.cupReveal}`}`,
       choices: [
@@ -5438,6 +5433,16 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
         choices: [{ label: "Leave the record and tray in place.", effect: () => setDialogue(null) }],
       });
     }
+    if (viewFlags.rootbreadChildAskedWhen && viewFlags.rootbreadChildAskedSafety) {
+      return setDialogue({
+        portrait: "🍞",
+        name: "Westroot Child",
+        portraitName: "Westroot Rootbread Child",
+        sceneImage: { src: rootbreadCheckpointScene, alt: "Mara examines the knot on the returned cup." },
+        text: CHAPTER_3_FULL_SCENE_COPY.rootbread.cupReveal,
+        choices: [{ label: "Restock the tray for the next traveler.", effect: completeRootbreadPromise }],
+      });
+    }
     const firstMeeting = !viewFlags.metRootbreadChild;
     const conversationFlags = { ...viewFlags, metRootbreadChild: true };
     if (firstMeeting) setFlags((current) => ({ ...current, metRootbreadChild: true }));
@@ -5465,7 +5470,7 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
           : null,
         !conversationFlags.rootbreadChildAskedSafety
           ? {
-              label: "How did Lio manage to mark the cup?",
+              label: "Did you see how the knot got there?",
               effect: () => openRootbreadChildResponse(
                 CHAPTER_3_FULL_SCENE_COPY.rootbread.routineResponse,
                 "rootbreadChildAskedSafety",
@@ -5608,7 +5613,7 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
         alt: "Mara and Noma comparing the recovered transfer tag with an older Lower West Gate route index in the lantern-lit Mossgarden.",
       },
       contentLayout: "stacked",
-      text: `${CHAPTER_3_SCENE_COPY.closing.text}\n\n${
+      text: `${CHAPTER_3_SCENE_COPY.closing.text(!!(viewFlags.lioKnotFound || viewFlags.rootbreadPromiseKept))}\n\n${
         viewFlags.rootbreadPromiseKept
           ? "Chapter 3 is complete. Bramwell and Noma are ready to walk with you to the Lower Gate, where Tasmine Rootbrace keeps the sealed road into the Underway."
           : viewFlags.rootbreadLeadLearned
@@ -5629,7 +5634,21 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
       size: "wide",
     });
 
-  const completeChapterThree = (contactChoice: BramblecrossContactChoice) => {
+  const askAboutCompact = (contact: BramblecrossContactChoice) =>
+    setDialogue({
+      portrait: "▤",
+      name: CHAPTER_3_SCENE_COPY.splitHall.name,
+      sceneImage: { src: splitHallResolutionScene, alt: "Bramwell raises a hand as the benches erupt in Split Hall." },
+      contentLayout: "stacked",
+      text: getSplitHallQuestions(contact),
+      choices: [
+        { label: "Ask who can cross the First Gate now.", effect: () => completeChapterThree(contact, "gate") },
+        { label: "Ask how the towns will catch another false seal.", effect: () => completeChapterThree(contact, "seal") },
+      ],
+      size: "wide",
+    });
+
+  const completeChapterThree = (contactChoice: BramblecrossContactChoice, question: "gate" | "seal") => {
     const completedFlags = {
       ...flags,
       westrootTrustEarned: true,
@@ -5648,7 +5667,7 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
       },
       contentLayout: "stacked",
       text: withChapter3CompanionReaction(
-        getSplitHallResolution(contactChoice),
+        getSplitHallAnswer(contactChoice, question),
         "resolution",
       ),
       choices: [
@@ -5673,7 +5692,7 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
       text: `${response}\n\n${CHAPTER_3_FULL_SCENE_COPY.splitHall.contactPrompt}`,
       choices: Object.entries(BRAMBLECROSS_CONTACT_CHOICES).map(([key, choice]) => ({
         label: choice.label,
-        effect: () => completeChapterThree(key as BramblecrossContactChoice),
+        effect: () => askAboutCompact(key as BramblecrossContactChoice),
       })),
       size: "wide",
     });
@@ -6590,10 +6609,22 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
       target.name.toLowerCase().includes(term.toLowerCase()),
     );
     const bonusDamage = bonusVsApplies ? 2 : 0;
-    const guardPenalty = skill.pierce || skill.guardBreak || target.guardBroken ? 0 : 1;
+    const breaksGuard = skill.guardBreak || signatureOpening(target, skill);
+    const guardPenalty = skill.pierce || breaksGuard || target.guardBroken ? 0 : 1;
     const attackPenalty = battle.heroAttackPenalty || 0;
-    const damage = Math.max(1, roll.total + bonusDamage - guardPenalty - attackPenalty);
-    const guardedDamage = Math.max(0, damage - (skill.guardBreak ? 0 : (target.guard || 0)));
+    const hit = contact(roll.total + bonusDamage + (target.followUp || 0),
+      contactOdds(target.traits.Agility, derivedStats.Precision, derivedStats.Instinct, skill.property, target.lastDodge),
+      Math.random(), skill.property);
+    const power = readAttack(target, skill.id, hit.power);
+    const assist = hit.dodged || breaksGuard ? 0 : shieldAssist(companion, target.guard, !!battle.chapter5Profile);
+    const damage = hit.dodged ? 0 : Math.max(1, power - guardPenalty - attackPenalty) + assist;
+    const healing = hit.dodged ? 0 : skill.healAlly || 0;
+    const guardGain = hit.dodged ? 0 : skill.grantGuard || 0;
+    if (healing) {
+      if (companionIsConscious) setCompanion(c => ({ ...c, hp: Math.min(c.maxHp, c.hp + healing) }));
+      else setPlayer(p => ({ ...p, hp: Math.min(p.maxHp, p.hp + healing) }));
+    }
+    const guardedDamage = Math.max(0, damage - (breaksGuard ? 0 : (target.guard || 0)));
     const targetWillFall = target.hp - guardedDamage <= 0;
     const otherLivingEnemies = getLivingEnemies(battle.enemies).filter(
       (enemy) => enemy.battleId !== target.battleId,
@@ -6604,24 +6635,28 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
       const activeTarget = getSelectedBattleEnemy(prev.enemies, target.battleId);
       if (!activeTarget) return prev;
       const nextEnemies = damageBattleEnemy(prev.enemies, activeTarget.battleId, damage, {
+        heroMove: skill.id,
         weaken: skill.weaken,
-        guardBreak: skill.guardBreak,
+        guardBreak: breaksGuard,
+        dodged: hit.dodged,
+        followUp: skill.expose || skill.burn,
       });
       const damagedTarget = nextEnemies.find((enemy) => enemy.battleId === activeTarget.battleId);
       const hpDamage = activeTarget.hp - (damagedTarget?.hp ?? activeTarget.hp);
-      const guardAbsorbed = skill.guardBreak
+      const guardAbsorbed = breaksGuard
         ? 0
         : Math.max(0, (activeTarget.guard || 0) - (damagedTarget?.guard || 0));
       const updated = {
         ...prev,
         enemies: nextEnemies,
+        heroGuard: Math.max(prev.heroGuard || 0, guardGain),
         heroAttackPenalty: 0,
         cooldowns: skill.cooldown
           ? { ...(prev.cooldowns || {}), [skill.id]: skill.cooldown }
           : prev.cooldowns,
         log: [
           ...prev.log.slice(-7),
-          `${player.name} uses ${skill.name} on ${activeTarget.name} for ${hpDamage} damage (${roll.notation}${attackPenalty ? `, Shaken -${attackPenalty}` : ""})${guardAbsorbed ? `; ${guardAbsorbed} absorbed by Guard` : ""}${skill.guardBreak && activeTarget.guard ? "; enemy Guard broken" : ""}.`,
+          `${player.name} uses ${skill.name} on ${activeTarget.name} for ${hpDamage} damage (${roll.notation}${attackPenalty ? `, Shaken -${attackPenalty}` : ""})${guardAbsorbed ? `; ${guardAbsorbed} absorbed by Guard` : ""}${!hit.dodged && breaksGuard && activeTarget.guard ? "; enemy Guard broken" : ""}${hit.note ? " • " + hit.note : ""}${assist ? " • Rowan shifts " + assist + " Guard" : ""}${power < hit.power ? " • Anticipated, half power" : ""}${guardGain ? " • Guard " + guardGain : ""}${healing ? " • Heal up to " + healing + " HP" : ""}${!hit.dodged && target.followUp ? " • Follow-up +" + target.followUp : ""}.`,
           ...((damagedTarget?.hp ?? activeTarget.hp) <= 0 ? [`${activeTarget.name} falls!`] : []),
         ].slice(-8),
       };
@@ -6642,7 +6677,7 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
     setBattle((prev) => (prev ? { ...prev, turn: "companion" } : prev));
     window.setTimeout(() => {
       let allEnemiesDefeated = false;
-      const ability = battle?.chapter5Profile ? getBriarholdCompanionAbility(companion) : getCompanionCommandAbility(companion);
+      const ability = battle?.chapter5Profile ? getBriarholdCompanionAbility(companion, derivedStats.Heart) : getCompanionCommandAbility(companion);
       const roll = ability?.effect.damage
         ? resolveRoll(ability.effect.damage)
         : null;
@@ -6679,9 +6714,12 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
         if (!target) return advanceToNextEnemyOrVictory(prev);
         if (!ability) return { ...prev, turn: "enemy" };
 
+        const hit = damage ? contact(damage + (target.followUp || 0),
+          contactOdds(target.traits.Agility, 3, 3, undefined, target.lastDodge), Math.random()) : null;
         const nextEnemies =
           damage || ability.effect.weaken
-            ? damageBattleEnemy(prev.enemies, target.battleId, damage, {
+            ? damageBattleEnemy(prev.enemies, target.battleId, hit?.power || 0, {
+                dodged: hit?.dodged,
                 weaken: ability.effect.weaken,
               })
             : prev.enemies;
@@ -6690,11 +6728,13 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
         const guardAbsorbed = Math.max(0, (target.guard || 0) - (damagedTarget?.guard || 0));
         allEnemiesDefeated = !getLivingEnemies(nextEnemies).length;
         const effectSummary = [
+          hit?.note || null,
+          roll && !hit?.dodged && target.followUp ? `Follow-up +${target.followUp}` : null,
           roll ? `${hpDamage} damage (${roll.notation})${guardAbsorbed ? `, ${guardAbsorbed} absorbed by Guard` : ""}` : null,
           ability.effect.heroGuard
             ? `${ability.effect.heroGuard} Guard for ${player.name}`
             : null,
-          ability.effect.weaken
+          ability.effect.weaken && !hit?.dodged
             ? `${target.name}'s next attack is reduced by 2`
             : null,
           ability.effect.heroHeal
@@ -6742,6 +6782,8 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
         let totalHeroDamage = 0;
         let totalCompanionDamage = 0;
         const companionGuard = getBriarholdCompanionGuard(companion, prev.heroGuard || 0, !!prev.chapter5Profile);
+        let heroDodged = prev.heroDodged || false;
+        let allyDodged = prev.allyDodged || false;
         const attackLogs = livingEnemies.map((enemy) => {
           if (prev.chapter5Profile && enemy.name === "Thornseal Guard" && enemy.intent === "Guard the Ledger")
             return "A Thornseal Guard braces behind the ledger shield and leaves the attack to the others.";
@@ -6755,16 +6797,16 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
           const guardBypass = enemy.currentEffect?.heroGuardBypass || 0;
           const effectiveHeroGuard = Math.max(0, (prev.heroGuard || 0) - guardBypass);
           const effectiveCompanionGuard = Math.max(0, companionGuard - guardBypass);
-          const damage = targetHero
-            ? Math.max(
-                1,
-                base - Math.floor(derivedStats.Guard / 3) - effectiveHeroGuard,
-              )
-            : Math.max(1, base - 2 - effectiveCompanionGuard);
+          const hit = contact(base, contactOdds(targetHero ? derivedStats.Agility : 3,
+            enemy.traits.Precision, enemy.traits.Instinct, undefined, targetHero ? heroDodged : allyDodged), Math.random());
+          if (targetHero) heroDodged = hit.dodged;
+          else allyDodged = hit.dodged;
+          const defense = targetHero ? Math.floor(derivedStats.Guard / 3) + effectiveHeroGuard : 2 + effectiveCompanionGuard;
+          const damage = hit.dodged ? 0 : Math.max(1, hit.power - defense);
           if (targetHero) totalHeroDamage += damage;
           else totalCompanionDamage += damage;
           const bypassedGuard = Math.min(targetHero ? (prev.heroGuard || 0) : companionGuard, guardBypass);
-          return `${enemy.name} uses ${enemy.intent} for ${damage} damage${targetHero ? "" : ` to ${companion.name}`}${bypassedGuard ? `, bypassing ${bypassedGuard} Guard` : ""}.`;
+          return `${enemy.name} uses ${enemy.intent} for ${damage} damage${hit.note ? " (" + hit.note + ")" : ""}${targetHero ? "" : ` to ${companion.name}`}${bypassedGuard ? `, bypassing ${bypassedGuard} Guard` : ""}.`;
         });
         const intentEffects = prev.chapter5Profile
           ? resolveBriarholdBossIntentEffects(prev.enemies)
@@ -6782,6 +6824,8 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
         if (prev.chapter5Profile?.falseOrderPenalty === 0 && livingEnemies.some((enemy) => enemy.name === "Bracken Voss" && enemy.intent === "False Order")) {
           intentEffects.logs.push("Bracken snaps an order toward the wrong passage, but the lamp lights the worn brass guide beside your foot. You hold your ground. False Order adds no Shaken penalty.");
         }
+        const resisted = intentEffects.heroAttackPenalty - shakenPenalty(intentEffects.heroAttackPenalty, derivedStats.Grit);
+        if (resisted) intentEffects.logs.push(`Grit resists ${resisted} point${resisted === 1 ? "" : "s"} of Shaken.`);
         if (totalHeroDamage)
           setPlayer((p) => ({ ...p, hp: Math.max(0, p.hp - totalHeroDamage) }));
         if (totalCompanionDamage)
@@ -6795,9 +6839,10 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
           signalOfficerAlarmStep: alarmLog ? alarmStep + 1 : alarmStep,
           sentryRepairUsed: prev.sentryRepairUsed || repairAttempt,
           heroGuard: 0,
+          heroDodged, allyDodged,
           heroAttackPenalty: Math.max(
             prev.heroAttackPenalty || 0,
-            intentEffects.heroAttackPenalty,
+            shakenPenalty(intentEffects.heroAttackPenalty, derivedStats.Grit),
           ),
           cooldowns: tickCooldowns(prev.cooldowns),
           enemies: intentEffects.enemies.map((enemy) =>
@@ -7057,25 +7102,31 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
     }
     const recipe = RECIPE_DB[recipeId];
     if (!recipe || !canCraftRecipe(player, recipe)) return;
-    (Object.entries(recipe.ingredients) as [string, number][]).forEach(([id, qty]) =>
+    const plan = craftPlan(recipe);
+    const check = resolveSkillCheck(derivedStats, "Craft", plan.dc);
+    const spent = check.success ? recipe.ingredients : plan.spentOnMiss;
+    const resultId = check.success ? recipe.resultId : plan.fallback;
+    const resultQty = check.success ? recipe.resultQty : 1;
+    (Object.entries(spent) as [string, number][]).forEach(([id, qty]) =>
       removeItem(setPlayer, id, qty),
     );
-    gainItem(setPlayer, recipe.resultId, recipe.resultQty);
-    setFlags((f) => ({ ...f, craftedPotion: true }));
+    if (resultId) {
+      gainItem(setPlayer, resultId, resultQty);
+      setFlags((f) => ({ ...f, craftedPotion: true }));
+    }
+    const result = check.success
+      ? `You craft ${ITEM_DB[resultId].name} ×${resultQty}. It has been added to your pack.`
+      : plan.onMiss;
+    const feedback = `${checkSummary(check)}. ${result}`;
     if (craftContext === "roadCamp") {
-      const resultName = ITEM_DB[recipe.resultId]?.name || recipe.name;
       setDialogue((current) =>
         current?.name === "Road Camp"
-          ? {
-              ...current,
-              feedback: `You craft ${resultName} ×${recipe.resultQty}. It has been added to your pack.`,
-            }
+          ? { ...current, feedback }
           : current,
       );
     }
-    announce(`You craft ${recipe.name}.`, [
-      { id: recipe.resultId, qty: recipe.resultQty },
-    ]);
+    if (resultId) announce(result, [{ id: resultId, qty: resultQty }]);
+    return feedback;
   };
   const updateShopPlayer = (update: (current: Player) => Player) => {
     const current = chapter5Ref.current;
@@ -7161,12 +7212,6 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
     }));
     setToast(`${opt.name} is now traveling with you.`);
   };
-  const dismissCompanion = () => {
-    const name = companion.name;
-    setCompanion(buildDefaultCompanion());
-    setFlags((f) => ({ ...f, companionChoice: null }));
-    setToast(`${name} waits at the inn.`);
-  };
   const runQaChecks = () => {
     const results = runGameQaChecks({
       flags,
@@ -7215,7 +7260,7 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
         {
           ok: typeof resolveSkillCheck === "function",
           label: "Skill check helper exists",
-          detail: "Dialogue checks can roll 1d20 + stat bonus against a DC.",
+          detail: "Dialogue checks can roll 2d6 + the full attribute against a DC.",
         },
         {
           ok: typeof shouldSkipAutoInspect === "function",
@@ -7483,7 +7528,7 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
         : "Water taps behind the fitted stone. The blind junction gives away nothing else.");
       return;
     }
-    const check = resolveSkillCheck(derivedStats, "Instinct", 16);
+    const check = resolveSkillCheck(derivedStats, "Instinct", 13);
     const discovery = resolveUnderwayAmbushDiscovery(check.total);
     setFlags((current) => ({
       ...current,
@@ -7491,9 +7536,9 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
       underwayAmbushRevealed: discovery.revealed,
     }));
     if (discovery.revealed) {
-      setToast("A thread-thin cord crosses the floor. Mara catches it before anyone's boot can pull it.");
+      setToast(checkSummary(check) + " · A thread-thin cord crosses the floor. Mara catches it before anyone's boot can pull it.");
     } else {
-      setToast("Water taps behind the fitted stone. The blind junction gives away nothing else.");
+      setToast(checkSummary(check) + " · Water taps behind the fitted stone. The blind junction gives away nothing else.");
     }
   };
 
@@ -7636,7 +7681,7 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
         artKey: "listeningMileThirdHood",
         size: "wide",
         contentLayout: "stacked",
-        text: "Lio's blue courier knot remains looped behind the final hood. The tiny scratch beneath it points toward the loose route-record plate and the written message hidden beyond.",
+        text: "Lio's blue courier knot remains looped behind the final hood. The tiny scratch beneath it points toward the loose route-record plate.",
         choices: [{
           id: CHAPTER_4_CHOICE_IDS.finishListeningMile,
           label: "Inspect the loose route-record plate.",
@@ -7651,7 +7696,7 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
     }
     const result = resolveListeningMileClue();
     setFlags((current) => ({ ...current, ...result.flags }));
-    setToast("Lio's hidden courier knot found. His written message waits behind the loose route plate.");
+    setToast("Lio's hidden courier knot found. Check the loose plate.");
     setDialogue({
       sceneId: CHAPTER_4_SCENE_IDS.listeningMileResult,
       portrait: "🪢",
@@ -7784,7 +7829,7 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
       setToast("The relay guard still controls the records desk.");
       return;
     }
-    const evidenceText = "When the last movement stops, scraps of the Seal-Forged Sentry drift across the relay floor like burnt leaves. One strip carries Elowen's printed face. Another carries a prisoner tally. Mara waits until both have gone still before she kneels at the signal desk.\n\nThe public broadside is pinned above a Crownward League appeal for faster, more consistent national roads. Beneath the desk, hidden inside a false ledger cover, lies the cell's working instruction. Its header copies the Progress seal. Princess Elowen's name has been written across the authorization line in a careful imitation of the broadside's formal hand.\n\nDELAY EVERY PETITION, the inner order reads. CLOSE THE SAFE ROADS. LET EACH TOWN BLAME THE PROGRESS BEFORE ITS ANSWER CAN REACH THE PRINCESS. Farther down, it assigns route-confusers to manufacture hazards and relay keepers to intercept replies. Prisoner transfers appear among the same columns as shutter repairs and missing bridge reports.\n\nThe public request asks communities to show Elowen their roads. The hidden order uses her name to isolate those communities, take people from them, and prevent their warnings from reaching her. The argument for national road standards is printed where anyone may answer it; the kidnapping, forgery, and manufactured panic are the machinery hidden underneath.\n\n“They aren't only borrowing her authority,” Mara says. “They're making the roads fail in her name—and making sure she never hears what they did.”";
+    const evidenceText = "When the last movement stops, scraps of the Seal-Forged Sentry drift across the relay floor like burnt leaves. One strip carries Elowen's printed face. Another carries a prisoner tally. Mara waits until both have gone still before she kneels at the signal desk.\n\nThe public broadside is pinned above a Crownward League appeal for faster, more consistent national roads. Beneath the desk, hidden inside a false ledger cover, lies the cell's working instruction. Its header copies the Progress seal. Princess Elowen's name has been written across the authorization line in a careful imitation of the broadside's formal hand.\n\nDELAY EVERY PETITION, the inner order reads. CLOSE THE SAFE ROADS. LET EACH TOWN BLAME THE PROGRESS BEFORE ITS ANSWER CAN REACH THE PRINCESS. Farther down, it assigns route-confusers to manufacture hazards and relay keepers to intercept replies. Prisoner transfers appear among the same columns as shutter repairs and missing bridge reports.\n\nMara holds the hidden order up beside the public appeal. One asks for better roads. The other tells the crews how to make them fail.\n\n“They aren't only borrowing her authority,” Mara says. “They're making the roads fail in her name—and making sure she never hears what they did.”";
     if (flags.princessNameSeen) {
       setDialogue({
         sceneId: CHAPTER_4_SCENE_IDS.forgedAuthority,
@@ -7834,7 +7879,7 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
         contentLayout: "stacked",
         portrait: "book",
         name: "Briarhold Waystation",
-        text: "During the fight, someone at the records desk tipped a lamp across the westbound ledger to burn the evidence. Its heavy cover smothered the flame, leaving one corner scorched while tonight's transfers survived. Lio's entry is bracketed with four other prisoners beneath a destination none of you had seen before: Briarhold Waystation. The route coordinates place it inside Rainroot, east of Riverwatch, and the final notation orders the whole group moved again before dawn.\n\nThe station's upper signal slit gives one narrow view of the marked ridge. Among the distant gold road lights, several lanterns burn a sickly green behind briar-shaped hoods.",
+        text: "A lamp lies on its side across the westbound ledger. The room reeks of scorched oil. Its heavy cover smothered the flame, leaving one corner scorched while tonight's transfers survived. Lio's entry is bracketed with four other prisoners beneath a destination none of you had seen before: Briarhold Waystation. The route coordinates place it inside Rainroot, east of Riverwatch, and the final notation orders the whole group moved again before dawn.\n\nThe station's upper signal slit gives one narrow view of the marked ridge. Among the distant gold road lights, several lanterns burn a sickly green behind briar-shaped hoods.",
         choices: [
           { id: "ch5-begin", label: "Follow the ridge toward Briarhold", effect: beginChapter5 },
           { label: "Close the ledger.", effect: () => setDialogue(null) },
@@ -7852,11 +7897,11 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
       contentLayout: "stacked",
       portrait: "book",
       name: "Briarhold Waystation",
-      text: "During the fight, someone at the records desk tipped a lamp across the westbound ledger to burn the evidence. The heavy cover smothered the flame: one corner is scorched, but tonight's transfer page survived beneath it. Its columns separate people by description, escort, condition, and destination. Five entries share the same bracket. Four are reduced to age, trade, or the place where they were taken. The fifth reads: L.B. — COURIER — ALIVE — REFUSES ROUTE MARKS.\n\nAcross all five lines, a clerk has drawn one arrow to a name none of you have heard before: BRIARHOLD WAYSTATION. The route notation places it deeper inside Rainroot, still east of Riverwatch. A fresh instruction in the margin orders every prisoner moved again before dawn, before the intercepted petitions can be missed and before any warning from this station travels east.\n\nLio was alive when they entered him here. He was transferred with four others to a hidden waystation that expects to be empty by morning.\n\nYou climb the relay's narrow signal stair and force open the upper slit. Cold night air cuts into the room. Far across the dark, the ledger's bearings settle on a low ridge. Honest road lanterns burn gold along its feet. Higher up, several lights glow a sickly green behind briar-shaped hoods.\n\nMara ties Lio's blue knot tighter around her wrist. For a long moment she says nothing. Then she fixes the bearings in her mind. “I am following clever,” she says. Her voice is quiet now, and steady. “But I am still going.”",
+      text: "A lamp lies on its side across the westbound ledger. The room reeks of scorched oil. The heavy cover smothered the flame: one corner is scorched, but tonight's transfer page survived beneath it. Its columns separate people by description, escort, condition, and destination. Five entries share the same bracket. Four are reduced to age, trade, or the place where they were taken. The fifth reads: L.B. — COURIER — ALIVE — REFUSES ROUTE MARKS.\n\nAcross all five lines, a clerk has drawn one arrow to a name none of you have heard before: BRIARHOLD WAYSTATION. The route notation places it deeper inside Rainroot, still east of Riverwatch. A fresh instruction in the margin orders every prisoner moved again before dawn, before the intercepted petitions can be missed and before any warning from this station travels east.\n\nLio was alive when they entered him here. He was transferred with four others to a hidden waystation that expects to be empty by morning.\n\nYou climb the relay's narrow signal stair and force open the upper slit. Cold night air cuts into the room. Far across the dark, the ledger's bearings settle on a low ridge. Honest road lanterns burn gold along its feet. Higher up, several lights glow a sickly green behind briar-shaped hoods.\n\nMara ties Lio's blue knot tighter around her wrist. For a long moment she says nothing. Then she fixes the bearings in her mind. “I am following clever,” she says. Her voice is quiet now, and steady. “But I am still going.”",
       choices: [
         {
           id: CHAPTER_4_CHOICE_IDS.finishChapterFour,
-          label: "Record Briarhold Waystation for the Chapter 5 rescue.",
+          label: "Mark the ridge on your map.",
           variant: "primary",
           effect: () => setDialogue(null),
         },
@@ -7966,7 +8011,22 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
         variant: "primary",
         effect: () => setDialogue(null),
       },
-      { label: "Step back from the hood.", variant: "quiet", effect: () => setDialogue(null) },
+      // This scene is reached once, when listeningMileFirstHoodHeard becomes true.
+      ...(player.hp < player.maxHp || (companion.recruited && companion.hp < companion.maxHp) ? [{
+        label: "Rest beside the hood. Recover up to 8 HP each.",
+        effect: () => {
+          const heroGain = Math.min(8, player.maxHp - player.hp);
+          const allyGain = companion.recruited ? Math.min(8, companion.maxHp - companion.hp) : 0;
+          setPlayer((p) => ({ ...p, hp: p.hp + heroGain }));
+          if (allyGain) setCompanion((c) => ({ ...c, hp: c.hp + allyGain }));
+          setDialogue(null);
+          setToast([
+            "Mara keeps an ear on the road while you catch your breath.",
+            heroGain && `${player.name} +${heroGain} HP.`,
+            allyGain && `${companion.name} +${allyGain} HP.`,
+          ].filter(Boolean).join(" "));
+        },
+      }] : []),
     ],
   });
 
@@ -7998,7 +8058,20 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
     });
   };
 
-  const openChapter4FoldedMapBriefing = () => {
+  const openChapter4FoldedMapBriefing = (search?: "papers" | "underside") => {
+    if (!search && !flags.surveyStationReached) {
+      return setDialogue({
+        sceneId: CHAPTER_4_SCENE_IDS.surveyStation,
+        portrait: "🗺️",
+        name: CHAPTER_4_ENTRY_COPY.foldedMapBriefing.name,
+        text: CHAPTER_4_STATION_ARRIVAL,
+        choices: [
+          { label: "Search the keeper’s table with Mara.", effect: () => openChapter4FoldedMapBriefing("papers") },
+          { label: "Look under the lip of the table.", effect: () => openChapter4FoldedMapBriefing("underside") },
+          { id: CHAPTER_4_CHOICE_IDS.backToGatewright, label: "Step away from the survey table.", variant: "quiet", effect: () => setDialogue(null) },
+        ],
+      });
+    }
     setFlags((current) => ({ ...current, surveyStationReached: true }));
     setDialogue({
       sceneId: CHAPTER_4_SCENE_IDS.surveyStation,
@@ -8011,6 +8084,7 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
               objectPronoun: companionPronouns.object,
             }
           : undefined,
+        search,
       ),
       choices: [
         {
@@ -8224,6 +8298,20 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
     setSaveModalMode(null);
   };
 
+  const audio = useSoundtrack(
+    screen !== "play" ? "hearth" : sceneMusic(region, chapter5, !!battle && !battle.finished),
+    screen !== "play" ? null : levelUpPending ? "growth" : lootBanner ? "treasure" :
+      battle?.turn === "victory" ? "victory" : null,
+  );
+  const soundControls = <>
+    <Button aria-pressed={audio.music} onClick={audio.toggleMusic}>
+      ♪ Music {audio.music ? "on" : "off"}
+    </Button>
+    <Button aria-pressed={audio.effects} onClick={audio.toggleEffects}>
+      Effects {audio.effects ? "on" : "off"}
+    </Button>
+  </>;
+
   if (screen === "title")
     return (
       <div className="storybook-shell min-h-screen p-4 text-white sm:p-6">
@@ -8258,6 +8346,8 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
               >
                 Load Save Slot
               </Button>
+              <div className="flex w-full justify-center gap-2">{soundControls}</div>
+              {reviewTools && <>
               <Button onClick={loadChapter2PlaytestSave}>
                 Begin Chapter 2 Playtest
               </Button>
@@ -8277,6 +8367,7 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
                   localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...payload, chapter5: next, flags: nextFlags }));
                 }
               }}>Begin Chapter 5 Playtest</Button>
+              </>}
             </div>
           </div>
         </div>
@@ -8319,6 +8410,7 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
             title="Create Your Hero"
             right={<Button onClick={() => setScreen("title")}>Back</Button>}
           >
+            <div className="mb-3 flex flex-wrap gap-2">{soundControls}</div>
             <div className="grid gap-4 md:grid-cols-2">
               <label className="text-sm">
                 <div className="mb-1 text-white/70">Name</div>
@@ -8401,7 +8493,7 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
               Begin Chapter 1
             </Button>
           </Panel>
-          <Panel title="Preview">
+          <Panel title="Your hero">
             <div className="text-center">
               <HeroArtwork
                 raceId={createForm.raceId}
@@ -8421,7 +8513,7 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
                 Trait: {selectedRace.trait}
               </div>
             </div>
-            <div className="mt-4 grid grid-cols-3 gap-2">
+            <div className="relative mt-4 grid grid-cols-3 gap-2">
               {STAT_ORDER.map((stat) => (
                 <StatBadge
                   key={stat}
@@ -8484,10 +8576,11 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
             <h1 className="text-xl font-bold sm:text-3xl">Lanterns of Briar Crown</h1>
             <div className="mt-0.5 text-xs text-white/65 sm:mt-1 sm:text-sm">
               <span className="sm:hidden">{chapter5.started ? getChapter5AreaName(chapter5) : currentRegionInfo.name}</span>
-              <span className="hidden sm:inline">Prototype slice • {chapter5.started ? `${getChapter5AreaName(chapter5)} • Chapter 5` : `${currentRegionInfo.name} • ${flags.chapterFourStarted ? "Chapter 4: The Riddle Road" : currentRegionInfo.subtitle}`}</span>
+              <span className="hidden sm:inline">{chapter5.started ? `${getChapter5AreaName(chapter5)} • Chapter 5` : `${currentRegionInfo.name} • ${flags.chapterFourStarted ? "Chapter 4: The Riddle Road" : currentRegionInfo.subtitle}`}</span>
             </div>
           </div>
           <div className="hidden flex-wrap gap-2 sm:flex">
+            {soundControls}
             <Button onClick={openSaveSlotModal}>Save Slot</Button>
             <Button onClick={openLoadSlotModal}>Load Slot</Button>
             <Button onClick={loadGame}>Load Checkpoint</Button>
@@ -8498,6 +8591,7 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
               Game
             </summary>
             <div className="absolute right-0 top-[calc(100%+0.4rem)] z-30 grid w-48 gap-2 rounded-2xl border border-white/10 bg-slate-900/95 p-2 shadow-2xl">
+              {soundControls}
               <Button onClick={openSaveSlotModal}>Save Slot</Button>
               <Button onClick={openLoadSlotModal}>Load Slot</Button>
               <Button onClick={loadGame}>Load Checkpoint</Button>
@@ -8529,7 +8623,7 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
                           ? flags.rootwaterBridgeCrossed
                             ? "Chapter 4 Underway: The Riddle Road"
                             : flags.foldedMapDecoded
-                              ? "Chapter 4 Rootwater crossing: The Riddle Road"
+                              ? flags.rootwaterBridgeSeen ? "Chapter 4 Rootwater crossing: The Riddle Road" : "Chapter 4 Old Keeper Road: The Riddle Road"
                               : flags.surveyStationReached
                                 ? "Chapter 4 Waykeeper Station: The Riddle Road"
                                 : "Chapter 4 Lower Gate descent: The Riddle Road"
@@ -8549,24 +8643,24 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
                 ? flags.chapterThreeClear
                   ? flags.chapterFourStarted
                     ? flags.chapterFourClear
-                      ? "Lio is alive at Briarhold Waystation. The party has the rescue route and proof that the cell forged Princess Elowen's authority."
+                      ? "The ledger lists Lio alive on the transfer to Briarhold Waystation. Follow the ridge before the prisoners move again."
                       : flags.lioMessageFound
                         ? region === "briarRelayPost"
                           ? "Lio's trail reached the Briar Relay Post. Clear the station and preserve its westbound records."
                           : "Lio's note says his captors are taking multiple prisoners west. Follow their direction and learn where they are going."
                       : flags.listeningMileAttempted
-                        ? "The Listening Mile led to Lio's hidden blue courier knot. His written message waits behind the loose route-record plate."
+                        ? "The Listening Mile led to Lio's hidden blue courier knot. Look behind the loose route-record plate."
                         : flags.underwayAmbushCleared
                           ? "The blind junction is clear. Use the Listening Mile to follow the road ahead and look for Lio's trail."
                           : flags.underwayEntered
                             ? flags.rootwaterBridgeCrossed
                               ? flags.underwayDetourDecisionMade
-                                ? "Follow the chosen branch, survive the concealed junction, and reach the Listening Mile."
+                                ? "Follow the chosen branch to the junction. Watch for signs of recent traffic."
                                 : flags.underwayWildlifeCleared
                                   ? "Follow the Old Keeper Road until the road itself gives you a reason to choose."
-                                  : "Drive the tunnel rats and their Root Gnawer back from the Old Keeper Road."
+                                  : "Follow the tracks west from the bridge and clear a way through."
                               : flags.foldedMapDecoded
-                                ? "The Old Keeper Road shutter is open. Follow Lio's trail across Rootwater Bridge."
+                                ? flags.rootwaterBridgeSeen ? "Follow Lio's trail across Rootwater Bridge." : "The Old Keeper Road shutter is open. Follow the tracks down the passage."
                                 : flags.surveyStationReached
                                   ? "Lio left a twice-folded clue beneath the waykeeper table. Use it to identify the shutter his captors chose."
                                   : "Follow the fresh tracks and boot scrapes beyond the Lower Gate."
@@ -8760,11 +8854,10 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
               companion={companion}
               setCompanion={setCompanion}
               flags={flags}
-              dismiss={dismissCompanion}
             />
           ) : null}
           {tab === "crafting" ? <RecipesTab player={player} /> : null}
-          {tab === "dev" ? (
+          {reviewTools && tab === "dev" ? (
             <DevTab
               qaResults={qaResults}
               runQaChecks={runQaChecks}
@@ -8823,6 +8916,7 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
       ) : null}
       {levelUpPending ? (
         <LevelUpModal
+          key={player.level}
           player={player}
           target={levelUpPending.target}
           choose={chooseHeroGrowth}
@@ -8849,7 +8943,7 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
         />
       ) : null}
       {dialogue && !craftOpen ? (
-        <DialogueModal dialogue={dialogue} close={() => setDialogue(null)} />
+        <DialogueModal stats={derivedStats} dialogue={dialogue} close={() => setDialogue(null)} />
       ) : null}
       {interiorScene ? (
         <InteriorModal
@@ -8862,7 +8956,6 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
           companion={companion}
           setCompanion={setCompanion}
           setActiveCompanion={setActiveCompanion}
-          dismissCompanion={dismissCompanion}
           saveGame={saveGame}
           announce={announce}
           setShopOpen={setShopOpen}
@@ -8897,6 +8990,7 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
           player={player}
           close={() => setCraftOpen(false)}
           craftRecipe={craftRecipe}
+          firstSilver={craftContext === "hestaCamp" && chapter5.silverFizzpopAttempts === 0}
           context={craftContext}
           feedback={craftContext === "hestaCamp" && chapter5.checks.silverFizzpop && chapter5.feedback.startsWith(chapter5.checks.silverFizzpop.label)
             ? chapter5.feedback : ""}

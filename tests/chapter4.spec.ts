@@ -123,6 +123,21 @@ async function beginChapter4AtGatewright(page: Page) {
   await expect(page.getByAltText("Portrait of Tasmine Rootbrace in her Lower Gate smithy")).toBeVisible();
 }
 
+test("looking under the table finds Lio’s clue before opening the map", async ({ page }) => {
+  const payload = chapter4Checkpoint({
+    foldedMapAttempted: false,
+    foldedMapDecoded: false,
+    surveyStationReached: false,
+  }, { x: 9, y: 2 });
+  payload.region = "underwaySurveyStation";
+  await continueCheckpoint(page, payload);
+  await page.getByRole("button", { name: "Inspect", exact: true }).click();
+  await page.getByRole("button", { name: "Look under the lip of the table." }).click();
+  await expect(page.getByText("You duck beneath the table.")).toBeVisible();
+  await expect(page.getByText("Lio was here.")).toBeVisible();
+  await expect(choice(page, CHAPTER_4_CHOICE_IDS.openFoldedMap)).toBeVisible();
+});
+
 async function openFoldedMapFromSurveyStation(page: Page) {
   const payload = chapter4Checkpoint({
     foldedMapAttempted: false,
@@ -136,7 +151,7 @@ async function openFoldedMapFromSurveyStation(page: Page) {
 }
 
 test("title offers standardized chapter playtest starts without graybox shortcuts", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/?tools=1");
   await expect(page.getByRole("button", { name: "Begin Chapter 2 Playtest" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Begin Chapter 3 Playtest" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Begin Chapter 4 Playtest" })).toBeVisible();
@@ -201,6 +216,8 @@ test("real Chapter 3 fixture reaches the Folded Map through the required Gatewri
   const stationDialogue = page.getByRole("dialog", { name: "An Old Waykeeper Station" });
   await expect(stationDialogue).toContainText("The descent levels off");
   await expect(stationDialogue).toContainText("Trying them one at a time would take time");
+  await expect(stationDialogue).not.toContainText("Lio was here");
+  await stationDialogue.getByRole("button", { name: "Search the keeper’s table with Mara." }).click();
   await expect(stationDialogue).toContainText("Look at this!");
   await expect(stationDialogue).toContainText("Lio was here");
   await expect(stationDialogue).toContainText("a stack of matching maps");
@@ -236,6 +253,7 @@ test("the decoded story map opens the playable Old Keeper Road Underway graph", 
   await choice(page, CHAPTER_4_CHOICE_IDS.continueToMap).click();
   await choice(page, CHAPTER_4_CHOICE_IDS.enterUnderway).click();
   await moveRight(page, SURVEY_STATION_ROUTE_STEPS);
+  await page.getByRole("button", { name: "Look under the lip of the table." }).click();
   await choice(page, CHAPTER_4_CHOICE_IDS.openFoldedMap).click();
   await dragEdge(page, "left", "half");
   await dragEdge(page, "bottom", "three-quarter");
@@ -264,7 +282,8 @@ test("the decoded story map opens the playable Old Keeper Road Underway graph", 
   const bridgeDialogue = page.getByRole("dialog", { name: "Rootwater Bridge" });
   await expect(bridgeDialogue).toContainText("faintly blue-green beneath immense roots");
   await expect(bridgeDialogue).toContainText("same mark completed by the folded map");
-  await expect(bridgeDialogue).toContainText("they were not traveling alone");
+  await expect(bridgeDialogue).toContainText("Fresh wheel scuffs and several sets of footprints cross it westward");
+  await expect(bridgeDialogue).not.toContainText("Lio's captors chose this road");
   await expect(bridgeDialogue).not.toContainText("Beyond the bridge");
   await expect(bridgeDialogue).not.toContainText("No road lantern burns here");
   await choice(page, CHAPTER_4_CHOICE_IDS.crossRootwater).click();
@@ -545,14 +564,17 @@ test("captured Relay Post records expose the forged authority and Chapter 5 resc
   await page.getByTestId("move-right").click();
   await expect(scene(page, CHAPTER_4_SCENE_IDS.forgedAuthority)).toBeVisible();
   await expect(scene(page, CHAPTER_4_SCENE_IDS.forgedAuthority)).toHaveAttribute("data-content-layout", "stacked");
+  await page.getByRole("button", {name: "Read ↓", exact: true}).click();
+  await expect(page.getByTestId("dialogue-copy")).toBeFocused();
+  await expect(page.getByTestId("dialogue-copy")).toBeInViewport();
   await expect(page.getByTestId("dialogue-scene-image")).toHaveAttribute(
     "src",
     /relay-forged-authority-scene-v01/,
   );
   await expect(page.getByRole("dialog", { name: "Forged Authority" })).toContainText(
-    "argument for national road standards",
+    "One asks for better roads",
   );
-  await expect(page.getByRole("dialog", { name: "Forged Authority" })).toContainText("manufactured panic");
+  await expect(page.getByRole("dialog", { name: "Forged Authority" })).toContainText("DELAY EVERY PETITION");
   await choice(page, CHAPTER_4_CHOICE_IDS.inspectForgedOrder).click();
 
   await page.getByTestId("move-right").click();
@@ -565,7 +587,7 @@ test("captured Relay Post records expose the forged authority and Chapter 5 resc
   await expect(page.getByRole("dialog", { name: "Briarhold Waystation" })).toContainText("L.B. — COURIER — ALIVE");
   await expect(page.getByRole("dialog", { name: "Briarhold Waystation" })).toContainText("with four others");
   await expect(page.getByRole("dialog", { name: "Briarhold Waystation" })).toContainText(
-    "tipped a lamp across the westbound ledger to burn the evidence",
+    "A lamp lies on its side across the westbound ledger",
   );
   await expect(page.getByRole("dialog", { name: "Briarhold Waystation" })).not.toContainText(
     "not being carried to a known prison",

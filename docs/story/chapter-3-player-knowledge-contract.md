@@ -38,9 +38,9 @@ The optional objective becomes **Follow the Rootbread Clue**. Lume's lead activa
 At the checkpoint, the player can ask two short questions in either order:
 
 - **What did the courier look like?** The child describes a hooded young traveler whose hands were left free to sell the courier disguise while one handler held his elbow and another blocked the gate.
-- **How did Lio manage to mark the cup?** The girl explains that Lio waited until one handler turned toward the account rail, then used the ordinary tray routine to hide a blue-thread message on the returned cup.
+- **Did you see how the knot got there?** The girl explains that the courier waited until one handler turned toward the account rail, then used the ordinary tray routine to hide a blue-thread message on the returned cup.
 
-Both questions remain available until asked. The child explains that Lio pulled a short blue thread from his cuff and wound it around the returned cup. Mara identifies Lio's hooked knot, and the player chooses **Restock the tray for the next traveler**. That physical action grants the wearable **Rootbread Charm** and completes with **The Rootbread Promise reached Lio**. Its healing-and-guard support is deliberately stronger than the Lantern Pin it resembles.
+Both questions remain available until asked. The child explains that the courier pulled a short blue thread from his cuff and wound it around the returned cup. Mara identifies Lio's hooked knot, and the player chooses **Restock the tray for the next traveler**. That physical action grants the wearable **Rootbread Charm** and completes with **The Rootbread Promise reached Lio**. Its healing-and-guard support is deliberately stronger than the Lantern Pin it resembles.
 
 After completion, the child marker disappears. Inspecting the First Gate may review the restocked tray and the cup entered into Westroot's witness record, but it grants no repeat reward.
 

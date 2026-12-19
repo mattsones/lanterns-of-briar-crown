@@ -51,6 +51,8 @@ export type Chapter5SaveState = Chapter5Progress & {
   node: Chapter5Node;
   mapWaypoint: Chapter5MapWaypoint | null;
   view: Chapter5View;
+  // Missing on older checkpoints and after the final climb.
+  approachStage?: "ridge" | "mara-watch" | "hero-watch";
   briarhold: BriarholdState;
   panes: [LanternPane | null, LanternPane | null, LanternPane | null];
   feedback: string;
@@ -58,6 +60,7 @@ export type Chapter5SaveState = Chapter5Progress & {
   seenScenes: Partial<Record<Chapter5Node, string>>;
   hubPassages: number;
   hubInterlude: "lamp" | "load" | null;
+  shelterObservation?: "wagon" | "water";
   recoveryUsed: boolean;
   ledgerResolved: boolean;
   drawerLatchKnown: boolean;
@@ -131,6 +134,10 @@ export function normalizeChapter5Save(value: unknown): Chapter5SaveState {
     if (typeof defaults[key] === "boolean" && typeof next[key] !== "boolean") return fail();
   }
   if (!Object.keys(CH5_NODES).includes(next.node) || ![null, "opening", "investigator", "guardPeek", "guardChallenge", "workshopPlan", "workshopCaught", ...Object.keys(CH5_NODES)].includes(next.view)) return fail();
+  if (next.shelterObservation !== undefined && (next.view !== "overlook" || next.node !== "overlook" ||
+    !["wagon", "water"].includes(next.shelterObservation))) return fail();
+  if (next.approachStage !== undefined && (next.view !== "opening" || next.node !== "overlook" ||
+    !["ridge", "mara-watch", "hero-watch"].includes(next.approachStage))) return fail();
   if (typeof next.feedback !== "string" || !Array.isArray(next.panes) || next.panes.length !== 3 ||
     next.panes.some((pane) => ![null, "red", "blue", "green", "amber"].includes(pane))) return fail();
   if (next.beatContext !== null && (!Array.isArray(next.beatContext) || next.beatContext.some(paragraph => typeof paragraph !== "string"))) return fail();
@@ -162,13 +169,14 @@ export function normalizeChapter5Save(value: unknown): Chapter5SaveState {
   if (next.brakeCheck !== null && !validCheck(next.brakeCheck)) return fail();
   if (!next.checks || typeof next.checks !== "object" || Array.isArray(next.checks) ||
     Object.entries(next.checks).some(([key, check]) => !["culvert", "receiving", "investigator", "ledgerOfficer", "guardBluff", "silverFizzpop"].includes(key) || !validCheck(check))) return fail();
+  // Completed checks from older d20 saves keep their original targets, totals and outcomes.
   const brewCheck = next.checks.silverFizzpop;
   if (brewCheck && raw.silverFizzpopAttempts === undefined) next.silverFizzpopAttempts = 1;
   if (brewCheck && (!next.silverleafHarvested || brewCheck.stat !== CHAPTER_5_CHECKS.silverFizzpop.stat ||
     brewCheck.dc !== CHAPTER_5_CHECKS.silverFizzpop.dc)) return fail();
   const grateCheck = next.checks.culvert;
   if (grateCheck && (!next.started || grateCheck.stat !== CHAPTER_5_CHECKS.culvertGrate.stat ||
-    grateCheck.dc !== CHAPTER_5_CHECKS.culvertGrate.dc || b.entry === "culvert" && !grateCheck.success)) return fail();
+    ![CHAPTER_5_CHECKS.culvertGrate.dc, 12].includes(grateCheck.dc) || b.entry === "culvert" && !grateCheck.success)) return fail();
   if (next.bossProfile !== null) {
     const p = next.bossProfile;
     if (!Array.isArray(p.enemyIds) || p.enemyIds.length < 2 || p.enemyIds.length > 4 ||
@@ -311,7 +319,8 @@ export function getChapter5SceneKey(state: Chapter5SaveState, node: Chapter5Node
     gathering: [state.clerkFreed, state.porterFreed, state.wardenFreed, [...state.evidence].sort(),
       state.examinerLeadLearned, state.siblingsReunited, state.suppliesClaimed],
   };
-  const content = JSON.stringify([getChapter5SceneParagraphs({ ...state, view: node }, companion), opportunities[node]]);
+  // Optional scouting does not change what the party finds on a return visit.
+  const content = JSON.stringify([getChapter5SceneParagraphs({ ...state, view: node, shelterObservation: undefined }, companion), opportunities[node]]);
   let hash = 2166136261;
   for (let i = 0; i < content.length; i++) hash = Math.imul(hash ^ content.charCodeAt(i), 16777619);
   return `scene-v1:${(hash >>> 0).toString(16).padStart(8, "0")}`;
@@ -425,6 +434,7 @@ export function bluffChapter5GuardBay(state: Chapter5SaveState, check: SkillChec
 export function leaveChapter5Scene(state: Chapter5SaveState, companion?: Companion): Chapter5SaveState {
   if (!state.view || !canLeaveChapter5Scene(state)) return state;
   const next = abandonLedgerDistraction(rememberChapter5Scene(state, companion));
+  if (state.view === "overlook") return { ...next, view: null, shelterObservation: undefined, feedback: "", beatContext: null };
   if (state.view === "carriage" && state.carriageStage === "rescued") {
     return { ...next, view: null, feedback: "", beatContext: null };
   }

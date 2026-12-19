@@ -1063,88 +1063,16 @@ Hollis notices.
 
 “I am preparing for one.”
 
-Enna studies Mara for a moment, then looks at you.
+She tucks Edden’s drawing under her arm.
 
-“Tilda had the right of it,” she says. “A frightened person does better with a task than with a fence.”
-
-Mara straightens.
-
-“I am excellent at tasks.”
+“And when we find those doors, I want a job.”
 
 ### Choices
 
-- Mara, watch for Lio’s smallest marks.
-- Mara, keep Edden’s drawing ready.
-- Mara, stay near the lantern signs and tell us if anything changes.
-- Mara, stay behind us when danger starts.
+- Walk the Westroot Trail with Mara.
+- Stay in Bramblecross.
 
-## Choice: Mara, watch for Lio’s smallest marks.
-
-### Text
-
-Mara nods with immediate seriousness.
-
-“Small marks. Hook-tail arrows. Annoying places. Places grown-ups almost see and then congratulate themselves for not noticing.”
-
-She touches the blue string at her wrist.
-
-“I can do that.”
-
-### Outcome
-
-`maraJob = lioMarks`
-
-## Choice: Mara, keep Edden’s drawing ready.
-
-### Text
-
-Mara takes Edden’s folded drawing as if it were a map, a message, and a fragile bird all at once.
-
-“If it starts being wrong,” she says, “I will turn it until it becomes less wrong.”
-
-Enna’s eyebrows lift slightly.
-
-“That may be exactly the right method.”
-
-### Outcome
-
-`maraJob = eddenDrawing`
-
-## Choice: Mara, stay near the lantern signs and tell us if anything changes.
-
-### Text
-
-Mara glances toward the mossy scratch at the edge of the road.
-
-“Lantern signs. Watch for glowing, dripping, lying, sneezing, or other suspicious road behavior.”
-
-Hollis opens his mouth.
-
-Mara adds, “From behind the line.”
-
-Hollis closes his mouth again.
-
-### Outcome
-
-`maraJob = lanternSigns`
-
-## Choice: Mara, stay behind us when danger starts.
-
-### Text
-
-Mara makes a face, then stops herself.
-
-“All right,” she says. “But if I see something important from behind the line, I am allowed to say it loudly.”
-
-If Rowan active:
-
-Rowan nods.
-
-“That is exactly what behind the line is for.”
-
-### Outcome
-
-`maraJob = safety`
+On departure, record that the party left for Westroot. Leave Mara’s task open until Three-Door Hollow. The same exchange follows the warning if the party leaves without Ada’s lens.
 
 ## Active companion reaction
 
@@ -1746,8 +1674,8 @@ Mara looks up immediately.
 
 - Look for Lio’s smallest marks.
 - Compare Edden’s drawing to the hollow.
-- Watch the Lantern Sign from behind the line.
-- Stay where I can see you.
+- Guide me as I clean the Lantern Sign.
+- Stay behind the line and check our supplies.
 
 ### Choice: Look for Lio’s smallest marks.
 
@@ -1763,9 +1691,7 @@ She pauses.
 
 #### Outcome
 
-Mara begins searching for Lio’s hidden mark.
-
-If player later inspects No-Handle Stone, Mara finds the mark faster and gives a clearer hint.
+Mara finds the hook-tailed mark under the root. Award 5 XP once. The party still needs the matching shelter mark to confirm what it means.
 
 `maraJob = lioMarks`
 
@@ -1793,43 +1719,29 @@ The roots in the drawing suddenly match the roots around the blank stone.
 
 #### Outcome
 
-Puzzle clue gained: Edden’s drawing must be rotated to match the hollow.
+The drawing aligns with the hollow. Award 4 XP once.
 
 `eddensDrawingRotated = true`
 
-### Choice: Watch the Lantern Sign from behind the line.
+### Choice: Guide me as I clean the Lantern Sign.
 
 #### Text
 
-Mara steps near the Lantern Sign, safely away from the Crown Sign and the blank stone.
-
-“I am behind the line,” she announces.
-
-“There is still not a line,” says Hollis in your memory, though he is not there.
-
-Mara squints at the moss.
-
-“The lantern mark flickers when we look at the stone. It gets colder when we look at the tall sign.”
+“A little to your left. Your other left.” You rub the last moss from the Lantern Sign. From behind the line Mara can see all four marks shine.
 
 #### Outcome
 
-Puzzle hint gained: The Lantern Sign responds to the No-Handle Stone.
+The Lantern Sign is clean. The party understands the true signs. Award 4 XP once.
 
-`maraWatchedLantern = true`
-
-### Choice: Stay where I can see you.
+### Choice: Stay behind the line and check our supplies.
 
 #### Text
 
-Mara folds her arms, but she stays.
-
-“Fine. I will be safe in a visible way.”
-
-After a moment, she adds, “But if Lio hid something under that smug rock, I reserve the right to say I told you so.”
+“I found an emergency,” Mara calls from behind the roots. “Somebody packed the trail mix under a boot.” She hands you the slightly flatter packet.
 
 #### Outcome
 
-Mara remains safely positioned. No puzzle clue, but no penalty.
+Add one Trail Snack. Keep all four ways to repair the door available. Omit already completed tasks from the assignment list. Selecting any task completes the assignment.
 
 ---
 

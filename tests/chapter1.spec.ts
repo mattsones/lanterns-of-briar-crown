@@ -1,7 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { buildDefaultCompanion, buildDefaultFlags, buildPlayer } from "../src/game/state";
 import { buildVisitedMap } from "../src/game/map";
-import { STORAGE_KEY } from "../src/game/save";
+import { MAPS } from "../src/data/maps";
+import { STORAGE_KEY, SAVE_SLOTS_KEY } from "../src/game/save";
 
 function buildChapterOneClimaxCheckpoint() {
   const player = buildPlayer({
@@ -212,6 +213,8 @@ test("the village well dialogue only opens on the first visit", async ({ page })
 
   await page.getByTestId("move-right").click();
   await expect(page.getByRole("dialog", { name: "Village Well" })).toBeVisible();
+  await expect(page.locator('[data-map-marker="well"]')).toHaveCount(0);
+  await expect(page.getByTestId("dialogue-feedback")).toContainText("XP +3");
   await page.getByRole("button", { name: "Respect local infrastructure." }).click();
 
   await page.getByTestId("move-left").click();
@@ -289,6 +292,7 @@ test("the south gate departure is an internal pause with a stay option", async (
 });
 
 test("road camp actions return to the camp and report what happened", async ({ page }) => {
+  await page.addInitScript(() => { Math.random = () => .8; });
   await page.addInitScript(
     ({ key, value }) => window.localStorage.setItem(key, JSON.stringify(value)),
     { key: STORAGE_KEY, value: buildRoadCampCheckpoint() },
@@ -317,7 +321,13 @@ test("road camp actions return to the camp and report what happened", async ({ p
 
   await page.getByRole("button", { name: "Craft", exact: true }).click();
   await expect(page.getByText("Camp Crafting", { exact: true })).toBeVisible();
+  const brew = page.locator('[data-recipe-id="healing_fizzpop"]');
+  await expect(brew).toContainText("Moonmint · 1 held / 1 needed");
+  await expect(brew).toContainText("Healing Fizzpop in pack · 0");
   await page.getByRole("button", { name: "Craft", exact: true }).first().click();
+  await expect(brew).toContainText("Moonmint · 0 held / 1 needed");
+  await expect(brew).toContainText("Healing Fizzpop in pack · 1");
+  await expect(brew.getByRole("button")).toBeDisabled();
   await page.getByRole("button", { name: "Close", exact: true }).click();
 
   campDialogue = page.getByRole("dialog", { name: "Road Camp" });
@@ -327,6 +337,34 @@ test("road camp actions return to the camp and report what happened", async ({ p
   );
   await expect(page.getByRole("button", { name: "Rest", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Leave camp", exact: true })).toBeVisible();
+});
+
+test("crafting misses preserve one ingredient or make a weaker tonic", async ({ page }) => {
+  const checkpoint = buildRoadCampCheckpoint();
+  checkpoint.player.baseStats.Craft = 3;
+  checkpoint.player.inventory.moonmint = 2;
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(({ key, value }) => {
+    Math.random = () => .01;
+    window.localStorage.setItem(key, JSON.stringify(value));
+  }, { key: STORAGE_KEY, value: checkpoint });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Continue Checkpoint" }).click();
+  await page.getByTestId("move-right").click();
+  await page.getByRole("button", { name: "Craft", exact: true }).click();
+  const snack = page.locator('[data-recipe-id="trail_snack"]');
+  await expect(snack).toContainText("97% chance");
+  await snack.getByRole("button").click();
+  await expect(snack).toContainText("Moonmint · 1 held / 2 needed");
+  await expect(snack.getByRole("button")).toBeDisabled();
+  const brew = page.locator('[data-recipe-id="healing_fizzpop"]');
+  await expect(brew).toContainText("92% chance");
+  await brew.getByRole("button").click();
+  await expect(brew.getByRole("status")).toContainText("Complication");
+  await expect(brew).toContainText("Healing Fizzpop in pack · 0");
+  await expect(brew).toContainText("Bubblecap Mushroom · 0 held / 1 needed");
+  await expect(page.locator('[data-recipe-id="bubbleburst_tonic"]')).toContainText("in pack · 1");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
 test("narrow combat keeps party status beside actions without duplicate health meters", async ({ page }) => {
@@ -885,6 +923,11 @@ test("a living companion can discuss the door after the proof is taken", async (
   await page.goto("/");
   await page.getByRole("button", { name: "Continue Checkpoint" }).click();
   await page.getByRole("button", { name: "Inspect", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Ask Rowan Reedshield about the door." })).toBeVisible();
+  await page.getByRole("button", { name: "Study the Briar Crown mark." }).click();
+  await expect(page.getByRole("button", { name: /about the door/ })).toHaveCount(0);
+  await page.getByRole("button", { name: "Ask Rowan Reedshield about the mark." }).click();
+  await expect(page.getByText(/That mark wants trust/)).toBeVisible();
   await page.getByRole("button", { name: "Take the Warden Chain and Edden's cloth." }).click();
 
   let ending = page.getByRole("dialog", { name: "Chapter 1 Complete: The Road That Lied" });
@@ -971,7 +1014,7 @@ test("chapter one golden path completes at the cellar proof and folds the report
     ({ key, value }) => window.localStorage.setItem(key, JSON.stringify(value)),
     { key: STORAGE_KEY, value: buildChapterOneClimaxCheckpoint() },
   );
-  await page.goto("/");
+  await page.goto("/?tools=1");
   await page.getByRole("button", { name: "Continue Checkpoint" }).click();
   await expect(page.getByRole("button", { name: "Inspect Cellar Guardian", exact: true })).toBeVisible();
 
@@ -1034,6 +1077,8 @@ test("chapter one golden path completes at the cellar proof and folds the report
       .locator('[data-art-key="briar-crown-mark"]'),
   ).toBeVisible();
   await page.getByRole("button", { name: "Ask about Westroot." }).click();
+  await expect(page.getByRole("button", { name: "I'll follow Westroot." })).toHaveCount(0);
+  await page.getByRole("button", { name: "Trace the marks west from Bramblecross." }).click();
   await expect(page.getByText("Mara Brindle knows Lio's private courier marks.")).toBeVisible();
   await page.getByRole("button", { name: "I'll follow Westroot." }).click();
 
@@ -1106,13 +1151,13 @@ test("an older post-Warden save outside the cellar returns directly to the seale
   await page.getByRole("button", { name: "Continue Checkpoint" }).click();
   await page.getByRole("button", { name: "Inspect", exact: true }).click();
 
-  await expect(page.getByText("The investigation is not finished")).toBeVisible();
+  await expect(page.getByText("the iron door is still sealed")).toBeVisible();
   await page.getByRole("button", { name: "Return to the sealed door." }).click();
   await expect(page.getByRole("heading", { name: "Old Root Cellar" })).toBeVisible();
   await expect(page.getByRole("dialog", { name: "Sealed Iron Door" })).toBeVisible();
 });
 
-test("the active companion cannot be recruited again and keeps progress after waiting at the inn", async ({ page }) => {
+test("the active companion cannot be dismissed or recruited twice and keeps progress", async ({ page }) => {
   const checkpoint = buildBramblecrossInvestigationCheckpoint();
   checkpoint.position = { x: 2, y: 3 };
   checkpoint.visited.bramblecross = buildVisitedMap("bramblecross", 2, 3, 3);
@@ -1142,12 +1187,12 @@ test("the active companion cannot be recruited again and keeps progress after wa
   await page.getByRole("button", { name: "Enter" }).click();
 
   await expect(page.getByRole("button", { name: "Traveling" })).toBeDisabled();
-  await page.getByRole("button", { name: "Ask current companion to wait here" }).click();
-  await page.getByRole("button", { name: "Travel together" }).click();
-  await page.getByRole("button", { name: "Welcome back." }).click();
+  await expect(page.getByRole("button", { name: /companion to wait/i })).toHaveCount(0);
+  await page.keyboard.press("Escape");
   await page.getByTestId("open-adventure-menu").click();
   await page.getByRole("button", { name: "Companion", exact: true }).click();
 
+  await expect(page.getByRole("button", { name: /companion to wait/i })).toHaveCount(0);
   await expect(page.getByText(/Companion XP: 23/)).toBeVisible();
   await expect(page.getByText(/Guardian.*Lv 2/)).toBeVisible();
 });
@@ -1237,4 +1282,86 @@ test("the Bramblecross gate adds Westroot after the route is known", async ({ pa
   await expect(gate.getByRole("button", { name: "Take Lantern Road back toward Hearthhollow." })).toBeVisible();
   await gate.getByRole("button", { name: "Take the Westroot Trail." }).click();
   await expect(page.getByRole("heading", { name: "Westroot Trail" })).toBeVisible();
+});
+
+for (const tile of ["gate", "fungus", "pond", "home_door"]) {
+  for (const success of tile === "home_door" ? [true] : [false, true]) {
+    test(`playtest revision · ${tile} · ${success ? "high" : "low"} roll`, async ({ page }) => {
+      const checkpoint = tile === "fungus" ? buildChapterOneClimaxCheckpoint()
+        : tile === "pond" ? buildRoadCampCheckpoint() : buildWellCheckpoint();
+      const rows = MAPS[checkpoint.region].tiles;
+      const y = rows.findIndex(row => row.includes(tile));
+      const x = rows[y].indexOf(tile);
+      checkpoint.position = { x, y: tile === "home_door" ? y + 1 : y };
+      checkpoint.visited[checkpoint.region] = buildVisitedMap(checkpoint.region, x, y, 10);
+      checkpoint.player.hp = 1;
+      await page.addInitScript(({ key, value, high }) => {
+        if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(value));
+        Math.random = () => high ? .99 : .01;
+      }, { key: STORAGE_KEY, value: checkpoint, high: success });
+      const saved = async () => {
+        await page.getByRole("button", { name: "Save Slot", exact: true }).click();
+        await page.getByRole("button", { name: "Save Here" }).first().click();
+        return page.evaluate(key => JSON.parse(localStorage.getItem(key)!)[0].payload, SAVE_SLOTS_KEY);
+      };
+      const click = (name: string | RegExp) => page.getByRole("button", { name, exact: true }).click();
+      await page.goto("/");
+      await click("Continue Checkpoint");
+      if (tile === "home_door") {
+        await page.getByTestId("move-up").click();
+        await click("Enter");
+        await click("Rest");
+        await expect(page.getByText("Full health", { exact: true })).toBeVisible();
+        await page.keyboard.press("Escape");
+        expect((await saved()).player.hp).toBe(checkpoint.player.maxHp);
+        return;
+      }
+      await click("Inspect");
+      if (tile === "pond") {
+        await expect(page.locator('[data-map-marker="pond"]')).toHaveCount(0);
+        await click("Search the pond edge carefully.");
+        expect((await saved()).player.xp).toBe(checkpoint.player.xp + 3);
+        await click("Inspect");
+        await expect(page.getByText("Search the pond edge carefully.")).toHaveCount(0);
+      } else if (tile === "fungus") {
+        await click("Harvest the cluster carefully.");
+        await expect(page.getByTestId("dialogue-feedback")).toContainText(success ? "Bubblecaps +2" : "Bubblecaps +1");
+        await click("Pack the harvest.");
+        await click("Inspect");
+        await expect(page.getByText("Harvest the cluster carefully.")).toHaveCount(0);
+      } else {
+        await expect(page.getByText(/Charm \+\d+.*2d6 vs 9/)).toBeVisible();
+        await click("Try to draw it away from town.");
+        await expect(page.getByTestId("dialogue-feedback")).toContainText(success ? "Success" : "Complication");
+        await click("Back away for now.");
+        expect((await saved()).flags.boarLure?.success).toBe(success);
+        await page.reload();
+        await click("Load Save Slot");
+        await page.getByRole("button", { name: "Load", exact: true }).first().click();
+        await click("Inspect");
+        await expect(page.getByText("Try to draw it away from town.")).toHaveCount(0);
+        await click("Return to the edge of the square.");
+        await expect(page.getByTestId("dialogue-feedback")).toContainText(success ? "Success" : "Complication");
+      }
+    });
+  }
+}
+
+test("attribute explanations work on the status rail and narrow character menu", async ({page}) => {
+  await page.addInitScript(({key, value}) => localStorage.setItem(key, JSON.stringify(value)),
+    {key: STORAGE_KEY, value: buildWellCheckpoint()});
+  await page.goto("/");
+  await page.getByRole("button", {name: "Continue Checkpoint"}).click();
+  const rail = page.getByRole("complementary", { name: "Adventure status" });
+  for (const stat of ["Might", "Guard", "Agility", "Precision", "Vitality", "Will", "Wit", "Instinct", "Charm", "Heart", "Craft", "Grit"]) {
+    const badge = rail.getByRole("button", { name: new RegExp("^" + stat + " ") });
+    await badge.hover();
+    await expect(rail.getByRole("tooltip")).toBeVisible();
+  }
+  await page.setViewportSize({width: 390, height: 844});
+  await page.getByTestId("open-adventure-menu-mobile").click();
+  await page.getByRole("button", {name: "Character", exact: true}).click();
+  await page.getByRole("button", {name: /^Charm /}).click();
+  await expect(page.getByRole("tooltip")).toContainText("Influence people");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
 });

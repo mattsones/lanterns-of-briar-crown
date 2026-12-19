@@ -18,7 +18,7 @@ export const CHAPTER_1_STORY = {
       name: "Courier Satchel",
       text: `The boar collapses in a storm of dust and snapping brambles. When it finally lies still, the square does not cheer right away. Everyone is looking at the satchel.
 
-The leather is scuffed, but the courier badge is still readable: Lio Brindle, South Lantern Route.
+The strap has a straight, clean cut. The leather is scuffed, but the courier badge is still readable: Lio Brindle, South Lantern Route.
 
 Inside, you find a folded order bearing a crown seal that looks right until you stare at it too long. The crown points are uneven. The wax smells faintly of pine pitch instead of royal resin.
 
@@ -51,7 +51,7 @@ The chain that animated the Briar Knot Warden lies cracked across the floor. Bet
 
 Edden Vale was here.
 
-Maybe he dropped it while running. Maybe he tied it here so someone would know he had reached the door. Either way, Hollis was right: the cellar was not speaking nonsense. It was remembering a route.
+Did he tie it there to find his own way back, or was he hoping someone would follow? Hollis was right. The cellar was remembering a route.
 
 The door itself bears layers of marks. The newest is the false crown motif from the planted orders. Beneath that are older lantern route scratches, courier signs, cargo tally marks, and something stranger: a crown shape made not of gold points, but of curling briars.
 
@@ -65,7 +65,7 @@ The forged orders were not the whole plan. They were cover. The stolen Willow se
     repeatAfterDiscovery:
       "The sealed door waits in the dark. The Briar Crown mark still curls over older lantern lines, but now you know what it is trying to hide: the old roads are not gone. They are buried, interrupted, and still listening.",
     briarCrownStudySuccess:
-      "You brush dirt from the carved briar crown and the mark resolves into something uglier than a symbol. It is not royal, though it wants to be mistaken for royalty at a glance. It twists the idea of a crown into a thorned thing: authority without care, command without responsibility, fear dressed up as order. Beside it, the lantern route marks look older and humbler. They were made by people who needed roads to be trustworthy: couriers, traders, porters, pilgrims, children tracing the marks with curious fingers. The Briar Crown mark has been carved over those older signs, but it has not erased them. Not yet.",
+      "You brush dirt from the carved briar crown. Under the lowest thorn, a little line of lantern light runs right out the other side. You follow it with a finger and find another, then another. Couriers, traders, porters, pilgrims, even children tracing the marks with curious fingers could have found their way by these signs. Whoever carved the Briar Crown cut deep, but the old road is still there.",
     briarCrownStudyFallback:
       "You brush dirt from the carved briar crown. It has been cut hard over older, shallower marks, but the older lines keep slipping away under grime and shadow. Whatever this symbol means, someone wanted it to be the first thing a frightened person noticed.",
     takeProofLabel: "Take the Warden Chain and Edden's cloth.",
@@ -77,11 +77,15 @@ The forged orders were not the whole plan. They were cover. The stolen Willow se
   reportBack: {
     opening:
       "The watchhouse is quieter when you return.\n\nNot peaceful. Just quiet in the way a room becomes quiet when everyone inside realizes the bad news has finally found the door.\n\nCaptain Hollis stands beside the case wall with Enna at his shoulder. Neither of them asks whether you found trouble. Your clothes answer first. Then the Warden Chain does. Then the strip of blue watch cloth in your hand.\n\nHollis sees the cloth and forgets, for half a breath, how captains stand.\n\n\"Edden's,\" he says.\n\nNo one else speaks.\n\nYou place the cloth on the desk beside the cracked lantern.",
-    playerReportMessages: (heroName: string): DialogueMessage[] => [
+    playerReportMessages: (heroName: string, evidence: { readCellarSigil?: boolean; readCellarMural?: boolean } = {}): DialogueMessage[] => [
       {
         speaker: heroName,
         side: "right",
-        text: "Below Bramblecross, I found the root sigil, the old route mural, the Briar Knot Warden, and a sealed iron door.",
+        text: [
+          "Below Bramblecross, I found the Briar Knot Warden guarding a sealed iron door.",
+          evidence.readCellarSigil && "Someone had painted a fresh root sigil on the wall.",
+          evidence.readCellarMural && "An old route mural showed passages under the town.",
+        ].filter(Boolean).join(" "),
       },
       {
         speaker: heroName,
@@ -155,12 +159,22 @@ The forged orders were not the whole plan. They were cover. The stolen Willow se
     ] satisfies DialogueMessage[],
     briarCrownInterpretation:
       "Enna draws the symbol slowly, leaving the lines unfinished at the tips. \"Not a proper royal seal,\" she says. \"Not a noble house mark that I know. Too deliberate to be random. Too repeated to be decoration.\"\n\nHollis studies the sketch.\n\n\"A faction?\"\n\n\"Maybe,\" Enna says. \"Or a promise. Or a threat wearing a crown's shape. I do not want to name it too soon. Names can make guesses feel finished.\"\n\nShe pins the sketch above the other notes.\n\n\"For now, we call it what it shows us: false authority growing over true roads.\"\n\nA silence follows that phrase.\n\nThen Enna adds, almost to herself:\n\n\"The shrine had the better saying. A road is safest when truth walks it first.\"",
-    westrootLead:
-      "Enna pulls the public road map and old courier marks from a lower shelf, then leaves a deliberate space between them for Edden's testimony.\n\n\"Westroot is not listed like a town,\" she says. \"The name appears as a root mark, a lantern mark, and sometimes a storehouse tally. It may be a route, a gate, a hidden waystation, or all of those wearing one name.\"\n\nShe traces a line from Hearthhollow to Lantern Road, then Bramblecross, then west into a faded cluster of marks.\n\n\"If the command says Westroot opened, and Willow-sealed cargo is being used as cover, then something moved west after the road was confused. Maybe cargo. Maybe prisoners. Maybe Lio.\"\n\nHollis sets the cracked lantern beside the map. \"The sealed cellar door still opens from the far side, so we cannot follow it directly. But an old surface cut west of town reaches the same buried road.\"\n\nEnna begins arranging the journey as she speaks. Mara Brindle knows Lio's private courier marks. Edden may be able to explain the thresholds he remembers. Ada's lens can expose copied Willow seals. Your companion, if you brought one below, has already seen what false authority protects.\n\n\"Speak with Mara, then Edden and Ada,\" Enna says. \"Follow Westroot. Look for Willow-sealed cargo that should not be there and true lantern marks hidden beneath false crowns. And if you find Lio Brindle...\"\n\nShe does not finish the sentence. She does not need to.",
+    westrootTable:
+      "Enna pulls the public road map and old courier marks from a lower shelf, then leaves a deliberate space between them for Edden's testimony.\n\n\"Westroot is not listed like a town,\" she says. \"The name appears as a root mark, a lantern mark, and sometimes a storehouse tally. It may be a route, a gate, a hidden waystation, or all of those wearing one name.\"",
+    westrootDiscovery:
+      "Your finger follows the public road until the ink runs out. The older marks carry on west.\n\n\"If the command says Westroot opened, and Willow-sealed cargo is being used as cover, then something moved west after the road was confused. Maybe cargo. Maybe prisoners. Maybe Lio.\"\n\nHollis sets the cracked lantern beside the map. \"The sealed cellar door still opens from the far side, so we cannot follow it directly. But an old surface cut west of town reaches the same buried road.\"\n\nEnna begins arranging the journey as she speaks. Mara Brindle knows Lio's private courier marks. Edden may be able to explain the thresholds he remembers. Ada's lens can expose copied Willow seals. Your companion, if you brought one below, has already seen what false authority protects.\n\n\"Speak with Mara, then Edden and Ada,\" Enna says. \"Follow Westroot. Look for Willow-sealed cargo that should not be there and true lantern marks hidden beneath false crowns. And if you find Lio Brindle...\"\n\nShe does not finish the sentence. She does not need to.",
+    get westrootLead() {
+      return this.westrootTable + "\n\n" + this.westrootDiscovery;
+    },
     closingNarration:
       "That night, Bramblecross does not sleep easily.\n\nBut it sleeps with one more truth than it had before.\n\nThe road was not simply dangerous. It was being lied about.\n\nThe cellar was not merely haunted. It was part of an older way.\n\nThe missing courier was not forgotten. He was a question still burning.\n\nAnd somewhere beyond the sealed door, beneath root and stone and false command, a gold lantern had flickered once.\n\nSmall, but not gone.",
     expeditionReady:
       "The cellar report is pinned to the case wall. Edden's cloth rests beside the cracked lantern, and the Briar Crown mark now has a name without being mistaken for authority.\n\nEnna circles the old surface cut west of Bramblecross. Hollis writes three names beneath it: Mara, Edden, Ada. The report and the plan have become the same piece of work.\n\nChapter 2 begins: follow the Westroot Trail and learn whether Lio survived the gate.",
+    closingReplies: [
+      'Enna hands you the charcoal. “Then mark where you mean to start.”',
+      'Hollis folds the corner of the report down over Lio’s name. “Bring him back to argue about his handwriting.”',
+      '“Good,” says Enna. “I’ve made three copies. Let them try.”',
+    ],
     closingChoices: [
       "I'll follow Westroot.",
       "If Lio is alive, I'll find him.",

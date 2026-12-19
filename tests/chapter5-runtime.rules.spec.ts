@@ -10,12 +10,34 @@ import { getChapter5Landmark } from "../src/story/chapter5Knowledge";
 import { getChapter5SceneParagraphs } from "../src/story/chapter5Narrative";
 import { buildEnemy, ENEMY_DB } from "../src/data/enemies";
 import { damageBattleEnemy, prepareBattleEnemies, resolveEnemyIntentEffects, rotateEnemyIntent } from "../src/game/battle";
-import { getBriarholdCompanionGuard, resolveBriarholdBossIntentEffects } from "../src/game/chapter5Combat";
+import { getBriarholdCompanionGuard, resolveBriarholdBossIntentEffects, shieldAssist } from "../src/game/chapter5Combat";
 
 const payload = () => parseDiskSaveText(readFileSync("public/saves/chapter-4-complete.json", "utf8")).payload;
-const officerCheck = (success: boolean): SkillCheckResult => ({ stat: "Precision", dc: 12,
-  roll: success ? 16 : 1, bonus: 2, total: success ? 18 : 3, success,
-  label: `Precision Check: ${success ? 16 : 1} + 2 = ${success ? 18 : 3} vs 12` });
+const officerCheck = (success: boolean): SkillCheckResult => ({ stat: "Precision", dc: 11,
+  roll: success ? 8 : 2, bonus: 3, total: success ? 11 : 5, success,
+  label: `Precision Check: ${success ? 8 : 2} + 3 = ${success ? 11 : 5} vs 11` });
+
+test("shelter observations keep the clues without a conscious companion and never alter entry", () => {
+  const shelter = { ...buildChapter5SaveState(), started: true, view: "overlook" as const };
+  const ally = { ...payload().companion, recruited: true, hp: 1 };
+  for (const shelterObservation of [undefined, "water", "wagon"] as const) {
+    const state = normalizeChapter5Save({ ...shelter, shelterObservation });
+    expect(state.shelterObservation).toBe(shelterObservation);
+    const step = moveChapter5OnMap(state, "down");
+    expect(step).toMatchObject({ mapWaypoint: "a01", checks: {}, briarhold: shelter.briarhold });
+    expect(step.shelterObservation).toBeUndefined();
+    const solo = getChapter5SceneParagraphs(state).join(" ");
+    for (const id of ["moss", "rowan", "tilda"]) {
+      expect(getChapter5SceneParagraphs(state, { ...ally, id, hp: 0 }).join(" ")).toBe(solo);
+      const withAlly = getChapter5SceneParagraphs(state, { ...ally, id }).join(" ");
+      expect(withAlly.includes("Very thorough")).toBe(id === "tilda" && shelterObservation === "wagon");
+      expect(withAlly.includes("Wax crumbs")).toBe(id === "moss" && shelterObservation === "water");
+      expect(withAlly.includes("Mara stays between us")).toBe(id === "rowan" && shelterObservation === "water");
+    }
+    if (shelterObservation === "water") expect(solo).toContain("falls short of the water");
+    if (shelterObservation === "wagon") expect(solo).toContain("wagon hides the approach");
+  }
+});
 
 test("Briarhold art follows encounter identity even when enemies share a stat block", () => {
   const state = buildChapter5SaveState();
@@ -62,6 +84,11 @@ test("breaking Briarhold Guard clears the current shield while a new defensive a
 test("protective companion commands shield both party members at the Crown Table", () => {
   const rowan = { ...payload().companion, command: "Defend Me", hp: 22 };
   expect(getBriarholdCompanionGuard(rowan, 4, true)).toBe(4);
+  expect(shieldAssist(rowan, 5, true)).toBe(2);
+  expect(shieldAssist(rowan, 1, true)).toBe(1);
+  expect(shieldAssist(rowan, 5, false)).toBe(0);
+  expect(shieldAssist({ ...rowan, hp: 0 }, 5, true)).toBe(0);
+  expect(shieldAssist({ ...rowan, command: "Attack Freely" }, 5, true)).toBe(0);
   expect(getBriarholdCompanionGuard(rowan, 7, true)).toBe(4);
   expect(getBriarholdCompanionGuard(rowan, 0, true)).toBe(0);
   expect(getBriarholdCompanionGuard(rowan, 4, false)).toBe(0);
@@ -158,9 +185,9 @@ test("culvert access requires a saved successful Might check; failure blocks onl
   const start = { ...buildChapter5SaveState(), started: true, node: "culvert" as const, view: "culvert" as const };
   expect(enterChapter5Culvert(start)).toBe(start);
   for (const success of [true, false]) {
-    const roll = success ? 10 : 9;
-    const check: SkillCheckResult = { stat: "Might", dc: 12, roll, bonus: 2, total: roll + 2, success,
-      label: `Might Check: ${roll} + 2 = ${roll + 2} vs 12` };
+    const roll = success ? 8 : 7;
+    const check: SkillCheckResult = { stat: "Might", dc: 11, roll, bonus: 3, total: roll + 3, success,
+      label: `Might Check: ${roll} + 3 = ${roll + 3} vs 11` };
     const attempted = tryChapter5CulvertGrate(start, check);
     expect(attempted).toMatchObject({ node: "culvert", view: "culvert", checks: { culvert: check } });
     expect(attempted.briarhold).toEqual(start.briarhold);
@@ -168,6 +195,8 @@ test("culvert access requires a saved successful Might check; failure blocks onl
     const p = payload(); p.chapter5 = attempted;
     const restored = parseDiskSaveText(serializeDiskSave("Culvert attempt", p)).payload.chapter5;
     expect(restored.checks.culvert).toEqual(check);
+    const legacy = { ...check, dc: 12, roll: success ? 20 : 1, bonus: 1, total: success ? 21 : 2 };
+    expect(normalizeChapter5Save({ ...attempted, checks: { culvert: legacy } }).checks.culvert).toEqual(legacy);
     if (success) {
       const entered = enterChapter5Culvert(restored);
       expect(entered).toMatchObject({ node: "landing", mapWaypoint: "courtHatch", view: null, briarhold: { entry: "culvert", alert: "quiet" } });

@@ -143,16 +143,38 @@ test("dice helpers format notation and skill checks", () => {
       notation: "2d6+1",
     });
 
-    const check = resolveSkillCheck({ Wit: 4 }, "Wit", 12);
+    const check = resolveSkillCheck({ Wit: 4 }, "Wit", 10);
     expect(check).toMatchObject({
       stat: "Wit",
-      dc: 12,
-      roll: 10,
-      bonus: 2,
-      total: 12,
+      dc: 10,
+      roll: 6,
+      bonus: 4,
+      total: 10,
       success: true,
-      label: "Wit Check: 10 + 2 = 12 vs 12",
+      label: "Wit Check: 2d6 (3 + 3) + 4 = 10 vs 10",
     });
+  } finally {
+    Math.random = originalRandom;
+  }
+});
+
+test("skill checks use two independent dice, the whole stat and optional help", () => {
+  const originalRandom = Math.random;
+  try {
+    const rolls = [0, 0.99];
+    Math.random = () => rolls.shift()!;
+    expect(resolveSkillCheck({ Instinct: 3 }, "Instinct", 11, { name: "Tilda", bonus: 1 }))
+      .toMatchObject({ roll: 7, bonus: 4, total: 11, success: true });
+    for (const [stat, expected] of [[3, 15], [4, 21], [5, 26], [6, 30]] as const) {
+      let wins = 0;
+      for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) {
+        rolls.push((a - 0.5) / 6, (b - 0.5) / 6);
+        const check = resolveSkillCheck({ Charm: stat }, "Charm", 11);
+        expect(check.roll).toBe(a + b);
+        if (check.success) wins++;
+      }
+      expect(wins).toBe(expected);
+    }
   } finally {
     Math.random = originalRandom;
   }
@@ -212,6 +234,21 @@ test("disk save helpers preserve Liam's Game save payloads", () => {
   });
   expect(formatDiskSaveFilename("Liam / Chapter 2: Westroot")).toBe("liam-chapter-2-westroot.json");
   expect(() => parseDiskSaveText("{}")).toThrow("Invalid Liam's Game save file.");
+});
+
+test("leaving without Ada's lens keeps the next story objective and the optional lesson separate", () => {
+  const { payload } = parseDiskSaveText(readFileSync("public/saves/chapter-2-playtest.json", "utf8"));
+  const flags = { ...payload.flags, chapterTwoBriefed: true, maraJoined: true, eddenDrawingReceived: true,
+    adaSealLessonComplete: false };
+  const journal = (extra = {}, region = "bramblecross") =>
+    buildQuestJournal({ ...flags, ...extra }, payload.companion, region);
+  expect(journal().currentMain.id).toBe("ch2-ada");
+  expect(journal({}, "westrootTrail").currentMain.id).toBe("ch2-trail");
+  expect(journal({maraJob: "lioMarks"}).currentMain.id).toBe("ch2-trail");
+  const den = journal({noHandleStoneInspected:true, crownDoorKeyFound:true}, "crownDoorDen");
+  expect(den.currentMain.id).toBe("ch2-crown-den");
+  expect(den.sideQuests.find(q=>q.id === "ada-seal")).toMatchObject({ done: false });
+  expect(journal({noHandleStoneInspected:true, crownDoorDungeonCleared:true}).currentMain.id).toBe("ch2-door");
 });
 
 test("checked-in Chapter 2 playtest save is loadable and item-safe", () => {
@@ -812,12 +849,14 @@ test("level-up growth choices use the coordinated production emblem set", () => 
   expect(Object.keys(HERO_GROWTH_ARTWORK)).toEqual([
     "power",
     "resolve",
+    "finesse",
     "cleverness",
     "heart",
     "craft",
   ]);
   expect(HERO_GROWTH_ARTWORK.power.src).toContain("level-up-power-v01");
   expect(HERO_GROWTH_ARTWORK.resolve.src).toContain("level-up-resolve-v01");
+  expect(HERO_GROWTH_ARTWORK.finesse.src).toContain("level-up-finesse-v04");
   expect(HERO_GROWTH_ARTWORK.cleverness.src).toContain("level-up-cleverness-v01");
   expect(HERO_GROWTH_ARTWORK.heart.src).toContain("level-up-heart-v01");
   expect(HERO_GROWTH_ARTWORK.craft.src).toContain("level-up-craft-v02");
@@ -1276,8 +1315,8 @@ test("Underway presents a later construction detour choice, applies route pressu
     underwayDetourFollowed: true,
   });
   expect(getUnderwayApproach({ underwayDetourFollowed: true })).toBe("maintenance-gallery");
-  expect(resolveUnderwayAmbushDiscovery(15)).toEqual({ attempted: true, revealed: false, dc: 16 });
-  expect(resolveUnderwayAmbushDiscovery(16)).toEqual({ attempted: true, revealed: true, dc: 16 });
+  expect(resolveUnderwayAmbushDiscovery(12)).toEqual({ attempted: true, revealed: false, dc: 13 });
+  expect(resolveUnderwayAmbushDiscovery(13)).toEqual({ attempted: true, revealed: true, dc: 13 });
   expect(ENCOUNTERS.underwayAmbush).toEqual(["briar_relay_guard"]);
   expect(ENCOUNTERS.underwayAmbushHard).toEqual(["briar_relay_guard", "seal_forged_sentry"]);
   expect(ENCOUNTERS.underwayWildlife).toEqual(["tunnel_rat", "tunnel_rat", "root_gnawer"]);

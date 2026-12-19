@@ -1,5 +1,21 @@
 import { expect, test } from "@playwright/test";
 
+test("player title, saved adventures and character creation have no developer controls", async ({page}) => {
+  await page.goto("/");
+  const checkCopy = async () => expect(await page.locator("body").innerText()).not.toMatch(/playtest|preview|prototype|testing branches|dev tools|graybox/i);
+  await expect(page.getByRole("button", {name:"New Adventure"})).toBeVisible();
+  await checkCopy();
+  await page.getByRole("button", {name:"Load Save Slot"}).click();
+  await checkCopy();
+  await page.getByRole("button", {name:"Close",exact:true}).click();
+  await page.getByRole("button", {name:"New Adventure"}).click();
+  await expect(page.getByText("Your hero", {exact:true})).toBeVisible();
+  await checkCopy();
+  await page.getByRole("button", {name:"Begin Chapter 1"}).click();
+  await expect(page.getByTestId("open-adventure-menu")).toBeVisible();
+  await checkCopy();
+});
+
 test("starts a new adventure and passes built-in QA checks", async ({
   page,
 }) => {
@@ -12,7 +28,7 @@ test("starts a new adventure and passes built-in QA checks", async ({
   page.on("pageerror", (error) => runtimeErrors.push(error.message));
 
   await page.addInitScript(() => window.localStorage.clear());
-  await page.goto("/");
+  await page.goto("/?tools=1");
 
   await expect(
     page.getByRole("heading", { name: "Lanterns of Briar Crown" }),

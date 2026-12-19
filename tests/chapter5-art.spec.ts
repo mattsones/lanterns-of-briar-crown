@@ -19,7 +19,7 @@ async function load(page: Page, s: Chapter5SaveState, companionHP?: number) {
 const saved = (page: Page) => page.evaluate(key => JSON.parse(localStorage.getItem(key)), STORAGE_KEY);
 async function reload(page: Page) { await page.reload(); await page.getByRole("button", { name: "Continue Checkpoint", exact: true }).click(); }
 const frame = (page: Page) => page.getByTestId("ch5-painted-map");
-async function loaded(page: Page) { await expect.poll(() => page.getByTestId("ch5-map-background").evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth)).toBe(2048); }
+async function loaded(page: Page) { await expect.poll(() => page.getByTestId("ch5-map-background").evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth), { timeout: 15_000 }).toBe(2048); }
 
 for (const preset of [{ name: "desktop", width: 1280, height: 720, mapWidth: 870, token: 52 },
   { name: "phone390", width: 390, height: 844, mapWidth: 332, token: 32 },
@@ -167,10 +167,14 @@ test("a missing map image preserves landmark controls and saved navigation", asy
 });
 
 test("the opening begins on the road and the silent climb reaches the off-road shelter", async ({ page }) => {
-  await page.goto("/"); await page.getByRole("button", { name: "Begin Chapter 5 Playtest", exact: true }).click();
+  await page.goto("/?tools=1"); await page.getByRole("button", { name: "Begin Chapter 5 Playtest", exact: true }).click();
   await expect(frame(page)).toHaveAttribute("data-map-position", "opening");
   await expect(page.getByTestId("ch5-map-location")).toHaveText("The road below Briarhold");
   const scene = page.getByTestId("ch5-scene-art");
+  await expect(scene).toHaveCount(0);
+  await choice(page, "ch5-follow-bearings").click();
+  await choice(page, "ch5-mara-watch").click();
+  await expect(page.getByTestId("ch5-scene-narrative")).toContainText("Watch where the lamp goes");
   await expect(scene).toHaveCount(0);
   await choice(page, "ch5-cross-ridge").click();
   await expect(frame(page)).toHaveAttribute("data-map-position", "overlook");
@@ -189,9 +193,11 @@ test("the opening begins on the road and the silent climb reaches the off-road s
 
 test("a missing narrative image leaves the story and its choices usable", async ({ page }) => {
   await page.route("**/*same-night-approach-v02*", route => route.abort());
-  await page.goto("/");
+  await page.goto("/?tools=1");
   await page.getByRole("button", { name: "Begin Chapter 5 Playtest", exact: true }).click();
   await expect(page.getByTestId("ch5-scene-narrative")).toBeVisible();
+  await choice(page, "ch5-follow-bearings").click();
+  await choice(page, "ch5-mara-watch").click();
   await choice(page, "ch5-cross-ridge").click();
   await expect(frame(page)).toHaveAttribute("data-map-position", "overlook");
   await expect(page.getByTestId("ch5-scene-narrative")).toContainText("The shelter's roof has fallen");

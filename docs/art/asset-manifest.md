@@ -308,6 +308,7 @@ Shared master **revision 3** moved rescue G north/above E so observation precede
 | Crown Den pursuit tension master sheet | `assets/icons/ui/crown-den-pursuit-tension-master-sheet-v01.png` | Reference-only sheet for the tension icon generation. The individual transparent PNGs are the production assets. |
 | Level-up Power emblem | `assets/icons/ui/level-up-power-v01.png` | Optimized 512 px true-alpha storybook emblem; hatchet cutting through briar. |
 | Level-up Resolve emblem | `assets/icons/ui/level-up-resolve-v01.png` | Optimized 512 px true-alpha storybook emblem; roadwarden shield braced against roots. |
+| Level-up Finesse emblem | `assets/icons/ui/level-up-finesse-v04.png` | Approved 512 px transparent emblem. A large teal feather swerves over an upright thorn. |
 | Level-up Cleverness emblem | `assets/icons/ui/level-up-cleverness-v01.png` | Optimized 512 px true-alpha storybook emblem; map revealing the honest route. |
 | Level-up Heart emblem | `assets/icons/ui/level-up-heart-v01.png` | Optimized 512 px true-alpha storybook emblem; hands sheltering a road lantern. |
 | Level-up Craft emblem | `assets/icons/ui/level-up-craft-v02.png` | Optimized 512 px true-alpha storybook emblem; well-used handcrafting tools. Full-size masters, the earlier Craft choice, and checkerboard source deliveries are preserved under `assets/reference/`. |

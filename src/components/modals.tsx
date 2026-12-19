@@ -1,5 +1,10 @@
+import { reviewTools } from "../game/reviewTools";
 import { useEffect, useRef, useState } from "react";
-import { HERO_GROWTH_OPTIONS } from "../data/character";
+import { HERO_GROWTH_OPTIONS, STAT_ORDER } from "../data/character";
+import { applyHeroGrowth, customGrowth } from "../game/growth";
+import { contactOdds } from "../game/contact";
+import { signatureOpening } from "../game/battle";
+import { buildHeroMoves } from "../game/heroMoves";
 import { COMPANION_OPTIONS } from "../data/companions";
 import { getDialogueSceneArt } from "../data/dialogueArt";
 import { getHeroGrowthArtwork } from "../data/growthArtwork";
@@ -14,12 +19,12 @@ import {
 import { describeEnemyIntentEffect } from "../game/battle";
 import { getBriarholdCompanionAbility, getBriarholdCompanionGuard } from "../game/chapter5Combat";
 import { checkSummary, resolveSkillCheck } from "../game/dice";
-import { canCraftRecipe, formatIngredients, gainItem, getBuyPrice, getEquippedCount, getItemHighlights, getSellPrice } from "../game/inventory";
+import { canCraftRecipe, gainItem, getBuyPrice, getEquippedCount, getItemHighlights, getSellPrice } from "../game/inventory";
 import { formatSaveTimestamp } from "../game/save";
 import { formatBonuses, getDerivedStats } from "../game/stats";
 import { appendChapter1CompanionReaction } from "../story/chapter1";
-import { CHAPTER_5_CHECKS } from "../story/chapter5";
-import { Button, ChoiceButton, ItemIcon, Meter } from "./ui";
+import { RecipeDetails } from "./RecipeDetails";
+import { Button, CheckHint, ChoiceButton, ItemIcon, Meter } from "./ui";
 import { HeroArtwork } from "./HeroArtwork";
 import { CompanionPortrait } from "./CompanionPortrait";
 
@@ -285,13 +290,13 @@ const WATCHHOUSE_EVIDENCE_ART = {
 };
 
 function GrowthEmblem({ growth }) {
-  const artwork = getHeroGrowthArtwork(growth.id);
+  const artwork = getHeroGrowthArtwork(growth.artwork);
   const [imageFailed, setImageFailed] = useState(false);
 
   useEffect(() => setImageFailed(false), [growth.id, artwork?.src]);
 
   return (
-    <div className="relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-slate-950/55 text-3xl md:h-24 md:w-full">
+    <div aria-hidden="true" className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-slate-950/55 text-2xl sm:h-16 sm:w-16">
       {!artwork || imageFailed ? <span aria-hidden="true">{growth.icon}</span> : null}
       {artwork && !imageFailed ? (
         <img
@@ -307,22 +312,61 @@ function GrowthEmblem({ growth }) {
 
 export function LevelUpModal({ player, target, choose }) {
   const modalRef = useModalAccessibility();
-  return <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/70 p-4 sm:items-center">
-    <div ref={modalRef} role="dialog" aria-modal="true" aria-labelledby="level-up-title" tabIndex={-1} className="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-[2rem] border border-sky-300/20 bg-slate-900 p-5 shadow-2xl">
-      <div className="text-center">
-        <div id="level-up-title" className="text-3xl font-bold">Level Up!</div>
-        <div className="mt-1 text-white/70">{player.name} reached Level {(player.level || 1) + 1}. XP {player.xp}/{target}</div>
-        <div className="mt-3 rounded-2xl border border-sky-300/20 bg-sky-400/10 p-3 text-sm text-white/80">Every level gives <span className="font-semibold text-sky-200">Max HP +4</span> and <span className="font-semibold text-sky-200">Current HP +4</span>. Choose how your hero grows.</div>
+  const [custom, setCustom] = useState(false);
+  const [presetId, setPresetId] = useState("");
+  const [selected, setSelected] = useState<string[]>([]);
+  const growth = custom ? customGrowth(selected) : HERO_GROWTH_OPTIONS.find(option => option.id === presetId);
+  const stats = getDerivedStats(player);
+  const next = growth && applyHeroGrowth(player, target, growth);
+  const nextStats = next && getDerivedStats(next);
+  const moves = buildHeroMoves(player.raceId, player.level, stats);
+  const nextMoves = next && buildHeroMoves(next.raceId, next.level, nextStats);
+  const buttonStyle = "rounded-2xl border border-white/15 bg-white/5 p-2 text-left hover:border-sky-300/60 aria-pressed:border-amber-300 aria-pressed:bg-amber-300/10 disabled:opacity-45 focus-visible:outline focus-visible:outline-sky-300";
+  return <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/70 p-2 sm:p-4">
+    <div ref={modalRef} role="dialog" aria-modal="true" aria-labelledby="level-up-title" tabIndex={-1} className="flex max-h-[94dvh] w-full max-w-3xl flex-col overflow-y-auto rounded-3xl border border-sky-300/20 bg-slate-900 shadow-2xl">
+      <div className="shrink-0 p-3 text-center">
+        <div id="level-up-title" className="text-2xl font-bold">Level Up!</div>
+        <div className="text-sm text-white/75">{player.name} · Level {player.level} → {player.level + 1} · XP {player.xp}/{target}</div>
+        <div className="mt-3 flex justify-center gap-2">
+          <button className={buttonStyle} aria-pressed={!custom} onClick={() => setCustom(false)}>Presets</button>
+          <button className={buttonStyle} aria-pressed={custom} onClick={() => setCustom(true)}>Customize</button>
+        </div>
       </div>
-      <div className="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-5">
-        {HERO_GROWTH_OPTIONS.map((growth) => <button key={growth.id} onClick={() => choose(growth)} className="flex items-center gap-3 rounded-3xl border border-white/10 bg-white/5 p-3 text-left transition hover:border-sky-300/40 hover:bg-sky-400/10 md:block md:p-4">
-          <GrowthEmblem growth={growth} />
-          <div className="min-w-0 md:mt-3">
-            <div className="text-lg font-semibold">{growth.name}</div>
-            <div className="mt-1 text-sm text-emerald-300">{formatBonuses(growth.bonuses)}</div>
-            <div className="mt-2 text-xs leading-5 text-white/70">{growth.description}</div>
-          </div>
-        </button>)}
+      <div key={String(custom)} className="min-h-32 overflow-y-auto px-3 pb-3">
+        {custom ? <div role="group" aria-label="Choose two different attributes" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {STAT_ORDER.map(stat => {
+            const active = selected.includes(stat);
+            return <button key={stat} aria-pressed={active} className={buttonStyle}
+              disabled={!active && selected.length === 2}
+              onClick={() => setSelected(active ? selected.filter(item => item !== stat) : [...selected, stat])}>
+              {stat} <span className="text-sm text-emerald-200">{stats[stat]} → {stats[stat]+1}</span>
+            </button>;
+          })}
+        </div> : <div role="group" aria-label="Growth presets" className="grid gap-2 sm:grid-cols-2">
+          {HERO_GROWTH_OPTIONS.map(option => <button key={option.id} className={buttonStyle+" flex items-center gap-3"}
+            aria-pressed={option.id === presetId} onClick={() => setPresetId(option.id)}>
+            <GrowthEmblem growth={option} />
+            <span><span className="block font-semibold">{option.name}</span>
+              <span className="text-sm text-emerald-200">{formatBonuses(option.bonuses)}</span>
+            </span>
+          </button>)}
+        </div>}
+      </div>
+      <div className="shrink-0 border-t border-white/15 bg-slate-950/60 p-3 text-center text-sm">
+        <div aria-live="polite" aria-atomic="true">
+          {next ? <>
+            <div className="font-semibold text-amber-200">{growth.name} · {Object.keys(growth.bonuses).map(stat => stat+" "+stats[stat]+" → "+nextStats[stat]).join(" · ")}</div>
+            <div>HP {player.hp}/{player.maxHp} → {next.hp}/{next.maxHp}{growth.bonuses.Vitality ? " (+4 level, +2 Vitality)" : " (+4 level)"}</div>
+            <div className="flex flex-wrap justify-center gap-x-4 text-sky-200">
+              {moves.map((move, i) => <span key={move.name}>{move.name} {move.notation} → {nextMoves[i].notation}</span>)}
+            </div>
+          </> : <>
+            <div>{custom ? "Choose two different attributes. "+selected.length+" of 2 selected." : "Pick a preset or customize your two increases."}</div>
+            <div className="text-white/70">+4 HP every level · +2 more with Vitality</div>
+          </>}
+        </div>
+        <button disabled={!next} onClick={() => next && choose(growth)}
+          className="mt-2 min-h-11 w-full rounded-xl bg-amber-200 px-5 py-2 font-bold text-slate-950 hover:bg-amber-100 disabled:opacity-40 sm:w-auto">Confirm growth</button>
       </div>
     </div>
   </div>;
@@ -485,7 +529,7 @@ function DialogueMapVignette({ kind }) {
   );
 }
 
-export function DialogueModal({ dialogue, close }) {
+export function DialogueModal({ dialogue, close, stats }) {
   const portraitAsset = getDialoguePortrait(dialogue.portraitName || dialogue.name);
   const portraitImage = dialogue.portraitImage;
   const sceneImage = dialogue.sceneImage || getDialogueSceneArt(dialogue.artKey);
@@ -510,9 +554,10 @@ export function DialogueModal({ dialogue, close }) {
     return rows;
   }, []);
   const scrollRef = useRef(null);
+  const proseRef = useRef<HTMLDivElement>(null);
   const modalRef = useModalAccessibility(close);
   const dialogueCopy = (
-    <div data-testid="dialogue-copy" className="min-w-0">
+    <div ref={proseRef} tabIndex={usesStackedScene ? -1 : undefined} data-testid="dialogue-copy" className="min-w-0">
       {dialogue.messages ? <div className="mt-3 space-y-2">{dialogue.messages.map((m, i) => <div key={`${m.speaker}-${i}`} className={`flex ${m.side === "right" ? "justify-end" : "justify-start"}`}><div className={`max-w-[85%] rounded-2xl px-4 py-3 text-base leading-7 ${m.side === "right" ? "bg-emerald-500/20" : "bg-white/10 text-white/85"}`}><div className="mb-1 text-[10px] uppercase tracking-wide text-white/50">{m.speaker}</div><div>{m.text}</div></div></div>)}</div> : <div className="mt-2 whitespace-pre-line text-base leading-7 text-white/85">{dialogue.text}</div>}
       {dialogue.feedback ? <div role="status" data-testid="dialogue-feedback" className="mt-4 rounded-2xl border border-emerald-300/20 bg-emerald-500/10 px-4 py-3 text-sm leading-6 text-emerald-100">{dialogue.feedback}</div> : null}
     </div>
@@ -544,6 +589,7 @@ export function DialogueModal({ dialogue, close }) {
             {row.choices.map((choice, i) => (
               <ChoiceButton
                 key={choice.id || `${choice.label}-${i}`}
+                stats={stats}
                 choice={choice}
                 onChoose={(selected) => selected.effect?.()}
               />
@@ -574,7 +620,15 @@ export function DialogueModal({ dialogue, close }) {
             {!portraitImage && portraitAsset ? <img src={portraitAsset.src} alt={portraitAsset.alt} onError={(event) => { event.currentTarget.style.display = "none"; event.currentTarget.previousElementSibling?.classList.remove("opacity-0"); }} className="absolute inset-0 h-full w-full object-cover" /> : null}
           </div> : null}
           <div className="min-w-0 flex-1">
-            <div id="dialogue-title" className="text-xl font-semibold">{dialogue.name}</div>
+            <div className="flex items-center justify-between gap-2">
+              <div id="dialogue-title" className="text-xl font-semibold">{dialogue.name}</div>
+              {usesStackedScene && <button type="button"
+                className="shrink-0 rounded-xl border border-amber-100/25 px-3 py-2 text-sm font-medium text-amber-100 hover:bg-amber-100/10"
+                onClick={() => {
+                  proseRef.current?.focus({preventScroll:true});
+                  proseRef.current?.scrollIntoView({block:"start"});
+                }}>Read ↓</button>}
+            </div>
             {hasMapVignette ? <DialogueMapVignette kind={dialogue.mapVignette} /> : null}
             {sceneImage && !usesSplitScene ? <DialogueSceneImage image={sceneImage} /> : null}
             {usesSplitScene ? (
@@ -683,7 +737,7 @@ function EvidenceCard({ title, description, image = null, placeholder = null, ac
   );
 }
 
-export function InteriorModal({ scene, close, flags, setFlags, player, setPlayer, companion, setCompanion, setActiveCompanion, dismissCompanion, saveGame, announce, setShopOpen, setCraftOpen, setDialogue, openClerkDialogue, openCaptainDialogue, openChapter2Briefing, openMaraChapter2Dialogue, openEddenRecoveryDialogue }) {
+export function InteriorModal({ scene, close, flags, setFlags, player, setPlayer, companion, setCompanion, setActiveCompanion, saveGame, announce, setShopOpen, setCraftOpen, setDialogue, openClerkDialogue, openCaptainDialogue, openChapter2Briefing, openMaraChapter2Dialogue, openEddenRecoveryDialogue }) {
   const modalRef = useModalAccessibility(close);
   const knowsEdden = Boolean(
     flags.heardAboutEdden ||
@@ -737,7 +791,7 @@ ${option.name} starts with +${bonusXp} companion XP because your approach earned
       if (check.success) return join(check);
       setDialogue({ portrait: option.icon, name: option.name, text: `${checkSummary(check)}
 
-Your approach is right, but the words land awkwardly in the noise of the inn. ${option.name} does not walk away. ${option.pronouns.subject === "she" ? "She" : "He"} waits to see whether you mean it plainly.`, choices: [{ label: `Say it plainly and ask ${option.pronouns.object} to come.`, effect: () => join(check) }, { label: "Step back for now.", effect: () => setDialogue(null) }] });
+Somebody drops a tray just as you get to the important part. ${option.id === "rowan" ? "Rowan leans closer, one hand cupped behind his ear." : option.id === "tilda" ? "Tilda raises an eyebrow and waits for the last spoon to stop spinning." : "Moss shifts along the bench to make room beside him."}`, choices: [{ label: `Say it plainly and ask ${option.pronouns.object} to come.`, effect: () => join(check) }, { label: "Step back for now.", effect: () => setDialogue(null) }] });
     };
     const goodChoice = recruitmentCheckAttempted
       ? { label: `Ask plainly if ${option.pronouns.subject} will come.`, effect: () => join() }
@@ -799,8 +853,8 @@ ${success ? successText : failureText}`;
   };
 
   return <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/50 p-4 sm:items-center"><div ref={modalRef} role="dialog" aria-modal="true" aria-labelledby="interior-title" tabIndex={-1} className="max-h-[88vh] w-full max-w-5xl overflow-y-auto rounded-[2rem] border border-white/10 bg-slate-900 p-5 shadow-2xl"><div className="mb-4 flex items-center justify-between gap-3"><div><div id="interior-title" className="text-2xl font-semibold">{scene === "home" ? "Inside Your Home" : scene === "bramInn" ? "Inside the Bramblecross Inn" : scene === "watchhouse" ? "Inside the Watchhouse" : "Interior"}</div>{scene === "watchhouse" && !flags.ennaBriefed ? <div className="text-sm text-white/70">An incomplete case wall waits for your road report.</div> : null}</div><Button onClick={close}>Leave</Button></div>
-    {scene === "home" ? <div className="space-y-4"><div className="rounded-3xl border border-white/10 bg-white/5 p-5 text-sm text-white/80">A warm, familiar room. Your own things suddenly feel more important now that the road has gone dangerous.</div><div className="flex flex-wrap gap-2"><Button onClick={() => { setPlayer((p) => ({ ...p, hp: Math.min(p.maxHp, p.hp + 6) })); }}>Rest a little</Button>{!flags.homeStashClaimed ? <Button onClick={() => { gainItem(setPlayer, "old_hatchet", 1); setFlags((f) => ({ ...f, homeStashClaimed: true })); announce("You gather your old village hatchet from home.", [{ id: "old_hatchet", qty: 1 }]); }}>Take your old hatchet</Button> : null}</div></div> : null}
-    {scene === "bramInn" ? <div className="space-y-4"><div className="rounded-3xl border border-white/10 bg-white/5 p-5 text-sm text-white/80">The Bramblecross Inn is trying very hard to feel ordinary. Mugs clink, someone laughs too loudly, and every traveler in the room seems to be listening for news from the road. Three capable strangers stand out—not because they are waiting to be hired, but because each of them is already responding to the crisis in their own way. Recruitment is conversation-driven: the way you speak to them matters.</div><div className="flex flex-wrap gap-2">{companion.recruited ? <Button onClick={dismissCompanion}>Ask current companion to wait here</Button> : null}<Button onClick={() => { setPlayer((p) => ({ ...p, hp: p.maxHp })); setCompanion((c) => c.recruited ? { ...c, hp: c.maxHp } : c); saveGame("Bramblecross Inn"); }}>Rest for the night</Button></div><div className="grid gap-3 md:grid-cols-3">{Object.values(COMPANION_OPTIONS).map((o) => <div key={o.id} className="rounded-3xl border border-white/10 bg-white/5 p-4"><div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-2xl bg-white/10 text-4xl"><span>{o.icon}</span>{o.portraitSrc ? <img src={o.portraitSrc} alt={`Portrait of ${o.name}`} onError={(event) => { event.currentTarget.style.display = "none"; }} className="absolute inset-0 h-full w-full object-cover" /> : null}</div><div className="mt-2 text-lg font-semibold">{o.name}</div><div className="text-sm text-emerald-300">{o.role}</div><div className="mt-2 text-sm text-white/75">{o.description}</div><div className="mt-2 text-xs text-white/55">{o.id === "rowan" ? "Polishing a dented shield while watching the door." : o.id === "tilda" ? "Making apple seeds land where apple seeds should not." : "Listening to the fire as if it is telling the truth slowly."}</div><div className="mt-4"><Button onClick={() => recruitConversation(o)} disabled={companion.id === o.id}>{companion.id === o.id ? "Traveling" : flags[`${o.id}Status`] === "joined" ? "Travel together" : "Talk"}</Button></div></div>)}</div></div> : null}
+    {scene === "home" ? <div className="space-y-4"><div className="rounded-3xl border border-white/10 bg-white/5 p-5 text-sm text-white/80">A warm, familiar room. Your own things suddenly feel more important now that the road has gone dangerous.</div><div className="flex flex-wrap gap-2"><Button onClick={() => { setPlayer((p) => ({ ...p, hp: p.maxHp })); }}>Rest</Button><span role="status" className="self-center text-sm text-emerald-200">{player.hp === player.maxHp ? "Full health" : "Rest restores " + (player.maxHp - player.hp) + " HP"}</span>{!flags.homeStashClaimed ? <Button onClick={() => { gainItem(setPlayer, "old_hatchet", 1); setFlags((f) => ({ ...f, homeStashClaimed: true })); announce("You gather your old village hatchet from home.", [{ id: "old_hatchet", qty: 1 }]); }}>Take your old hatchet</Button> : null}</div></div> : null}
+    {scene === "bramInn" ? <div className="space-y-4"><div className="rounded-3xl border border-white/10 bg-white/5 p-5 text-sm text-white/80">The Bramblecross Inn is trying very hard to feel ordinary. Mugs clink, someone laughs too loudly, and every traveler in the room seems to be listening for news from the road. Three capable strangers stand out—not because they are waiting to be hired, but because each of them is already responding to the crisis in their own way. Recruitment is conversation-driven: the way you speak to them matters.</div><div className="flex flex-wrap gap-2"><Button onClick={() => { setPlayer((p) => ({ ...p, hp: p.maxHp })); setCompanion((c) => c.recruited ? { ...c, hp: c.maxHp } : c); saveGame("Bramblecross Inn"); }}>Rest for the night</Button></div><div className="grid gap-3 md:grid-cols-3">{Object.values(COMPANION_OPTIONS).map((o) => <div key={o.id} className="rounded-3xl border border-white/10 bg-white/5 p-4"><div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-2xl bg-white/10 text-4xl"><span>{o.icon}</span>{o.portraitSrc ? <img src={o.portraitSrc} alt={`Portrait of ${o.name}`} onError={(event) => { event.currentTarget.style.display = "none"; }} className="absolute inset-0 h-full w-full object-cover" /> : null}</div><div className="mt-2 text-lg font-semibold">{o.name}</div><div className="text-sm text-emerald-300">{o.role}</div><div className="mt-2 text-sm text-white/75">{o.description}</div><div className="mt-2 text-xs text-white/55">{o.id === "rowan" ? "Polishing a dented shield while watching the door." : o.id === "tilda" ? "Making apple seeds land where apple seeds should not." : "Listening to the fire as if it is telling the truth slowly."}</div><div className="mt-4"><Button onClick={() => recruitConversation(o)} disabled={companion.id === o.id}>{companion.id === o.id ? "Traveling" : flags[`${o.id}Status`] === "joined" ? "Travel together" : "Talk"}</Button></div></div>)}</div></div> : null}
     {scene === "watchhouse" ? <div className="space-y-4">
       <div className="rounded-3xl border border-white/10 bg-white/5 p-5">
         <div className="text-sm uppercase tracking-wide text-white/50">People Inside</div>
@@ -856,10 +910,10 @@ ${success ? successText : failureText}`;
           <EvidenceCard title="False Crown?" description="Not a royal seal. Not random." image={WATCHHOUSE_EVIDENCE_ART.falseCrown} accent />
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Button className="justify-start text-left" onClick={() => openWatchhouseCheck({ readFlag: "watchBoardRead", successFlag: "watchBoardCheckSucceeded", stat: "Wit", portrait: "🧷", artKey: "watchhouseEvidenceBoard", name: "Evidence Board", successText: "The red string no longer runs from clue to clue. It runs from system to system: road signs, cargo marks, public notices, old cellars, and frightened people. The pattern is not theft or random monster trouble. It is misdirection built to make ordinary systems lie.", failureText: "The board is dense and crowded. Hearthhollow, Lantern Road, Bramblecross, and the cellar all have strings on them, but following the full shape yourself makes the room feel louder. Enna has clearly seen something here; you have the pieces, not the pattern.", successLabel: "That pattern matters.", failureLabel: "Keep the board in mind.", companionBeat: "caseWall" })}>{flags.watchBoardRead ? "Review the completed evidence board" : "Study the completed evidence board"}</Button>
-          <Button className="justify-start text-left" onClick={() => openWatchhouseCheck({ readFlag: "watchLedgerRead", successFlag: "watchLedgerCheckSucceeded", stat: "Wit", portrait: "📚", artKey: "watchhouseDutyLedger", name: "Duty Ledger", successText: "The missing porters were last assigned near the old root cellar. Someone altered the route notes afterward, turning an ordinary storage shift into a blind corner in the records. The changed handwriting is trying to imitate the clerk's shorthand, but the route marks are copied backward.", failureText: "You find the missing porters' names and their last root-cellar assignment. After that, the corrections, arrows, and shorthand marks crowd together until the page looks more anxious than informative.", successLabel: "Useful.", failureLabel: "Set the ledger back." })}>{flags.watchLedgerRead ? "Review the duty ledger" : "Read the duty ledger"}</Button>
-          <Button className="justify-start text-left" onClick={() => openWatchhouseCheck({ readFlag: "watchMapRead", successFlag: "watchMapCheckSucceeded", stat: "Instinct", portrait: "🗺️", artKey: "watchhouseWallMap", name: "Wall Map", successText: "Pins connect Hearthhollow, Lantern Road, Bramblecross, and cellar paths under the warehouses. Some lines are public roads. Some are older, half-erased routes that still match the marks at the Lantern Shrine. One faded line bends west into a cluster of obsolete marks Enna has circled twice.", failureText: "Pins connect Hearthhollow, Lantern Road, Bramblecross, and cellar paths under the warehouses. You can follow the public roads, but the older half-erased lines fade into smudges before they tell you where they go.", successLabel: "Memorize it.", failureLabel: "Step back from the map." })}>{flags.watchMapRead ? "Review the wall map" : "Examine the wall map"}</Button>
-          <Button className="justify-start text-left" onClick={() => openWatchhouseCheck({ readFlag: "watchOrdersRead", successFlag: "watchOrdersCheckSucceeded", stat: "Will", portrait: "📄", artKey: "watchhouseForgedOrders", name: "Forged Orders File", successText: "The copied orders borrow royal language but push fear instead of wise command. Enna has underlined the verbs: delay, hold, misdirect, recover. Whoever wrote them thinks in routes and pressure points. The tone feels like a crown without care: command stripped of responsibility.", failureText: "The copied orders use heavy royal phrasing. Enna has underlined the verbs: delay, hold, misdirect, recover. You can feel the pressure in the wording, but what that pressure proves keeps slipping away.", successLabel: "The tone itself is fake.", failureLabel: "Set the file aside." })}>{flags.watchOrdersRead ? "Review the forged orders file" : "Read the forged orders file"}</Button>
+          <Button className="justify-start text-left" onClick={() => openWatchhouseCheck({ readFlag: "watchBoardRead", successFlag: "watchBoardCheckSucceeded", stat: "Wit", portrait: "🧷", artKey: "watchhouseEvidenceBoard", name: "Evidence Board", successText: "The red string no longer runs from clue to clue. It runs from system to system: road signs, cargo marks, public notices, old cellars, and frightened people. The pattern is not theft or random monster trouble. It is misdirection built to make ordinary systems lie.", failureText: "The board is dense and crowded. Hearthhollow, Lantern Road, Bramblecross, and the cellar all have strings on them, but following the full shape yourself makes the room feel louder. Enna has clearly seen something here; you have the pieces, not the pattern.", successLabel: "That pattern matters.", failureLabel: "Keep the board in mind.", companionBeat: "caseWall" })}>{flags.watchBoardRead ? "Review the completed evidence board" : "Study the completed evidence board"}{!flags.watchBoardRead && <CheckHint stat="Wit" dc={10} bonus={getDerivedStats(player).Wit} />}</Button>
+          <Button className="justify-start text-left" onClick={() => openWatchhouseCheck({ readFlag: "watchLedgerRead", successFlag: "watchLedgerCheckSucceeded", stat: "Wit", portrait: "📚", artKey: "watchhouseDutyLedger", name: "Duty Ledger", successText: "The missing porters were last assigned near the old root cellar. Someone altered the route notes afterward, turning an ordinary storage shift into a blind corner in the records. The changed handwriting is trying to imitate the clerk's shorthand, but the route marks are copied backward.", failureText: "You find the missing porters' names and their last root-cellar assignment. After that, the corrections, arrows, and shorthand marks crowd together until the page looks more anxious than informative.", successLabel: "Useful.", failureLabel: "Set the ledger back." })}>{flags.watchLedgerRead ? "Review the duty ledger" : "Read the duty ledger"}{!flags.watchLedgerRead && <CheckHint stat="Wit" dc={10} bonus={getDerivedStats(player).Wit} />}</Button>
+          <Button className="justify-start text-left" onClick={() => openWatchhouseCheck({ readFlag: "watchMapRead", successFlag: "watchMapCheckSucceeded", stat: "Instinct", portrait: "🗺️", artKey: "watchhouseWallMap", name: "Wall Map", successText: "Pins connect Hearthhollow, Lantern Road, Bramblecross, and cellar paths under the warehouses. Some lines are public roads. Some are older, half-erased routes that still match the marks at the Lantern Shrine. One faded line bends west into a cluster of obsolete marks Enna has circled twice.", failureText: "Pins connect Hearthhollow, Lantern Road, Bramblecross, and cellar paths under the warehouses. You can follow the public roads, but the older half-erased lines fade into smudges before they tell you where they go.", successLabel: "Memorize it.", failureLabel: "Step back from the map." })}>{flags.watchMapRead ? "Review the wall map" : "Examine the wall map"}{!flags.watchMapRead && <CheckHint stat="Instinct" dc={10} bonus={getDerivedStats(player).Instinct} />}</Button>
+          <Button className="justify-start text-left" onClick={() => openWatchhouseCheck({ readFlag: "watchOrdersRead", successFlag: "watchOrdersCheckSucceeded", stat: "Will", portrait: "📄", artKey: "watchhouseForgedOrders", name: "Forged Orders File", successText: "The copied orders borrow royal language but push fear instead of wise command. Enna has underlined the verbs: delay, hold, misdirect, recover. Whoever wrote them thinks in routes and pressure points. The tone feels like a crown without care: command stripped of responsibility.", failureText: "The copied orders use heavy royal phrasing. Enna has underlined the verbs: delay, hold, misdirect, recover. You can feel the pressure in the wording, but what that pressure proves keeps slipping away.", successLabel: "The tone itself is fake.", failureLabel: "Set the file aside." })}>{flags.watchOrdersRead ? "Review the forged orders file" : "Read the forged orders file"}{!flags.watchOrdersRead && <CheckHint stat="Will" dc={10} bonus={getDerivedStats(player).Will} />}</Button>
         </div>
         <div className="rounded-3xl border border-white/10 bg-black/20 p-4 text-sm text-white/75">Enna has left a note in the corner: <span className="italic text-white">“A road is safest when truth walks it first. Someone is making lies walk first.”</span></div>
       </>}
@@ -1065,7 +1119,8 @@ export function ShopModal({
     </div>
   );
 }
-export function CraftModal({ player, close, craftRecipe, context = "potionShed", feedback = "" }) {
+export function CraftModal({ player, close, craftRecipe, context = "potionShed", feedback = "", firstSilver = false }) {
+  const [lastBrew, setLastBrew] = useState({ id: "", message: "" });
   const withHesta = context === "hestaCamp";
   const isCamp = context === "roadCamp" || withHesta;
   const recipes = withHesta ? SILVER_FIZZPOP_RECIPES : RECIPE_DB;
@@ -1078,15 +1133,13 @@ export function CraftModal({ player, close, craftRecipe, context = "potionShed",
             <div className="text-2xl font-semibold">{title}</div>
             <div className="text-sm text-white/70">
               {withHesta
-                ? `Craft check DC ${CHAPTER_5_CHECKS.silverFizzpop.dc}. Hesta adds +${CHAPTER_5_CHECKS.silverFizzpop.hestaBonus} and makes sure your first brew works. On later brews, a failed check uses one Silverleaf.`
-                : isCamp
-                ? "Mix road supplies beside the fire."
-                : "Brew something useful or memorable."}
+                ? "Hesta helps you steep Silverleaf without spoiling the brew."
+                : "Craft helps you get the proportions right. Roll two dice and add Craft to reach the target."}
             </div>
           </div>
           <Button onClick={close}>Close</Button>
         </div>
-        {feedback ? <p className="mb-4 text-sm text-amber-100" role="status">{feedback}</p> : null}
+        {feedback && !lastBrew.id ? <p className="mb-4 text-sm text-amber-100" role="status">{feedback}</p> : null}
         <div className="space-y-3">
           {Object.values(recipes).map((recipe) => {
             const item = ITEM_DB[recipe.resultId];
@@ -1114,14 +1167,14 @@ export function CraftModal({ player, close, craftRecipe, context = "potionShed",
                           {effectText}
                         </div>
                       ) : null}
-                      <div className="mt-2 text-xs text-white/60">
-                        Ingredients: {formatIngredients(recipe.ingredients)}
-                      </div>
+                      <RecipeDetails player={player} recipe={recipe} firstSilver={firstSilver} />
+                      {lastBrew.id === recipe.id && (lastBrew.message || feedback) &&
+                        <p className="mt-2 text-sm text-amber-100" role="status">{lastBrew.message || feedback}</p>}
                     </div>
                   </div>
                   <Button
                     className="w-full sm:w-auto"
-                    onClick={() => craftRecipe(recipe.id)}
+                    onClick={() => setLastBrew({ id: recipe.id, message: craftRecipe(recipe.id) || "" })}
                     disabled={!canCraftRecipe(player, recipe)}
                   >
                     Craft
@@ -1163,10 +1216,11 @@ function EnemyPortrait({ enemy, className = "ml-auto aspect-[4/3] w-full max-w-6
 }
 
 export function BattleModal({ battle, player, companion, heroSkills, heroAttack, finishBattle, battleItemsOpen, setBattleItemsOpen, useBattleConsumable, selectTarget }) {
+  const stats = getDerivedStats(player);
   const chapter5Battle = battle.rewardKey?.startsWith("ch5-");
-  const bossAbility = battle.chapter5Profile ? getBriarholdCompanionAbility(companion) : null;
+  const bossAbility = battle.chapter5Profile ? getBriarholdCompanionAbility(companion, stats.Heart) : null;
   const commandGuard = bossAbility?.effect.heroGuard;
-  const commandHint = companion.id === "tilda" && bossAbility?.name === "Pocket Tricks" && isCompanionConscious(companion)
+  const commandHint = bossAbility && ["Pocket Tricks", "Field Mending", "Shielding Step"].includes(bossAbility.name) && isCompanionConscious(companion)
     ? `${bossAbility.name}: ${bossAbility.description}` : getCompanionCommandHint(companion);
   const modalRef = useModalAccessibility();
   const livingEnemies = battle.enemies.filter((enemy) => enemy.hp > 0);
@@ -1250,6 +1304,8 @@ export function BattleModal({ battle, player, companion, heroSkills, heroAttack,
                       {defeated ? <span className="text-xs text-white/50">Defeated</span> : null}
                     </div>
                     <div className="mt-2"><Meter value={enemy.hp} max={enemy.maxHp} label="HP" colorClass="bg-orange-400" /></div>
+                    {enemy.followUp > 0 && <div className="text-xs text-amber-200">Next hit +{enemy.followUp}</div>}
+                    {enemy.traits.Agility >= 5 && <div className="text-xs text-sky-200">Nimble • Try an accurate attack</div>}
                     {enemy.guard > 0 ? <div className="mt-2 rounded-xl bg-sky-300/10 px-3 py-2 text-xs text-sky-100">Guard: {enemy.guard}{battle.chapter5Profile ? " · this round" : ""}</div> : null}
                     <div className="mt-2 rounded-xl bg-white/5 px-3 py-2 text-xs text-white/65">Intent: <span className="text-orange-100">{enemy.intent}</span></div>
                     {describeEnemyIntentEffect(enemy) ? <div className="mt-1 px-3 text-xs text-amber-100/75">{describeEnemyIntentEffect(enemy)}</div> : null}
@@ -1266,13 +1322,34 @@ export function BattleModal({ battle, player, companion, heroSkills, heroAttack,
               <h3 className="text-lg font-semibold">Actions</h3>
               <div className="text-xs text-white/65 sm:text-sm">{turnText}</div>
             </div>
+            {!battle.finished && selectedEnemy && (
+              <details className="mb-2 rounded-xl bg-black/15 px-3 py-2 text-xs text-white/80">
+                <summary className="cursor-pointer font-semibold text-amber-100">Attack guide · {selectedEnemy.name}</summary>
+                <p className="my-2">Precision counters Agility. A partial dodge leaves half power before Guard, or ¾ for Sweeping. Instinct gives a chance for extra damage on a clean hit.</p>
+                {selectedEnemy.readsAttacks && <p className="mb-2 text-amber-100">This foe learns your moves. After two of the same attack, a third has half power. Switch to a different attack to reset the pattern. When this foe has Guard, follow a different attack with your racial move to break it.</p>}
+                {heroSkills.filter(skill => skill.kind === "attack").map(skill => {
+                  const odds = contactOdds(selectedEnemy.traits.Agility, stats.Precision, stats.Instinct, skill.property, selectedEnemy.lastDodge);
+                  return <div key={skill.id} className="border-t border-white/10 py-1.5">
+                    <strong>{skill.name}</strong> · {skill.description}
+                    <div className="text-sky-200">{odds.partial}% partial dodge · {odds.full}% full dodge · {odds.critical}% critical on clean hit</div>
+                  </div>;
+                })}
+              </details>
+            )}
             <div className="grid grid-cols-2 gap-2 lg:grid-cols-5 2xl:grid-cols-2">
               {heroSkills.map((skill) => {
                 const cooldownRemaining = battle.cooldowns?.[skill.id] || 0;
                 return (
                   <button key={skill.name} onClick={() => heroAttack(skill)} disabled={battle.turn !== "hero" || battle.finished || cooldownRemaining > 0} className="min-h-14 rounded-2xl border border-white/10 bg-white/10 px-3 py-2 text-left hover:bg-white/20 disabled:opacity-40 sm:py-3">
                     <div className="flex items-center justify-between gap-2"><span className="font-medium">{skill.name}</span>{cooldownRemaining > 0 ? <span className="text-[10px] text-sky-200">Ready in {cooldownRemaining}</span> : null}</div>
-                    <div className="mt-1 hidden text-xs text-white/70 lg:block 2xl:block">{skill.description}</div>
+                    {signatureOpening(selectedEnemy, skill) && (
+                      <div className="mt-1 text-xs font-semibold text-emerald-200">Opening · break Guard now</div>
+                    )}
+                    {selectedEnemy?.anticipatedMove === skill.id && (
+                      <div className="mt-1 text-xs font-semibold text-amber-200">Anticipated · half power. Switch attacks to surprise this foe.</div>
+                    )}
+                    <div className="mt-1 hidden text-xs text-white/70 lg:block">{skill.description}</div>
+                    <div className="mt-1 text-xs text-white/75 lg:hidden">{skill.description.split(" • ")[0]}</div>
                   </button>
                 );
               })}
@@ -1327,5 +1404,5 @@ export function SaveModal({
   const fileButtonClass =
     "inline-flex cursor-pointer items-center rounded-2xl border border-white/10 bg-white/10 px-4 py-2 text-sm font-medium text-white transition hover:bg-white/20";
 
-  return <div className="fixed inset-0 z-[70] overflow-y-auto bg-black/60 p-4"><div className="mx-auto my-8 max-w-4xl rounded-[2rem] border border-white/10 bg-slate-900 p-5"><div className="mb-4 flex justify-between"><div><div className="text-2xl font-semibold">{isSave ? "Save Slots" : "Load Save Slot"}</div><div className="text-sm text-white/70">Multiple named saves for testing branches.</div></div><Button onClick={close}>Close</Button></div><div className="mb-3 grid gap-3 md:grid-cols-2">{isSave ? <div className="rounded-3xl border border-emerald-300/20 bg-emerald-400/10 p-4"><div className="mb-3 text-sm uppercase tracking-wide text-emerald-200/80">Disk Save</div><Button onClick={exportToDisk} disabled={!exportToDisk}>Save Current to Disk</Button></div> : null}<div className="rounded-3xl border border-sky-300/20 bg-sky-400/10 p-4"><div className="mb-3 text-sm uppercase tracking-wide text-sky-200/80">Disk Load</div><div className="flex flex-wrap gap-2"><label className={fileButtonClass}>Load From Disk<input type="file" accept="application/json,.json" className="sr-only" onChange={importFromDisk} /></label><Button onClick={loadChapter2PlaytestSave}>Begin Chapter 2 Playtest</Button><Button onClick={loadChapter2CompleteSave}>Begin Chapter 3 Playtest</Button><Button onClick={loadChapter3CompleteSave}>Begin Chapter 4 Playtest</Button>{!isSave ? <Button onClick={loadCheckpoint}>Load Latest Checkpoint</Button> : null}</div></div></div><div className="grid gap-3">{slots.map((slot) => <div key={slot.id} className="rounded-3xl border border-white/10 bg-white/5 p-4"><div className="flex flex-wrap justify-between gap-3"><div><div className="text-sm uppercase tracking-wide text-white/50">Slot {slot.id}</div><div className="mt-1 text-lg font-semibold">{slot.name || `Empty Slot ${slot.id}`}</div><div className="mt-1 text-xs text-white/50">{formatSaveTimestamp(slot.updatedAt)}</div></div>{isSave ? <Button onClick={() => save(slot.id)}>{slot.payload ? "Overwrite" : "Save Here"}</Button> : <Button onClick={() => load(slot.id)} disabled={!slot.payload}>Load</Button>}</div>{isSave ? <input className="mt-3 w-full rounded-2xl border border-white/10 bg-black/20 px-3 py-2 text-white outline-none" value={drafts[slot.id] || ""} placeholder="Save name" onChange={(e) => setDrafts((p) => ({ ...p, [slot.id]: e.target.value }))} /> : null}</div>)}</div></div></div>;
+  return <div className="fixed inset-0 z-[70] overflow-y-auto bg-black/60 p-4"><div className="mx-auto my-8 max-w-4xl rounded-[2rem] border border-white/10 bg-slate-900 p-5"><div className="mb-4 flex justify-between"><div><div className="text-2xl font-semibold">{isSave ? "Save Slots" : "Load Save Slot"}</div><div className="text-sm text-white/70">Give each adventure a name so you can find your way back.</div></div><Button onClick={close}>Close</Button></div><div className="mb-3 grid gap-3 md:grid-cols-2">{isSave ? <div className="rounded-3xl border border-emerald-300/20 bg-emerald-400/10 p-4"><div className="mb-3 text-sm uppercase tracking-wide text-emerald-200/80">Disk Save</div><Button onClick={exportToDisk} disabled={!exportToDisk}>Save Current to Disk</Button></div> : null}<div className="rounded-3xl border border-sky-300/20 bg-sky-400/10 p-4"><div className="mb-3 text-sm uppercase tracking-wide text-sky-200/80">Disk Load</div><div className="flex flex-wrap gap-2"><label className={fileButtonClass}>Load From Disk<input type="file" accept="application/json,.json" className="sr-only" onChange={importFromDisk} /></label>{reviewTools && <><Button onClick={loadChapter2PlaytestSave}>Begin Chapter 2 Playtest</Button><Button onClick={loadChapter2CompleteSave}>Begin Chapter 3 Playtest</Button><Button onClick={loadChapter3CompleteSave}>Begin Chapter 4 Playtest</Button></>}{!isSave ? <Button onClick={loadCheckpoint}>Load Latest Checkpoint</Button> : null}</div></div></div><div className="grid gap-3">{slots.map((slot) => <div key={slot.id} className="rounded-3xl border border-white/10 bg-white/5 p-4"><div className="flex flex-wrap justify-between gap-3"><div><div className="text-sm uppercase tracking-wide text-white/50">Slot {slot.id}</div><div className="mt-1 text-lg font-semibold">{slot.name || `Empty Slot ${slot.id}`}</div><div className="mt-1 text-xs text-white/50">{formatSaveTimestamp(slot.updatedAt)}</div></div>{isSave ? <Button onClick={() => save(slot.id)}>{slot.payload ? "Overwrite" : "Save Here"}</Button> : <Button onClick={() => load(slot.id)} disabled={!slot.payload}>Load</Button>}</div>{isSave ? <input className="mt-3 w-full rounded-2xl border border-white/10 bg-black/20 px-3 py-2 text-white outline-none" value={drafts[slot.id] || ""} placeholder="Save name" onChange={(e) => setDrafts((p) => ({ ...p, [slot.id]: e.target.value }))} /> : null}</div>)}</div></div></div>;
 }

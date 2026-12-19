@@ -171,7 +171,7 @@ export const CHAPTER_2_SCENE_COPY = {
       },
       failureName: "The Collar Snaps Tight",
       failureText:
-        "The hound wants to trust the quiet in your voice, but the collar burns red before it can choose. It lunges because the den taught it to lunge.",
+        "At the sound of your voice, the hound lowers its head a little. The collar burns red and snaps tight. The hound lunges.",
       successResult:
         "The collar opens with a thorny click. The hound does not run. It simply stops shaking. XP +6",
     },
@@ -235,16 +235,16 @@ export const CHAPTER_2_SCENE_COPY = {
     labels: {
       lioMarks: "Look for Lio's smallest marks.",
       eddenDrawing: "Compare Edden's drawing to the threshold.",
-      lanternSigns: "Watch the threshold from behind the line.",
-      safety: "Stay where I can see you.",
+      lanternSigns: "Guide me as I clean the Lantern Sign.",
+      safety: "Stay behind the line and check our supplies.",
     },
     results: {
-      lioMarks: "Mara starts searching where official sign-makers would never kneel.",
+      lioMarks: "Mara kneels at the blank stone and lifts a root. “See that little hook? Lio says the best place to leave a mark is where someone important would have to kneel.”",
       eddenDrawing:
-        "Mara turns Edden's drawing sideways. The roots match the blank stone. XP +4",
+        "Mara turns Edden's drawing sideways. The roots match the blank stone. “The lantern was pointing the right way. The paper was wrong.”",
       lanternSigns:
-        "Mara watches the threshold from an extremely behind-the-line place.",
-      safety: "Mara stays safe in a very visible way.",
+        "“A little to your left. Your other left.” You rub the last moss from the Lantern Sign. From behind the line Mara can see all four marks shine.",
+      safety: "“I found an emergency,” Mara calls from behind the roots. “Somebody packed the trail mix under a boot.” She hands you the slightly flatter packet. Trail Snack +1.",
     },
   },
   crownSign: {

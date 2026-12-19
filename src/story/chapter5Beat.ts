@@ -11,6 +11,11 @@ export function getChapter5DisplayParagraphs(state: Chapter5SaveState, companion
   if (view === "crown" && state.brackenDefeated && feedback.startsWith("You return past the inspection grille to the broken fittings around the route table.")) {
     return { feedbackParagraphs: [], sceneContext: scene };
   }
+  // Earlier saves kept a full climb in feedback. Never stack it with the shorter arrival.
+  if (view === "overlook" && (feedback.startsWith("You climb toward the shelter in silence") ||
+      feedback === CHAPTER_5_ACTION_NARRATIVE.crossRidge)) {
+    return { feedbackParagraphs: state.recoveryUsed ? [] : [CHAPTER_5_ACTION_NARRATIVE.crossRidge], sceneContext: scene };
+  }
   const returnArrival = view === "fork" || view === "eastRoad" || view === "square" || view === "watchhouse";
   const stationArrival = view === "ridge" || view === "runoff" || view === "culvert" || view === "gate" ||
     view === "ledger" || view === "door" || view === "hub";

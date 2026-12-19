@@ -46,6 +46,7 @@ export type GameFlags = {
   openedCellarCache: boolean;
   readCellarSigil: boolean;
   readCellarMural: boolean;
+  cellarMuralUnderstood: boolean;
   harvestedCellarFungus: boolean;
   beatCellarSkulk: boolean;
   beatCellarBoss: boolean;
@@ -66,6 +67,7 @@ export type GameFlags = {
   searchedCart: boolean;
   cartRecoveredForAda: boolean;
   openedWildChest: boolean;
+  boarLure?: SkillCheckResult;
   wellVisited: boolean;
   pondVisited: boolean;
   pondForaged: boolean;
@@ -86,6 +88,7 @@ export type GameFlags = {
   eddenDrawingReceived: boolean;
   eddensDrawingValidated: boolean;
   adaSealLessonComplete: boolean;
+  leftForWestroot: boolean;
   maraJob: MaraJob;
   westrootCutStudied: boolean;
   westrootCutCopied: boolean;

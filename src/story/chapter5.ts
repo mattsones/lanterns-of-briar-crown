@@ -57,16 +57,16 @@ export const CAPTIVE_LANTERN_SIGNALS = [
 export type LanternSignal = typeof CAPTIVE_LANTERN_SIGNALS[number]["id"] | "meaningless";
 
 export const CHAPTER_5_CHECKS = {
-  guardBluff: { stat: "Heart", dc: 12 },
-  workshopSneak: { stat: "Precision", dc: 12 },
-  culvertGrate: { stat: "Might", dc: 12 },
-  receivingPrecision: { stat: "Precision", dc: 12 },
-  receivingHeart: { stat: "Heart", dc: 12 },
-  hide: { stat: "Instinct", dc: 12 },
-  silentAmbush: { stat: "Precision", dc: 15 },
-  ledgerAmbush: { stat: "Precision", dc: 12 },
-  unlitBrake: { stat: "Instinct", dc: 12 },
-  silverFizzpop: { stat: "Craft", dc: 10, hestaBonus: 5 },
+  guardBluff: { stat: "Charm", dc: 11 },
+  workshopSneak: { stat: "Agility", dc: 11 },
+  culvertGrate: { stat: "Might", dc: 11 },
+  receivingPrecision: { stat: "Precision", dc: 11 },
+  receivingCharm: { stat: "Charm", dc: 11 },
+  hide: { stat: "Instinct", dc: 11 },
+  silentAmbush: { stat: "Precision", dc: 12 },
+  ledgerAmbush: { stat: "Precision", dc: 11 },
+  unlitBrake: { stat: "Instinct", dc: 11 },
+  silverFizzpop: { stat: "Craft", dc: 10, hestaBonus: 2 },
 } as const;
 
 export const CHAPTER_5_SCENE_IDS = {

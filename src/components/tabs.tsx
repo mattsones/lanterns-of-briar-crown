@@ -10,17 +10,14 @@ import {
 import { titleCase } from "../game/format";
 import {
   canCraftRecipe,
-  formatIngredients,
   getEquippedCount,
   getItemHighlights,
   itemFitsSlot,
 } from "../game/inventory";
-import {
-  getCompanionGrowthPreview,
-  getCompanionXpTarget,
-} from "../game/progression";
+import { getCompanionXpTarget } from "../game/progression";
 import { Button, ItemIcon, Meter } from "./ui";
 import { CompanionPortrait } from "./CompanionPortrait";
+import { RecipeDetails } from "./RecipeDetails";
 
 export function QuestTab({ journal }) {
   return (
@@ -419,7 +416,7 @@ export function PouchTab({ player, focusSlot, setFocusSlot, assign, clear }) {
     </div>
   );
 }
-export function CompanionTab({ companion, setCompanion, flags, dismiss }) {
+export function CompanionTab({ companion, setCompanion, flags }) {
   return (
     <div className="mt-3 grid gap-4 lg:grid-cols-[0.95fr_1.05fr]">
       <div className="rounded-3xl border border-white/10 bg-white/5 p-4">
@@ -480,7 +477,6 @@ export function CompanionTab({ companion, setCompanion, flags, dismiss }) {
                 companion.level || 1,
               ) || "Max"}
             </div>
-            <Button onClick={dismiss}>Ask companion to wait at the inn</Button>
           </div>
         ) : (
           <div className="rounded-2xl border border-white/10 bg-black/20 p-4 text-sm text-white/75">
@@ -513,19 +509,6 @@ export function CompanionTab({ companion, setCompanion, flags, dismiss }) {
                 <div className="mt-1 text-sm text-white/75">
                   {a.description}
                 </div>
-              </div>
-            ))}
-            <div className="pt-2 text-sm font-semibold">Future Growth</div>
-            {(
-              companion.futurePathOptions ||
-              getCompanionGrowthPreview(flags.companionChoice)
-            ).map((path) => (
-              <div
-                key={path.id}
-                className="rounded-2xl border border-white/10 bg-black/20 p-3"
-              >
-                <div className="font-medium">Future path: {path.name}</div>
-                <div className="mt-1 text-sm text-white/75">{path.preview}</div>
               </div>
             ))}
           </div>
@@ -577,9 +560,7 @@ export function RecipesTab({ player }) {
                     {effectText}
                   </div>
                 ) : null}
-                <div className="mt-2 text-xs text-white/60">
-                  Ingredients: {formatIngredients(recipe.ingredients)}
-                </div>
+                <RecipeDetails player={player} recipe={recipe} />
               </div>
             </div>
             <div

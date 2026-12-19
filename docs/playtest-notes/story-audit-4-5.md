@@ -1,0 +1,21 @@
+# Chapters 4–5 · Playthrough follow-up
+
+The review followed the choices in App.tsx, FoldedMapGraybox, Chapter5Spike, chapter5Progress, the chapter story modules and the quest journal. It includes player knowledge, recovery and the payoff of earlier observations. Browser checks below cover selected branches. Pacing and how readily players notice the optional hint still need a human read.
+
+## Chapter 4
+
+- At the survey table, searching the papers with Mara and looking beneath the table reach the same evidence through different descriptions. Both preserve the player's choice of approach. A successful Wit 10 study in the Chapter 1 cellar opens an optional reminder on the undecoded map. The sketch gives one correct fold, front face up, left edge halfway in. The second fold and trace remain up to the player. A miss, skipping the mural or loading an older save retains the full puzzle and its original solutions. Every first study grants 6 XP. The earlier watchhouse report now mentions the sigil and mural only when examined.
+- The map, bridge and fork sequence previously advertised landmarks, wildlife, the closure and a concealed encounter in the journal or chapter banner before the party reached them. Revised the prompts to follow visible tracks and let the player discover each obstacle. At the fork the two routes lead to different discoveries, the old helm or the signal rig. The rig helps prepare for the ambush. Leave both routes open.
+- Both branches pass the same first listening hood after the junction. Its two exit labels previously did the same thing. Keep one exit. Offer a wounded party one optional breather for up to 8 HP each when listening there. The existing first-hood flag prevents repeated healing. The second hood's two exits are different because stepping away preserves the option to listen again.
+- Mara recognizes a familiar knot at the third hood. The clue points toward a loose plate. Revised feedback and objective copy to let the player inspect the plate before learning that it hides writing. At the relay, the public broadside establishes Elowen's authority before the private order misuses it. The ledger documents Lio's condition at transfer. Revised the ending objectives to leave his present condition open until the party sees him. Replaced the chapter-number instruction with marking the ridge.
+
+## Chapter 5
+
+- Watching the wagon or studying the water at the shelter gives different approach information. Neither consumes the one-time first aid. The culvert and receiving gate lead to different checks and risks. The workshop, records desk and guard detail offer distinct routes through surrender, distraction or combat. A bypass preserves the need to gather captives and originals later.
+- The grille precedes the confrontation. The rescue separates the wheel, brake and cuff. Restoring the lamp earlier helps with the brake. Lio's account in the court connects the separate docket to Celia, then the case wall uses the originals and witnesses. Avoid attaching new rewards to the sibling conversation.
+- The return objective previously disclosed the woodsman's warning and both paths before meeting him. It now asks the party to find the way home, names the choices once he speaks, then points toward the bridge after choosing. The high trail offers Silverleaf and camp recovery. The hollow offers a fight and bristles. A player who misses the fern bank can recover Silverleaf later.
+- The shelter offers full first aid, the court provides rest after gathering everyone, and the high trail offers another rest. Packing supplies and brewing with Hesta are separate choices. The high trail rest remains a benefit of choosing the longer route. No further guaranteed healing added in this chapter.
+
+## Checks
+
+The new chapter4-mural.spec.ts covers the four optional evidence combinations, both Wit results with saved XP and a survey-table fixture carrying the earned flags, and the party breather including a partially injured companion and leaving and returning to the tile. The existing Listening Mile and captured Relay Post scenarios also passed during this work. The fixture transition isolates the consequence of the saved clue. It does not simulate every intervening Chapter 2 and 3 choice.

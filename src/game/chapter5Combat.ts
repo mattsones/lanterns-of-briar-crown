@@ -12,14 +12,32 @@ export function resolveBriarholdBossIntentEffects(enemies: BattleEnemy[]) {
   return result;
 }
 
-export function getBriarholdCompanionAbility(companion?: Partial<Companion> | null) {
+export function getBriarholdCompanionAbility(companion?: Partial<Companion> | null, heart = 0) {
   const ability = getCompanionCommandAbility(companion);
+  if (ability?.name === "Shielding Step") {
+    return { ...ability, description: "Rowan grants 4 Guard and pushes aside up to 2 enemy Guard when you hit." };
+  }
+  if (ability?.name === "Field Mending" && heart >= 4) {
+    const boost = Math.min(2, Math.floor(heart / 4));
+    return {
+      ...ability,
+      description: `Heart helps Moss restore ${4 + boost} HP to you and ${2 + boost} HP to himself.`,
+      effect: { ...ability.effect, heroHeal: 4 + boost, companionHeal: 2 + boost },
+    };
+  }
   if (ability?.name !== "Pocket Tricks") return ability;
   return {
     ...ability,
     description: "Uses the route-table cover to deal 1d4 damage and give both party members 4 Guard.",
     effect: { ...ability.effect, heroGuard: 4 },
   };
+}
+
+// At the Crown Table, Rowan can hold a shield out of the way for a blow.
+// Only offsets actual Guard. A hammer already breaks it all on its own.
+export function shieldAssist(companion: Companion, guard: number, bossFight: boolean) {
+  if (!bossFight || !guard || !isCompanionConscious(companion)) return 0;
+  return getCompanionCommandAbility(companion)?.name === "Shielding Step" ? Math.min(2, guard) : 0;
 }
 
 export function getBriarholdCompanionGuard(

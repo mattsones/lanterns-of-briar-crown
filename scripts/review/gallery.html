@@ -1,0 +1,72 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lanterns · Continuity review</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:2vw;max-width:1800px;font:16px/1.5 system-ui;color:#f5ecdc;background:#101b1d}
+header,nav,#refs{display:flex;flex-wrap:wrap;align-items:center;gap:10px}header{justify-content:space-between}h1{font:32px Georgia;margin:0}h2{font:23px Georgia;color:#ffce86;margin-bottom:8px}
+nav{margin-top:18px}button,select,input{font:inherit;color:inherit}button,select{background:#203639;border:1px solid #456061;padding:5px 10px;border-radius:5px;cursor:pointer}
+button[aria-pressed=true]{background:#ffce86;color:#14232a}p{max-width:95ch;color:#c6d8d7}
+#frames{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr));gap:16px}
+figure{margin:0;background:#192b2e;border-radius:6px;overflow:hidden}img{display:block;width:100%;object-fit:contain;background:#0e1417;aspect-ratio:2/1}
+figcaption{padding:9px 12px;font-size:14px}b{display:block;color:#ffce86}#refs img{height:150px;width:auto;max-width:100%;aspect-ratio:auto}#refs figcaption{font-size:12px}
+#refs figure{max-width:100%}small{color:#a5cfc9}input{max-width:100%}label{display:inline-block;margin:6px}a:focus img{outline:3px solid orange;outline-offset:-4px}
+@media(min-width:1350px){#frames:has(figure:nth-child(4):last-child){grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
+<header><h1>Continuity review</h1><small>LANTERNS OF BRIAR CROWN &nbsp; / &nbsp; CHAPTERS 1–5</small></header>
+<nav aria-label="Scene groups"></nav><h2 id="title"></h2><p id="notes"></p><div id="frames"></div>
+<h2>Cast and location references</h2><div id="refs"></div>
+<h2>Compare a new candidate</h2>
+<p>Add a local illustration beside the production frames. Select any image to inspect it at full size. Comparisons stay in this tab and never update game assets.</p>
+<input type="file" accept="image/*" aria-label="Candidate illustration"><div id="checks"></div>
+<script>
+const groups=/*DATA*/
+const el=s=>document.querySelector(s)
+let candidate
+function picture(path,caption,description=''){
+  const fig=document.createElement('figure'),a=document.createElement('a'),image=new Image(),text=document.createElement('figcaption'),name=document.createElement('b')
+  image.alt=description||caption
+  a.href=image.src=path
+  a.target='_blank'
+  a.rel='noopener'
+  name.textContent=caption
+  text.append(name,description)
+  a.append(image)
+  fig.append(a,text)
+  return fig
+}
+function resetChecks(){
+  el('#checks').replaceChildren(...['Cast and count','Hands and footing','Props and injuries','Light and geography','Story state'].map(item=>{
+    const label=document.createElement('label'),box=document.createElement('input')
+    box.type='checkbox'
+    label.append(box,item)
+    return label
+  }))
+}
+function show(group){
+  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',String(b.textContent===group.title)))
+  el('#title').textContent=group.title
+  el('#notes').textContent=group.notes
+  el('#frames').replaceChildren(...group.frames.map(f=>picture('../assets/'+f.file,f.file.split('/').pop(),f.alt)))
+  el('#refs').replaceChildren(...group.refs.map(f=>picture('../assets/'+f,f.split('/').pop())))
+  el('input[type=file]').value=''
+  if(candidate)URL.revokeObjectURL(candidate)
+  resetChecks()
+}
+for(const group of groups){
+  const b=document.createElement('button')
+  b.textContent=group.title
+  b.onclick=()=>show(group)
+  el('nav').append(b)
+}
+el('input[type=file]').onchange=event=>{
+  const file=event.target.files[0]
+  if(!file)return
+  el('#candidate')?.remove()
+  if(candidate)URL.revokeObjectURL(candidate)
+  candidate=URL.createObjectURL(file)
+  const fig=picture(candidate,'Candidate · '+file.name)
+  fig.id='candidate'
+  el('#frames').append(fig)
+  resetChecks()
+}
+show(groups[0])
+</script></html>

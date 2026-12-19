@@ -4,7 +4,23 @@ This file is the starting point for Codex.
 
 Story-writing work must also follow `docs/story/writing-rules.md`. Singular characters use he/him or she/her; *they/them/their* is reserved for genuinely plural antecedents.
 
-## Latest Handoff — 2026-12-16
+## Playthrough revision
+
+Read the [implemented changes and audit](playtest-notes/chapters-1-5-player-feedback.md). The owner paused just before entering the tunnels from Westroot. Preserve that browser session and existing save keys. Use isolated browser contexts for tests. The production end-to-end route now earns its first level at the milestone after discovering the well. Run `npm.cmd run playtest:journey` in addition to the chapter suites after changing rewards or dialogue. Music and effects are independent opt-in settings. The four original tracks are in public/music and the listening page is at /music/listen.html.
+
+## Chapters 1–5 player draft
+
+Read the [playthrough and verification record](playtest-notes/chapters-1-5-draft.md) first. Use the normal URL for the player game. Only the development server with `?tools=1` shows shortcuts. Preserve save keys. The owner approved Finesse v04. Apply the [narrator review](planning/narrator-voice.md) to future changes. Trained opponents can anticipate attacks. Run the all-party combat comparisons after combat edits.
+
+## Prior handoff — 2026-12-16
+
+**Current plan.** Start with [parallel development](planning/parallel-development.md), the [design register](planning/design-decisions.md) and the [playtest rules](planning/character-combat-playtest.md). The approved Briarhold approach now has two additional actions and a saved lookout choice. The [next pacing proposals](planning/chapter-pacing-actions.md) are for review. Use the [journey reporter](planning/journey-report.md) to review action sequences from browser tests separately from uninterrupted human play.
+
+**Character and combat playtest.** The owner resumed implementation and chose **2d6 plus the full attribute**. Use targets 10–13 for this pass. The original d20 and earlier 2d4 discussion are historical. Growth, starting moves and combat effects are being playtested. Consult the [level-up art catalog](art/character-combat-art-catalog.md) after the owner accepts the mechanics and layout. Retain current art and fallbacks until then.
+
+**Review workflow now in use.** Follow the [creative and gameplay guide](planning/creative-and-gameplay-guide.md) and [chapter self-review](planning/chapter-self-review.md). The owner found artwork continuity the most tedious part of Chapter 5. Codex should compare linked frames, references and actual gameplay crops before showing work. Run `npm.cmd run review:chapter` for the diagnostic tools. The [first review](playtest-notes/chapters-1-5-review-pilot.md) documents coverage and findings. No gameplay changes yet.
+
+**Whole-game review.** Read the [Chapters 1–5 consistency review](planning/chapters-1-5-consistency-review.md) and [review agenda and design decisions](planning/chapters-1-5-review-agenda.md) before planning the next changes. The [Chapter 5 development retrospective](playtest-notes/chapter-5-development-retrospective.md) records workflow lessons and proposed self-review tools. The owner endorsed the four priorities in the agenda. Preserve story complexity, restore whimsy and give players more actions during long narrative stretches.
 
 **Chapter 5 approved.** The owner accepted the chapter through the Bramblecross ending and approved the Silverleaf and Rainroot Tusker Bristles icons. The latest balance checks cover the alerted four-enemy Bracken fight with all three companions. Defeat returns the party to a place where the player can prepare before trying again. The uninterrupted illustrated Chapters 1–5 human playthrough remains a separate whole-prototype milestone. [Chapter 5 contract](story/chapter-5-vertical-slice-contract.md) · [Art approvals](art/chapter-5-remaining-art.md)
 

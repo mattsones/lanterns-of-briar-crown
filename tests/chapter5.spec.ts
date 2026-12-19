@@ -201,12 +201,71 @@ for (const sneakFirst of [false, true]) {
   });
 }
 
+test("shelter scouting survives reload and leaves first aid and movement independent", async ({ page }) => {
+  await load(page, { ...buildChapter5SaveState(), started: true, view: "overlook",
+    feedback: "You climb toward the shelter in silence, keeping the fir trunks between you and the lamps below." });
+  const narrative = page.getByTestId("ch5-scene-narrative");
+  await expect(narrative).toContainText("At the loose stones");
+  await expect(narrative).not.toContainText("keeping the fir trunks");
+  await choice(page, "ch5-scout-water").click();
+  await reload(page);
+  await expect(narrative).toContainText("wet socks");
+  await expect(narrative).not.toContainText("loose stones");
+  await choice(page, "ch5-scout-wagon").click();
+  await reload(page);
+  await expect(narrative).toContainText("Last load before first light");
+  await expect(narrative).not.toContainText("wet socks");
+  await choice(page, "ch5-recover").click();
+  await expect(narrative).toContainText("the party's HP is restored");
+  await choice(page, "ch5-scout-wagon").click();
+  await choice(page, "ch5-scout-water").click();
+  await expect(choice(page, "ch5-recover")).toHaveCount(0);
+  await expect(narrative).toContainText("wet socks");
+  await page.keyboard.press("ArrowDown");
+  await expect(page.getByTestId("ch5-painted-map")).toHaveAttribute("data-map-position", "a01");
+  expect((await saved(page)).chapter5.shelterObservation).toBeUndefined();
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("e");
+  await expect(narrative).toContainText("fresh bandages");
+  await expect(narrative).not.toContainText("loose stones");
+  await expect(choice(page, "ch5-recover")).toHaveCount(0);
+});
+
+test("the ridge lookout choice survives reload without revealing or changing the route early", async ({ page }) => {
+  await page.goto("/?tools=1");
+  await page.getByRole("button", { name: "Begin Chapter 5 Playtest" }).click();
+  const narrative = page.getByTestId("ch5-scene-narrative");
+  await expect(narrative).toContainText("scorched oil");
+  await expect(narrative).not.toContainText("gateposts");
+  await expect(choice(page, "ch5-cross-ridge")).toHaveCount(0);
+  await choice(page, "ch5-follow-bearings").click();
+  await expect(page.getByTestId("ch5-beat")).toBeFocused();
+  await reload(page);
+  await expect(narrative).toContainText("He told us to follow clever");
+  await expect(choice(page, "ch5-mara-watch")).toBeVisible();
+  await choice(page, "ch5-hero-watch").click();
+  await reload(page);
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("ArrowDown");
+  await expect(narrative).toContainText("Find us somewhere to hide");
+  await expect(narrative).not.toContainText("Watch where the lamp goes");
+  await expect(page.getByTestId("ch5-painted-map")).toHaveAttribute("data-map-position", "opening");
+  const before = (await saved(page)).chapter5;
+  expect(before.approachStage).toBe("hero-watch");
+  await choice(page, "ch5-cross-ridge").click();
+  await expect(choice(page, "ch5-recover")).toBeVisible();
+  const after = (await saved(page)).chapter5;
+  expect(after.approachStage).toBeUndefined();
+  expect(after.briarhold).toEqual(before.briarhold);
+  expect(after.checks).toEqual({});
+});
+
 test("direct movement and Escape still wait for the opening, first sight and rescue decisions", async ({ page }) => {
-  await page.goto("/"); await page.getByRole("button", { name: "Begin Chapter 5 Playtest", exact: true }).click();
+  await page.goto("/?tools=1"); await page.getByRole("button", { name: "Begin Chapter 5 Playtest", exact: true }).click();
   await expect(page.getByTestId("ch5-painted-map")).toBeInViewport({ ratio: .65 });
   await expect(page.getByText("The road below Briarhold", { exact: true }).first()).toBeFocused();
   await page.keyboard.press("Escape"); await page.keyboard.press("s");
-  await expect(choice(page, "ch5-cross-ridge")).toBeVisible();
+  await expect(choice(page, "ch5-follow-bearings")).toBeVisible();
   await expect(page.locator('[data-ch5-map-node="ridge"]')).toBeDisabled();
   const b = { ...spike().briarhold, innerDoorOpened: true };
   await load(page, spike({ node: "grille", view: "grille", briarhold: b }));
@@ -228,8 +287,10 @@ test("direct movement and Escape still wait for the opening, first sight and res
 test("real entry, early drawer revisit, fixed chart, pane-only edits, Back, and quiet door chain", async ({ page }) => {
   test.slow();
   await page.addInitScript(() => { Math.random = () => .99; });
-  await page.goto("/");
+  await page.goto("/?tools=1");
   await page.getByRole("button", { name: "Begin Chapter 5 Playtest", exact: true }).click();
+  await choice(page, "ch5-follow-bearings").click();
+  await choice(page, "ch5-mara-watch").click();
   await choice(page, "ch5-cross-ridge").click();
   await choice(page, "ch5-recover").click();
   expect((await saved(page)).player.hp).toBe(50);
@@ -356,7 +417,7 @@ test("ledger knowledge follows cover, temporary distraction, officer restraint, 
   await choice(page, "ch5-approach-writing-desk").click();
   await expect(page.getByTestId("ch5-painted-map")).toHaveAttribute("data-map-position", "l03");
   const officerCheck = (await saved(page)).chapter5.checks.ledgerOfficer;
-  expect(officerCheck).toMatchObject({ stat: "Precision", dc: 12, success: true });
+  expect(officerCheck).toMatchObject({ stat: "Precision", dc: 11, success: true });
   await expect(story).toContainText("fixed signal chart");
   await expect(story).toContainText("brass latch");
   await expect(story).not.toContainText("Sella");
@@ -381,13 +442,15 @@ for (const startingAlert of ["quiet", "suspicious"] as const) {
     await load(page, state);
     const heroHp = (await saved(page)).player.hp;
     await choice(page, "ch5-resolve-ledger").click();
-    await expect(choice(page, "ch5-secure-ledger")).toHaveText("Ambush and bind the officer quietly");
+    const ambush = choice(page, "ch5-secure-ledger");
+    await expect(ambush).toHaveAccessibleName("Ambush and bind the officer quietly");
+    await expect(ambush).toHaveAccessibleDescription(/Precision \+\d+.*2d6 vs 11/);
     await choice(page, "ch5-secure-ledger").click();
     const expectedAlert = startingAlert === "quiet" ? "suspicious" : "alerted";
     await expect(page.getByTestId("ch5-feedback")).toContainText("Help!");
     await expect(page.getByTestId("ch5-feedback")).toContainText("Complication — Precision Check");
     const recorded = (await saved(page)).chapter5.checks.ledgerOfficer;
-    expect(recorded).toMatchObject({ stat: "Precision", roll: 1, dc: 12, success: false });
+    expect(recorded).toMatchObject({ stat: "Precision", roll: 2, dc: 11, success: false });
     expect((await saved(page)).chapter5).toMatchObject({ ledgerResolved: true, ledgerOfficerDistracted: false,
       clerkFreed: false, briarhold: { alert: expectedAlert, guardsDistracted: expectedAlert !== "alerted" } });
     expect((await saved(page)).player.hp).toBe(heroHp);
@@ -419,8 +482,8 @@ test("only a conscious Tilda adds the officer ambush bonus", async ({ page }) =>
     await choice(page, "ch5-resolve-ledger").click(); await choice(page, "ch5-secure-ledger").click();
     const check = (await saved(page)).chapter5.checks.ledgerOfficer;
     if (conscious) {
-      expect(check.bonus).toBe(baseBonus + 2);
-      expect(check.label).toContain("includes Tilda +2");
+      expect(check.bonus).toBe(baseBonus + 1);
+      expect(check.label).toContain("includes Tilda +1");
     } else {
       baseBonus = check.bonus;
       expect(check.label).not.toContain("Tilda");
@@ -544,7 +607,7 @@ for (const response of ["hide", "silent-ambush"] as const) {
     await expect(choice(page, "ch5-fight-door")).toBeEnabled();
     await expect(choice(page, "ch5-unlock-door")).toHaveCount(0);
     await reload(page);
-    expect((await saved(page)).chapter5.checks.investigator.roll).toBe(1);
+    expect((await saved(page)).chapter5.checks.investigator.roll).toBe(2);
   });
 }
 
@@ -591,7 +654,7 @@ test("command recall, direct door, four-card boss, saved retry, and unlit rescue
   await reload(page); await choice(page, "ch5-rescue-step").click();
   const afterBrake = await saved(page);
   expect(afterBrake.player.hp).toBe(Math.max(1, beforeBrake.player.hp - 4));
-  expect(afterBrake.chapter5.brakeCheck).toMatchObject({ roll: 1, success: false });
+  expect(afterBrake.chapter5.brakeCheck).toMatchObject({ roll: 2, success: false });
   await reload(page);
   expect((await saved(page)).player.hp).toBe(afterBrake.player.hp);
   const brakeStory = page.getByTestId("ch5-scene-narrative");
@@ -602,8 +665,13 @@ test("command recall, direct door, four-card boss, saved retry, and unlit rescue
   await expect(page.getByTestId("ch5-brake-check-result")).toHaveCount(0);
   await expect(page.getByText("Lio is rescued.", { exact: true })).toBeVisible();
   const growth = page.getByRole("dialog", { name: "Level Up!" });
+  await expect(growth).toHaveCount(0);
+  await reload(page);
+  await expect(growth).toHaveCount(0);
+  await choice(page, "ch5-continue-rescue").click();
   await expect(growth).toBeVisible();
-  await growth.getByRole("button", { name: /Resolve/ }).click();
+  await growth.getByRole("button", { name: /Fortitude/ }).click();
+  await page.getByRole("button", { name: "Confirm growth" }).click();
   await reload(page);
   const done = await saved(page);
   expect(done.flags).toMatchObject({ lioRescued: true, brackenEscaped: true, chapterFiveClear: false });
@@ -611,7 +679,6 @@ test("command recall, direct door, four-card boss, saved retry, and unlit rescue
   expect(done.player).toMatchObject({ level: 5, xp: 33 });
   await expect(page.getByRole("dialog", { name: "Level Up!" })).toHaveCount(0);
   await expect(choice(page, "ch5-rescue-step")).toHaveCount(0);
-  await choice(page, "ch5-continue-rescue").click();
   await expect(page.getByTestId("ch5-feedback")).toHaveCount(0);
   await go(page, "crown"); await go(page, "carriage"); await inspect(page);
   await expect(page.getByTestId("ch5-scene-narrative")).toContainText("We have to bring everyone back");
@@ -671,7 +738,7 @@ test("Sentry repair occurs once and restored gold counters only Bracken's False 
   await expect(page.getByRole("button", { name: /Thornroot Sentry/ })).toContainText("28/32");
   await page.getByRole("button", { name: /^Focus Step/ }).click();
   await expect(page.getByRole("button", { name: /^Strike/ })).toBeEnabled();
-  await expect(page.getByRole("button", { name: /Thornroot Sentry/ })).toContainText("20/32"); // second 8 damage receives no repair
+  await expect(page.getByRole("button", { name: /Thornroot Sentry/ })).toContainText("19/32"); // Grit resists one point of Shaken, no second repair
 });
 
 test("disconnecting the feed visibly prevents a damaged Sentry's repair once", async ({ page }) => {
@@ -692,7 +759,7 @@ test("disconnecting the feed visibly prevents a damaged Sentry's repair once", a
   await expect(page.getByRole("button", { name: /Thornroot Sentry/ })).toContainText("22/32"); // Liam's 6 + Rowan's 4; no repair
   await page.getByRole("button", { name: /^Focus Step/ }).click();
   await expect(page.getByRole("button", { name: /^Strike/ })).toBeEnabled();
-  await expect(page.getByRole("button", { name: /Thornroot Sentry/ })).toContainText("14/32"); // Liam's Shaken 4 + Rowan's 4
+  await expect(page.getByRole("button", { name: /Thornroot Sentry/ })).toContainText("13/32"); // Grit reduces Shaken to 1. Liam deals 5 and Rowan 4.
   // A repeated failed attempt would be appended after the second turn's effects.
   await expect(battle.getByRole("heading", { name: "Recent Events" }).locator("..").locator("span")).not.toContainText("disconnected feed");
 });
@@ -716,6 +783,7 @@ test("the ordinary quiet fixture wins with defensive companion orders and standa
     if (await claim.isVisible()) { await claim.click(); break; }
     const resolve = page.getByRole("button", { name: /^Roadwarden's Resolve/ });
     if (await resolve.isEnabled()) await resolve.click();
+    else if (await slam.filter({hasText: "Anticipated"}).isVisible()) await page.getByRole("button", { name: /^Rootbind/ }).click();
     else await slam.click();
   }
   await expect(choice(page, "ch5-rescue-step")).toBeVisible();
@@ -753,7 +821,8 @@ test("the ordinary alerted fixture wins without lamp or workshop preparation usi
     } else {
       const sentry = dialog.getByRole("button", { name: /Thornroot Sentry/ });
       if (await sentry.isEnabled()) await sentry.click();
-      await slam.click();
+      if (await slam.filter({hasText: "Anticipated"}).isVisible()) await dialog.getByRole("button", { name: /^Rootbind/ }).click();
+      else await slam.click();
     }
   }
   await expect(choice(page, "ch5-rescue-step")).toBeVisible();
@@ -805,7 +874,7 @@ test("defeat at the Crown Table restores the saved approach and allows opening t
   expect((await saved(page)).chapter5.bossProfile.falseOrderPenalty).toBe(0);
 });
 
-test("Pebbleknock Slam bypasses five Guard, while Shaken can reduce its minimum HP damage to one", async ({ page }) => {
+test("Pebbleknock Slam bypasses five Guard, while Grit softens Shaken at minimum damage", async ({ page }) => {
   await page.addInitScript(() => { Math.random = () => .01; });
   const payload = fixture();
   payload.player.hp = payload.player.maxHp;
@@ -839,7 +908,7 @@ test("Pebbleknock Slam bypasses five Guard, while Shaken can reduce its minimum 
   await expect(slam).toBeEnabled();
   await expect(dialog.locator("article").first()).toContainText("Shaken");
   await slam.click();
-  await expect(sentry).toContainText(`${hpBefore - 4}/${hpMax}`);
+  await expect(sentry).toContainText(`${hpBefore - 5}/${hpMax}`);
 });
 
 test("downed companions receive no stealth bonus and the overlook can restore them once", async ({ page }) => {
@@ -849,7 +918,7 @@ test("downed companions receive no stealth bonus and the overlook can restore th
   payload.chapter5 = spike({ node: "lanterns", view: "lanterns", signalOfficerDefeated: true });
   await importPayload(page, payload);
   await panes(page, ["red", "red", "red"]); await choice(page, "ch5-transmit").click(); await choice(page, "ch5-hide").click();
-  expect((await saved(page)).chapter5.checks.investigator.label).not.toContain("Tilda +2");
+  expect((await saved(page)).chapter5.checks.investigator.label).not.toContain("Tilda +1");
   payload.chapter5 = { ...buildChapter5SaveState(), started: true, view: "overlook" };
   await importPayload(page, payload);
   await choice(page, "ch5-recover").click();
@@ -864,8 +933,8 @@ test("downed companions receive no stealth bonus and the overlook can restore th
   payload.companion.hp = payload.companion.maxHp;
   await importPayload(page, payload);
   await panes(page, ["red", "red", "red"]); await choice(page, "ch5-transmit").click(); await choice(page, "ch5-hide").click();
-  expect((await saved(page)).chapter5.checks.investigator).toMatchObject({ success: true, bonus: 4 });
-  expect((await saved(page)).chapter5.checks.investigator.label).toContain("Tilda +2");
+  expect((await saved(page)).chapter5.checks.investigator).toMatchObject({ success: true, bonus: 5 });
+  expect((await saved(page)).chapter5.checks.investigator.label).toContain("Tilda +1");
 });
 
 test("the culvert hatch leads from the sheltered court to the service landing", async ({ page }) => {
@@ -879,7 +948,7 @@ test("the culvert hatch leads from the sheltered court to the service landing", 
   await expect(page.getByTestId("ch5-feedback")).toContainText("Might Check:");
   await expect(page.getByTestId("ch5-scene-narrative")).toContainText("a flat stone beneath the lower edge");
   await expect(page.getByTestId("ch5-scene-narrative")).not.toContainText("stone Mara pushed beneath it");
-  expect((await saved(page)).chapter5).toMatchObject({ node: "culvert", checks: { culvert: { stat: "Might", dc: 12, roll: 20, success: true } }, briarhold: { entry: null } });
+  expect((await saved(page)).chapter5).toMatchObject({ node: "culvert", checks: { culvert: { stat: "Might", dc: 11, roll: 12, success: true } }, briarhold: { entry: null } });
   // The first chapter action updates checkpoint metadata, preserving gameplay state.
   expect((await saved(page)).player).toEqual({ ...before.player, checkpointLabel: "Briarhold Waystation" });
   await reload(page);
@@ -913,7 +982,7 @@ test("failed culvert lift stays blocked through reload and revisits, leaving the
   await choice(page, "ch5-open-culvert-grate").click();
   await expect(page.getByTestId("ch5-feedback")).toContainText("The way through is blocked");
   const failed = (await saved(page)).chapter5.checks.culvert;
-  expect(failed).toMatchObject({ stat: "Might", dc: 12, roll: 1, success: false });
+  expect(failed).toMatchObject({ stat: "Might", dc: 11, roll: 2, success: false });
   await reload(page);
   await page.evaluate(() => { Math.random = () => .99; });
   await expect(choice(page, "ch5-open-culvert-grate")).toHaveCount(0);
@@ -940,7 +1009,7 @@ for (const success of [true, false]) {
     await expect(page.getByTestId("ch5-scene-narrative")).not.toContainText("culvert stair");
     expect((await saved(page)).chapter5).toMatchObject({ node: "landing", checks: { receiving: { success } }, briarhold: { entry: "receiving-gate", alert: success ? "quiet" : "suspicious" } });
     await reload(page);
-    expect((await saved(page)).chapter5.checks.receiving.roll).toBe(success ? 20 : 1);
+    expect((await saved(page)).chapter5.checks.receiving.roll).toBe(success ? 12 : 2);
     await expect(choice(page, "ch5-enter-precision")).toHaveCount(0);
   });
 }
@@ -964,7 +1033,7 @@ test("guide lamp choice preserves darkness or exposes the party to the occupied 
   await choice(page, "ch5-uncover-gold").click();
   await expect(page.getByTestId("ch5-scene-narrative")).toContainText("Anything the Briars want shut");
   await expect(page.getByTestId("ch5-scene-narrative")).toContainText("That light will show us on the stairs");
-  await expect(page.getByTestId("ch5-scene-narrative")).not.toContainText(/False Order|Shaken|DC 12/);
+  await expect(page.getByTestId("ch5-scene-narrative")).not.toContainText(/False Order|Shaken|DC 11/);
   const inspectionBox = await page.getByTestId("ch5-feedback").boundingBox();
   expect(inspectionBox.y).toBeGreaterThanOrEqual(-1); expect(inspectionBox.y).toBeLessThan(844);
   const before = await saved(page);
@@ -1047,9 +1116,11 @@ test("hub descriptions and map names follow explored rooms across reload", async
 
 test("walking opens new scenes on phone, unchanged saved revisits skip, and Inspect still rereads", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
+  await page.goto("/?tools=1");
   await page.getByRole("button", { name: "Begin Chapter 5 Playtest", exact: true }).click();
   await expect(page.getByTestId("ch5-painted-map")).toBeInViewport({ ratio: .65 });
+  await choice(page, "ch5-follow-bearings").click();
+  await choice(page, "ch5-mara-watch").click();
   await choice(page, "ch5-cross-ridge").click(); await back(page);
   const before = await saved(page);
   await page.locator('[data-ch5-map-node="ridge"]').click();

@@ -43,6 +43,7 @@ export const CHAPTER_DEFINITIONS: Record<ChapterId, ChapterDefinition> = {
 export const CHAPTER_FLAG_DEFAULTS: Flags = {
   chapterTwoStarted: false,
   chapterTwoBriefed: false,
+  leftForWestroot: false,
   maraJoined: false,
   eddenVisited: false,
   eddenDrawingReceived: false,

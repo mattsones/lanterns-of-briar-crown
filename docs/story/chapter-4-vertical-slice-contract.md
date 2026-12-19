@@ -122,7 +122,7 @@ The blind junction contains an intentionally concealed ambush:
 - every route reaches it, so the playable slice cannot bypass the encounter;
 - the Old Keeper Road faces one Briar Relay Guard;
 - following the posted construction detour faces the guard plus a Seal-Forged Sentry;
-- a hidden Instinct DC 16 check occurs at the approach;
+- a hidden Instinct DC 13 check (2d6 plus full Instinct) occurs at the approach;
 - a normal miss reveals no enemy marker and no failure message before the attack;
 - exceptional success reveals the physical signal cord and enemy marker;
 - the revealed route allows a prepared opening: hero acts first with 4 guard;

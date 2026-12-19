@@ -9,6 +9,7 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   webServer: {
+    env: { LIAMS_TEST_SERVER: "1" },
     command: `npm run dev -- --host 127.0.0.1 --port ${port} --strictPort`,
     url: `http://127.0.0.1:${port}`,
     reuseExistingServer: true,

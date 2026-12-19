@@ -6,7 +6,7 @@ import {
   buildDefaultFlags,
   buildPlayer,
 } from "../src/game/state";
-import { STORAGE_KEY } from "../src/game/save";
+import { SAVE_SLOTS_KEY, STORAGE_KEY } from "../src/game/save";
 
 function buildChapter2Checkpoint(flagOverrides = {}, position = { x: 6, y: 4 }) {
   const player = buildPlayer({
@@ -218,7 +218,7 @@ test("visible Westroot and Crown Den encounters use enemy markers instead of clu
 
 test("title screen loads the checked-in Chapter 2 playtest save", async ({ page }) => {
   await page.addInitScript(() => window.localStorage.clear());
-  await page.goto("/");
+  await page.goto("/?tools=1");
   await page.getByRole("button", { name: "Begin Chapter 2 Playtest" }).click();
 
   await expect(page.getByRole("heading", { name: MAPS.bramblecross.name })).toBeVisible();
@@ -229,7 +229,7 @@ test("title screen loads the checked-in Chapter 2 playtest save", async ({ page 
 
 test("title screen loads the checked-in Chapter 3 ready save", async ({ page }) => {
   await page.addInitScript(() => window.localStorage.clear());
-  await page.goto("/");
+  await page.goto("/?tools=1");
   await page.getByRole("button", { name: "Begin Chapter 3 Playtest" }).click();
 
   await expect(page.getByRole("heading", { name: MAPS.westrootHub.name })).toBeVisible();
@@ -303,6 +303,9 @@ test("chapter two briefing withholds Edden's drawing until he gives it to the pl
   await expect(briefing.getByRole("button", { name: "Review Edden's drawing." })).toHaveCount(0);
   await expect(briefing.getByRole("button", { name: "What did Edden draw?" })).toHaveCount(0);
   await expect(briefing.getByTestId("dialogue-scene-image")).toHaveCount(0);
+  await briefing.getByRole("button", { name: "Who can help us follow Lio?" }).click();
+  await expect(page.getByText("Mara knows how her brother leaves a message.")).toBeVisible();
+  await page.getByRole("button", { name: "Back to the map table." }).click();
 
   await briefing.getByRole("button", { name: "Visit Edden's recovery room." }).click();
   await expect(page.getByText("Edden's Recovery Room", { exact: true })).toBeVisible();
@@ -435,6 +438,60 @@ test("chapter two three-sign hollow is a turn-back warning area", async ({ page 
   await expect(page.getByRole("button", { name: "Continue west, following Lio." })).not.toBeVisible();
 });
 
+for (const [job, label, flag] of [
+  ["lioMarks", "Look for Lio's smallest marks.", "lioHookMarkFound"],
+  ["eddenDrawing", "Compare Edden's drawing to the threshold.", "eddensDrawingRotated"],
+  ["lanternSigns", "Guide me as I clean the Lantern Sign.", "lanternSignCleaned"],
+  ["safety", "Stay behind the line and check our supplies.", ""],
+]) {
+  test(`Mara chooses one threshold task with a visible result — ${job}`, async ({ page }) => {
+    await loadChapter2Checkpoint(page);
+    await page.getByRole("button", { name: "Inspect", exact: true }).click();
+    const ask = page.getByRole("button", { name: "Ask Mara for her read." });
+    await ask.click();
+    const saved = () => page.evaluate(key => JSON.parse(localStorage.getItem(key)!), STORAGE_KEY);
+    const before = await saved();
+    await page.getByRole("button", { name: label }).click();
+    await expect(ask).toHaveCount(0);
+    await page.getByRole("button", { name: "Step back.", exact: true }).click();
+    await page.getByRole("button", { name: "Save Slot", exact: true }).click();
+    await page.getByRole("button", { name: "Save Here" }).first().click();
+    const after = await page.evaluate(key => JSON.parse(localStorage.getItem(key)!)[0].payload, SAVE_SLOTS_KEY);
+    expect(after.flags.maraConsultedAtThreshold).toBe(true);
+    expect(after.flags.maraJob).toBe(job);
+    if (job === "safety") {
+      expect(after.player.inventory.trail_snack).toBe((before.player.inventory.trail_snack || 0) + 1);
+    } else {
+      expect(after.flags[flag]).toBe(true);
+      expect(after.player.xp - before.player.xp).toBe(job === "lioMarks" ? 5 : 4);
+    }
+  });
+}
+
+for (const withLens of [true, false]) {
+  test("Westroot departure postpones Mara’s assignment " + (withLens ? "with lens" : "without lens"), async ({ page }) => {
+    const payload = buildChapter2BriefingCheckpoint();
+    payload.position = MAPS.bramblecross.start;
+    Object.assign(payload.flags, {
+      metElder: true, gotSmithGift: true, beatGateBattle: true, reportedSatchelToElder: true,
+      ennaBriefed: true, watchEvidenceRead: true, gotDungeonLead: true,
+      chapterTwoStarted: true, chapterTwoBriefed: true, maraJoined: true,
+      eddenDrawingReceived: true, adaSealLessonComplete: withLens,
+    });
+    if (withLens) payload.player.inventory.willowmark_lens = 1;
+    await page.addInitScript(({ key, value }) => localStorage.setItem(key, JSON.stringify(value)), { key: STORAGE_KEY, value: payload });
+    await page.goto("/");
+    await page.getByRole("button", { name: "Continue Checkpoint" }).click();
+    await page.getByTestId("move-down").click();
+    await page.getByRole("button", { name: "Take the Westroot Trail." }).click();
+    if (!withLens) await page.getByRole("button", { name: "Leave without the Willowmark Lens." }).click();
+    await expect(page.getByRole("button", { name: /^Mara,/ })).toHaveCount(0);
+    await page.getByRole("button", { name: "Walk the Westroot Trail with Mara." }).click();
+    await expect(page.getByRole("heading", { name: "Westroot Trail" })).toBeVisible();
+    await expect(page.getByText("Goal: Follow Lio's Marks", { exact: true })).toBeVisible();
+  });
+}
+
 test("chapter two threshold supports trying each door", async ({ page }) => {
   await loadChapter2Checkpoint(page);
 
@@ -486,6 +543,7 @@ test("the threshold groups short actions on wide screens and stacks them on phon
   const copy = threshold.getByTestId("dialogue-copy");
   await expect(threshold.getByText(/The trail pinches between roots and old stone/)).toBeInViewport();
 
+  await sceneImage.evaluate((image: HTMLImageElement) => image.decode());
   const desktopImageBox = await sceneImage.boundingBox();
   const desktopCopyBox = await copy.boundingBox();
   expect(desktopImageBox).not.toBeNull();
@@ -740,7 +798,7 @@ test("chapter two clean no-handle solve prepares the Roadwatcher fight", async (
   await expect(page.getByText("This time the hollow is ready")).toBeVisible();
   await page.getByRole("button", { name: "Meet the watcher on honest ground." }).click();
   await expect(page.getByText("Battle • Briar Roadwatcher")).toBeVisible();
-  await expect(page.getByText("Thorn-Collared Hound")).toBeVisible();
+  await expect(page.getByText("Thorn-Collared Hound", { exact: true })).toBeVisible();
 });
 
 test("chapter two Roadwatcher slat opens the Crown Door den", async ({ page }) => {
@@ -875,7 +933,7 @@ test("chapter two messy no-handle solve triggers hard Roadwatcher pressure", asy
   await expect(page.getByText("Briar Roadwatcher Ambush")).toBeVisible();
   await page.getByRole("button", { name: "Protect Mara and hold the hollow." }).click();
   await expect(page.getByText("Battle • Briar Roadwatcher")).toBeVisible();
-  await expect(page.getByText("Thorn-Collared Hound")).toBeVisible();
+  await expect(page.getByText("Thorn-Collared Hound", { exact: true })).toBeVisible();
   await expect(page.getByText("False Sign Scratcher")).toBeVisible();
 });
 

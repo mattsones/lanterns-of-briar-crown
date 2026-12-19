@@ -59,7 +59,7 @@ export function Chapter5Spike({ state, player, companion, stats, blocked, commit
     atOfficerApproach(s) && isChapter5SignalOfficerOnDeck(s);
   const inspect = () => change(s => canInspectStop(s) ? {
     ...s, view: s.briarhold.investigatorPending ? "investigator" : s.node,
-    ...(s.briarhold.entry && !s.departed ? { feedback: "", beatContext: null } : {}),
+    ...(s.view === "overlook" || s.node === "overlook" && !s.view ? { shelterObservation: undefined, feedback: "", beatContext: null } : s.briarhold.entry && !s.departed ? { feedback: "", beatContext: null } : {}),
   } : s);
   const edges = getChapter5Edges(state);
   const landmark = (node: Chapter5Node) => getChapter5Landmark(state, node) || CH5_NODES[node];
@@ -74,7 +74,7 @@ export function Chapter5Spike({ state, player, companion, stats, blocked, commit
 
   useEffect(() => {
     if (blocked) return;
-    if (state.view === "opening") {
+    if (state.view === "opening" && !state.approachStage) {
       openingLocationRef.current?.focus({ preventScroll: true });
       openingLocationRef.current?.scrollIntoView({ block: "start" });
       return;
@@ -83,7 +83,7 @@ export function Chapter5Spike({ state, player, companion, stats, blocked, commit
       sceneRef.current?.focus({ preventScroll: true });
       sceneRef.current?.scrollIntoView({ block: "start" });
     } else mapRef.current?.scrollIntoView({ block: "nearest" });
-  }, [state.view, blocked, state.feedback, state.goldChannelUncovered, state.briarhold.lanternsRestored, state.brackenAnswered]);
+  }, [state.view, state.approachStage, state.shelterObservation, blocked, state.feedback, state.goldChannelUncovered, state.briarhold.lanternsRestored, state.brackenAnswered]);
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
       if (blocked || event.defaultPrevented) return;
@@ -100,14 +100,9 @@ export function Chapter5Spike({ state, player, companion, stats, blocked, commit
   });
 
   const roll = (stat: string, dc: number, tildaBonus = false) => {
-    const check = resolveSkillCheck(stats, stat, dc);
-    if (tildaBonus && companion.id === "tilda" && isCompanionConscious(companion)) {
-      check.bonus += 2;
-      check.total += 2;
-      check.success = check.total >= dc;
-      check.label = `${stat} Check: ${check.roll} + ${check.bonus} = ${check.total} vs ${dc} (includes Tilda +2)`;
-    }
-    return check;
+    const aid = tildaBonus && companion.id === "tilda" && isCompanionConscious(companion)
+      ? { name: "Tilda", bonus: 1 } : undefined;
+    return resolveSkillCheck(stats, stat, dc, aid);
   };
   const prepareBattle = (kind: Chapter5BattleKind) => {
     if (blocked || stateRef.current.pendingBattle) return;
@@ -133,11 +128,12 @@ export function Chapter5Spike({ state, player, companion, stats, blocked, commit
       briarhold: resolveInvestigatingGuard(s.briarhold, response, check.success),
       feedback: getChapter5GuardNarrative(response, check) };
   });
-  const enter = (route: "receiving-gate", stat: string) => change((s) => {
+  const enter = (spec: typeof CHAPTER_5_CHECKS.receivingPrecision | typeof CHAPTER_5_CHECKS.receivingCharm) => change((s) => {
     if (s.briarhold.entry) return s;
-    const check = stat ? roll(stat, 12) : null;
-    return { ...s, node: "landing", view: "landing", briarhold: enterBriarhold(s.briarhold, route, check?.success),
-      checks: check ? { ...s.checks, receiving: check } : s.checks,
+    const route = "receiving-gate";
+    const check = roll(spec.stat, spec.dc);
+    return { ...s, node: "landing", view: "landing", briarhold: enterBriarhold(s.briarhold, route, check.success),
+      checks: { ...s.checks, receiving: check },
       feedback: getChapter5EntryNarrative(route, check) };
   });
   const rescue = () => {
@@ -189,16 +185,31 @@ export function Chapter5Spike({ state, player, companion, stats, blocked, commit
     view === "cells" ? CHAPTER_5_SCENE_IDS.captives : view === "gathering" ? CHAPTER_5_SCENE_IDS.reunion :
     view === "square" ? CHAPTER_5_SCENE_IDS.homecoming : view === "watchhouse" ? CHAPTER_5_SCENE_IDS.caseWall :
     view === "overlook" ? CHAPTER_5_SCENE_IDS.overlook : `ch5-${view}`;
-  const action = (id: string, label: string, effect: () => void, locked = false) => (
-    <ChoiceButton key={id} choice={{ id: `ch5-${id}`, label, locked: locked || blocked }} onChoose={effect} />
-  );
+  const checks: Record<string, { stat: string; dc: number }> = {
+    "open-culvert-grate": CHAPTER_5_CHECKS.culvertGrate,
+    "enter-precision": CHAPTER_5_CHECKS.receivingPrecision,
+    "enter-heart": CHAPTER_5_CHECKS.receivingCharm,
+    "workshop-sneak-east": CHAPTER_5_CHECKS.workshopSneak,
+    "secure-ledger": CHAPTER_5_CHECKS.ledgerAmbush,
+    "hide": CHAPTER_5_CHECKS.hide,
+    "silent-ambush": CHAPTER_5_CHECKS.silentAmbush,
+    "bluff-guard-bay": CHAPTER_5_CHECKS.guardBluff,
+  };
+  if (state.carriageStage === "set-brake" && !b.lanternsRestored && !state.brakeCheck)
+    checks["rescue-step"] = CHAPTER_5_CHECKS.unlitBrake;
+  const action = (id: string, label: string, effect: () => void, locked = false) => {
+    const aid = ["hide", "silent-ambush", "secure-ledger"].includes(id)
+      && companion.id === "tilda" && isCompanionConscious(companion) ? 1 : 0;
+    return <ChoiceButton key={id} choice={{ id: `ch5-${id}`, label, locked: locked || blocked }}
+      stats={stats} check={checks[id] && { ...checks[id], aid }} onChoose={effect} />;
+  };
   const adjacent = (id: Chapter5Node) => edges.some(([a, c]) => a === state.node && c === id || c === state.node && a === id);
   const mapLeft = Math.min(...nodes.map(id => CH5_NODES[id].x)) - .6;
   const mapTop = Math.min(...nodes.map(id => CH5_NODES[id].y)) - .55;
   const mapWidth = Math.max(...nodes.map(id => CH5_NODES[id].x)) - mapLeft + .6;
   const mapHeight = Math.max(...nodes.map(id => CH5_NODES[id].y)) - mapTop + .75;
   const chooseRoute = (node: "detour" | "hollow") => change(s => walkChapter5MapTo(s, node, companion));
-  const canReviewRoom = b.entry && !state.departed && (state.feedback || state.beatContext !== null);
+  const canReviewRoom = view === "overlook" ? !!(state.feedback || state.shelterObservation) : b.entry && !state.departed && (state.feedback || state.beatContext !== null);
   const movementControls = <div className="mt-3 space-y-2">
     <div className="flex flex-wrap justify-center gap-2" aria-label="Briarhold movement controls">
       <Button aria-label="Move up" disabled={moveDisabled("up")} onClick={() => move(0, -1)}>↑</Button>
@@ -283,11 +294,23 @@ export function Chapter5Spike({ state, player, companion, stats, blocked, commit
         {action("hub-wait", state.hubInterlude === "lamp" ? "Hold still behind the pier until the lamp moves on" : "Stay behind the rack while the bearers pass", () => change(s => resolveChapter5HubPassage(s, "wait")))}
         {state.hubInterlude === "load" ? action("hub-cross", "Cross to the wall recess under the noise of the load", () => change(s => resolveChapter5HubPassage(s, "cross"))) : null}
       </> : null}
-      {view === "opening" ? <>
-        {action("cross-ridge", "Climb silently to the abandoned shelter", () => change((s) => ({ ...s, view: "overlook", feedback: narrative.crossRidge })))}
-      </> : null}
+      {view === "opening" && (!state.approachStage
+        ? action("follow-bearings", "Hood the lantern and follow the ridge bearings", () => change(s => ({ ...s, approachStage: "ridge" })))
+        : state.approachStage === "ridge" ? <>
+          {action("mara-watch", "Ask Mara to watch the lights while you find cover", () => change(s => ({ ...s, approachStage: "mara-watch" })))}
+          {action("hero-watch", "Take the watch and let Mara find cover", () => change(s => ({ ...s, approachStage: "hero-watch" })))}
+        </> : action("cross-ridge", "Climb silently to the abandoned shelter", () => change(s => ({
+          ...s, approachStage: undefined, view: "overlook", feedback: narrative.crossRidge,
+        }))))}
       {view === "overlook" ? <>
-        {!state.recoveryUsed ? action("recover", "Give the party first aid (restore HP once)", () => change((s) => s.recoveryUsed ? s : ({ ...s, recoveryUsed: true, feedback: narrative.recover }),
+        {(["wagon", "water"] as const).map(target => {
+          const selected = state.shelterObservation === target;
+          const label = target === "wagon" ? "Watch the wagon at the gate" : "Trace the water beneath the window";
+          return <ChoiceButton key={target} choice={{ id: "ch5-scout-" + target, label: selected ? "✓ " + label : label,
+            variant: selected ? "primary" : undefined, locked: blocked }}
+            onChoose={() => change(s => ({ ...s, shelterObservation: target, feedback: "", beatContext: null }))} />;
+        })}
+        {!state.recoveryUsed ? action("recover", "Give the party first aid (restore HP once)", () => change((s) => s.recoveryUsed ? s : ({ ...s, shelterObservation: undefined, recoveryUsed: true, feedback: narrative.recover }),
           { player: { ...player, hp: player.maxHp }, companion: companion.recruited ? { ...companion, hp: companion.maxHp } : companion })) : null}
       </> : null}
       {view === "culvert" ? <>
@@ -298,8 +321,8 @@ export function Chapter5Spike({ state, player, companion, stats, blocked, commit
         })) : null}
         {state.checks.culvert?.success ? action("enter-culvert", "Crawl through the opened grate — Quiet", () => change(enterChapter5Culvert)) : null}</> : null}
       {view === "gate" ? <>
-        {action("enter-precision", "Slip behind the wagon", () => enter("receiving-gate", "Precision"))}
-        {action("enter-heart", "Act like authorized workers", () => enter("receiving-gate", "Heart"))}
+        {action("enter-precision", "Slip behind the wagon", () => enter(CHAPTER_5_CHECKS.receivingPrecision))}
+        {action("enter-heart", "Act like authorized workers", () => enter(CHAPTER_5_CHECKS.receivingCharm))}
         {action("assault-gate", "Attack the receiving guards — Alerted", () => prepareBattle("gate"))}
       </> : null}
       {view === "workshopPlan" ? <>

@@ -1,0 +1,194 @@
+[
+  {
+    "title": "Cart rescue",
+    "ids": [
+      "first-grille-sight",
+      "crown-table",
+      "cart-rescue",
+      "immediate-reunion"
+    ],
+    "notes": "Check sightline, table, loading steps, cart seat and wheel direction. Lio starts cuffed. Follow Mara’s reach, the brake and the open cuff through release. Check hands and knees against the cart.",
+    "refs": [
+      "portraits/characters/mara-brindle-portrait-v02.webp",
+      "portraits/characters/lio-recovering-v01.webp",
+      "portraits/enemies/bracken-voss-v01.webp",
+      "maps/briarhold-rescue-open-v02.webp"
+    ]
+  },
+  {
+    "title": "Seal workshop",
+    "ids": [
+      "lower-seal-workshop",
+      "workshop-diversion",
+      "workshop-porter-released"
+    ],
+    "notes": "Follow the lead from the press to Dessa’s hand. Orren stays cuffed until released. Check the right wrist, east doorway and north stair.",
+    "refs": [
+      "portraits/characters/orren-pike-v01.webp",
+      "portraits/characters/dessa-flint-v03.webp",
+      "portraits/characters/mara-brindle-portrait-v02.webp",
+      "maps/briarhold-workshop-v02.webp"
+    ]
+  },
+  {
+    "title": "Records desk",
+    "ids": [
+      "upper-records-room",
+      "records-clerk-released"
+    ],
+    "notes": "Compare Sella’s face, desk, north wall, cuff and light. Verify Mara can reach the desk after the officer is secured.",
+    "refs": [
+      "portraits/characters/sella-reedmere-v03.webp",
+      "portraits/characters/mara-brindle-portrait-v02.webp",
+      "maps/briarhold-records-v06.webp"
+    ]
+  },
+  {
+    "title": "Gate and shelter",
+    "ids": [
+      "same-night-approach",
+      "service-landing",
+      "hub-searching-lamp",
+      "hub-timber-passage"
+    ],
+    "notes": "Keep the night approach concealed. Match the last two views from cover, the travelling lamp and the timber case.",
+    "refs": [
+      "portraits/characters/mara-brindle-portrait-v02.webp",
+      "maps/briarhold-approach-v05.webp",
+      "maps/briarhold-hub-closed-v03.webp"
+    ]
+  },
+  {
+    "title": "Guard bay variants",
+    "ids": [
+      "inner-guard-bay-peek",
+      "inner-guard-bay-peek-one"
+    ],
+    "notes": "Alternate encounter states. The cordon loses one guard, not a chair or the green lamp. Compare both from the same hiding place.",
+    "refs": [
+      "maps/briarhold-hub-closed-v03.webp"
+    ]
+  },
+  {
+    "title": "Signal tower",
+    "ids": [
+      "signal-landing",
+      "signal-landing-open",
+      "signal-platform",
+      "signal-investigator",
+      "bound-guide-shutter"
+    ],
+    "notes": "Check the ladder and stair connections. Distinguish amber guide from green guard light. Verify closed and open states.",
+    "refs": [
+      "maps/briarhold-signal-tower-landing-closed-v06.webp",
+      "maps/briarhold-signal-tower-deck-v06.webp"
+    ]
+  },
+  {
+    "title": "Leaving the court",
+    "ids": [
+      "adjoining-cells",
+      "service-court-rest",
+      "dawn-departure"
+    ],
+    "notes": "Track Hesta’s injury and the rescued cast. Check time of day, bandages, luggage and who supports Lio.",
+    "refs": [
+      "portraits/characters/mara-brindle-portrait-v02.webp",
+      "portraits/characters/lio-recovering-v01.webp",
+      "portraits/characters/hesta-brookward-v01.webp",
+      "portraits/characters/sella-reedmere-v03.webp",
+      "portraits/characters/orren-pike-v01.webp",
+      "maps/briarhold-hub-open-v03.webp"
+    ]
+  },
+  {
+    "title": "Rainroot routes",
+    "ids": [
+      "garrick-clearing",
+      "high-fir-trail",
+      "tusker-hollow",
+      "return-bridge"
+    ],
+    "notes": "The ridge and hollow are alternatives. Follow Garrick’s patched cape, daylight, the intact bridge and the siblings’ footing.",
+    "refs": [
+      "portraits/characters/mara-brindle-portrait-v02.webp",
+      "portraits/characters/lio-recovering-v01.webp",
+      "portraits/characters/garrick-reed-v02.webp",
+      "maps/rainroot-west-ridge-v01.webp",
+      "maps/rainroot-high-trail-v01.webp"
+    ]
+  },
+  {
+    "title": "Homecoming",
+    "ids": [
+      "return-bridge",
+      "bramblecross-welcome",
+      "private-case-reading"
+    ],
+    "notes": "Count Lio once. Compare the siblings and the residents. Check witness placement and the die, chip, wax impression and folded papers on the table.",
+    "refs": [
+      "portraits/characters/mara-brindle-portrait-v02.webp",
+      "portraits/characters/lio-recovering-v01.webp",
+      "portraits/characters/enna-portrait-v03.webp",
+      "portraits/characters/hollis-portrait-v02.webp",
+      "portraits/characters/quill-pebbleturn-portrait-v02.webp",
+      "portraits/characters/mayor-anwen-portrait-v02.webp",
+      "maps/bramblecross-town-map-v02.webp"
+    ]
+  },
+  {
+    "title": "1 · Evidence",
+    "ids": [
+      "early/bramblecross-watchhouse-case-wall-scene",
+      "early/root-cellar-evidence-wall-scene"
+    ],
+    "notes": "Two separate sites. Compare the evidence on display, available light and what the party can infer at each location.",
+    "refs": [
+      "portraits/characters/enna-portrait-v03.webp",
+      "maps/bramblecross-town-map-v02.webp",
+      "maps/root-cellar-map-v01.webp"
+    ]
+  },
+  {
+    "title": "2 · Three doors",
+    "ids": [
+      "early/eddens-three-door-drawing-scene",
+      "early/three-doors-threshold",
+      "early/lantern-door-closeup",
+      "early/no-handle-door-closeup"
+    ],
+    "notes": "Compare Edden’s sketch with the actual threshold. Follow door order, lantern placement and the absence of a handle.",
+    "refs": [
+      "portraits/characters/edden-vale-portrait-v02.webp",
+      "maps/westroot-trail-map-v04.webp"
+    ]
+  },
+  {
+    "title": "3 · Split Hall",
+    "ids": [
+      "early/split-hall-hold-debate-scene",
+      "early/witness-stones-public-renewal-scene",
+      "early/split-hall-resolution-scene"
+    ],
+    "notes": "Compare the two gatherings around the public renewal. Check recognizable faces, clothing, changed attitudes and space for the speakers.",
+    "refs": [
+      "portraits/characters/bramwell-gatehand-portrait-v02.webp",
+      "portraits/characters/noma-greenstill-portrait-v03.webp",
+      "portraits/characters/quill-pebbleturn-portrait-v02.webp",
+      "maps/westroot-hub-map-v02-open-stones.webp"
+    ]
+  },
+  {
+    "title": "4 · Listening Mile",
+    "ids": [
+      "early/listening-mile-first-hood-scene",
+      "early/listening-mile-third-hood-scene"
+    ],
+    "notes": "Separate posts on the same road. Compare Mara, light sources, brass hoods and their relationship to the tunnel walls.",
+    "refs": [
+      "portraits/characters/mara-brindle-portrait-v02.webp",
+      "maps/listening-mile-first-hood-map-v01.webp",
+      "maps/listening-mile-third-hood-map-v01.webp"
+    ]
+  }
+]

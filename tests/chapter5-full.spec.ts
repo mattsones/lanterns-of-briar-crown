@@ -45,6 +45,8 @@ async function win(page: Page, ordinary = false) {
     if (await claim.isVisible()) { await claim.click(); return; }
     const resolve = page.getByRole("button", { name: /^Roadwarden's Resolve/ });
     if (ordinary && await resolve.isEnabled()) await resolve.click();
+    else if (ordinary && await attack.filter({ hasText: "Anticipated" }).isVisible())
+      await page.getByRole("button", { name: /^Strike/ }).click();
     else await attack.click();
   }
   throw new Error("Battle did not reach victory.");
@@ -59,8 +61,14 @@ function gathered(): Chapter5SaveState {
     workshopResolved: true, workshopResolution: "surrendered", cellsOpened: true, porterFreed: true, wardenFreed: true,
     evidence: ["transfer-ledger", "genuine-office-instruction", "false-seals", "examiner-transfer-record"], examinerLeadLearned: true, siblingsReunited: true };
 }
-async function finishCleanup(page: Page) {
+async function finishCleanup(page: Page, expectGrowth = false) {
+  await expect(page.getByRole("dialog", { name: "Level Up!" })).toHaveCount(0);
   await a(page, "continue-rescue").click();
+  if (expectGrowth) {
+    await page.getByRole("dialog", { name: "Level Up!" }).getByRole("button", { name: /Fortitude/ }).click();
+    await page.getByRole("button", { name: "Confirm growth" }).click();
+    expect((await saved(page)).player).toMatchObject({ level: 5, xp: 33 });
+  }
   await expect(page.getByTestId("ch5-feedback")).toHaveCount(0);
   await page.getByRole("button", { name: "Move left", exact: true }).click();
   await expect(page.getByTestId("ch5-painted-map")).toHaveAttribute("data-map-position", "r05");
@@ -139,7 +147,12 @@ async function walkHighTrail(page: Page, camp: () => Promise<void>) {
 async function brewWithHesta(page: Page, recipe: "upgrade" | "direct") {
   await a(page, "craft-with-hesta").click();
   const modal = page.getByRole("dialog", { name: "Craft with Hesta" });
-  await modal.locator(`[data-recipe-id="${recipe}"]`).getByRole("button", { name: "Craft", exact: true }).click();
+  const card = modal.locator(`[data-recipe-id="${recipe}"]`);
+  await expect(card).toContainText("100% chance");
+  await expect(card).toContainText("Hesta makes sure your first brew works.");
+  await expect(card).toContainText(/Silverleaf · \d+ held \/ 1 needed/);
+  await card.getByRole("button", { name: "Craft", exact: true }).click();
+  await expect(card).not.toContainText("Hesta makes sure your first brew works.");
   await expect(modal.getByRole("status")).toContainText("You bottle one Silver Fizzpop");
   await expect(modal.getByRole("status")).toContainText("from Hesta");
   await modal.getByRole("button", { name: "Close", exact: true }).click();
@@ -205,11 +218,13 @@ async function finishTown(page: Page) {
 test("full chapter from the title: ordinary quiet puzzle route, rescue, safe return, and private ending", async ({ page }) => {
   test.setTimeout(150_000);
   await page.addInitScript(() => { Math.random = () => .5; });
-  await page.goto("/"); await page.getByRole("button", { name: "Begin Chapter 5 Playtest", exact: true }).click();
+  await page.goto("/?tools=1"); await page.getByRole("button", { name: "Begin Chapter 5 Playtest", exact: true }).click();
   await page.getByTestId("open-adventure-menu").click();
   await page.getByRole("button", { name: "Companion", exact: true }).click();
   await page.getByLabel("Companion battle order").selectOption("Defend Me");
   await page.getByRole("button", { name: "Close Adventure Menu", exact: true }).click();
+  await a(page, "follow-bearings").click();
+  await a(page, "hero-watch").click();
   await a(page, "cross-ridge").click(); await a(page, "recover").click(); await back(page);
   await go(page, "ridge", "runoff", "culvert"); await inspect(page);
   await a(page, "open-culvert-grate").click(); await a(page, "enter-culvert").click();
@@ -249,9 +264,7 @@ test("full chapter from the title: ordinary quiet puzzle route, rescue, safe ret
   for (let i = 0; i < 3; i++) await a(page, "rescue-step").click();
   await expect(page.getByTestId("ch5-scene-narrative")).toContainText("Still you");
   await expect(page.getByTestId("ch5-scene-narrative")).not.toContainText("Mara stays beside Lio after the restraint has opened");
-  await page.getByRole("dialog", { name: "Level Up!" }).getByRole("button", { name: /Resolve/ }).click();
-  expect((await saved(page)).player).toMatchObject({ level: 5, xp: 33 });
-  await finishCleanup(page);
+  await finishCleanup(page, true);
   await reload(page); await expect(a(page, "pack-supplies")).toHaveCount(0);
   await walkToFork(page); await a(page, "safe-detour").click();
   const trailMap = page.getByTestId("ch5-painted-map");

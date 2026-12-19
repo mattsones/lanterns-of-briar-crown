@@ -629,6 +629,12 @@ export function FoldedMapGraybox({ flags, setFlags, close, onTraceOutcome, onCon
                 </>
               ) : null}
               <div>{feedback}</div>
+              {!solved && flags.cellarMuralUnderstood && (
+                <details className="mt-2 text-sm">
+                  <summary className="cursor-pointer font-semibold">Recall the Bramblecross cellar mural</summary>
+                  <p className="mt-1">Your sketch shows how the broken arrows met. Start with the front face up and fold the left edge halfway in. One fold remains.</p>
+                </details>
+              )}
             </div>
             {solved && onContinue ? (
               <Button

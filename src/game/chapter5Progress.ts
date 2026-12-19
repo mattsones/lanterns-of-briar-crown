@@ -178,7 +178,7 @@ export function brewChapter5SilverFizzpop(s: Chapter5SaveState, player: Player, 
   const total = check.total + hestaBonus;
   const craftBonus = check.bonus < 0 ? `- ${Math.abs(check.bonus)}` : `+ ${check.bonus}`;
   const assisted = { ...check, bonus: check.bonus + hestaBonus, total, success: total >= spec.dc,
-    label: `Craft check: ${check.roll} roll ${craftBonus} from Craft + ${hestaBonus} from Hesta = ${total} vs DC ${spec.dc}.` };
+    label: `Craft check: ${check.roll} on 2d6 ${craftBonus} from Craft + ${hestaBonus} from Hesta = ${total} vs DC ${spec.dc}.` };
   const unassisted = `Without Hesta: ${check.total} vs DC ${spec.dc}${check.success ? "." : " (short of the target)."}`;
   return { ...s, silverFizzpopRecipe: recipe, silverFizzpopAttempts: s.silverFizzpopAttempts + 1, checks: { ...s.checks, silverFizzpop: assisted },
     feedback: `${assisted.label} ${unassisted} ${assisted.success ? CHAPTER_5_AFTERMATH.brewSilverFizzpop : CHAPTER_5_AFTERMATH.spoilSilverleaf}` };

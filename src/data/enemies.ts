@@ -1,3 +1,4 @@
+import { enemyTraits } from "../game/contact";
 const DEFAULT_ATTACK_A = { count: 1, sides: 6, bonus: 1 };
 const DEFAULT_ATTACK_B = { count: 1, sides: 6, bonus: 2 };
 
@@ -274,6 +275,9 @@ export function buildEnemy(enemyId) {
 
   return {
     name: enemy.name,
+    traits: enemyTraits(enemyId),
+    readsAttacks: ["briar_roadwatcher", "briar_cargo_runner", "seal_forged_sentry",
+      "briar_relay_guard", "crown_whisperer", "bracken_voss", "thornseal_guard"].includes(enemyId),
     icon: enemy.icon,
     artwork: enemy.artwork,
     hp: enemy.hp,

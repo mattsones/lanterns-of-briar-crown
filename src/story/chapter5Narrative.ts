@@ -107,21 +107,40 @@ export function getChapter5SceneParagraphs(state: Chapter5SaveState, companion?:
   const b = state.briarhold;
   let paragraphs: string[] = [];
   switch (state.view) {
-    case "opening": paragraphs = [
-      "The Relay's overturned lamp still smells of scorched oil when you leave the captured ledger behind. Its surviving columns have given you a place in the Rainroot woods and the bearings of a ridge from which to find it. Beside Lio's transfer row, the instruction to move the prisoners before dawn is written in the same careful hand as the ordinary cargo entries. Mara reads that line once more, pressing a finger beside her brother's name before she follows you into the night.",
-      "Beyond the station, the path narrows between wet roots and shoulder-high fern. You keep your light hooded as you climb, stopping at breaks in the trees to match the ridge against the coordinates. Farther east, a few honest road lanterns show through the Rainroot canopy; ahead of you, behind a low bank of stone, green light leaks through shutters that close whenever anyone passes beneath them.",
-      "Mara draws Lio's blue courier knot snug around her wrist so its loose end cannot catch on a branch. She has been quiet since the ledger, but when the waystation's receiving bell reaches you through the trees, she moves alongside you. “He told us to follow clever,” she whispers. “I am trying.”",
-      "Through the firs below, a wagon track curves down to a gate in the station wall. A moving lamp throws the gateposts into view, then passes behind a stack of cargo. The path beneath your feet joins that track beyond the next stand of trees. You raise a hand and stop behind a root bank, letting your breathing settle while Mara crouches beside you. You have barely glimpsed the men watching the gate. Before going closer, you need somewhere to collect yourselves, check the party, and watch long enough to make a plan.",
-      "You turn to search the slope above the path. Mara touches your sleeve and points between two leaning firs: a broken stone wall stands on a higher shelf, with the remains of a timber roof sagging behind it. Old paving slabs are stacked beside its empty doorway; it looks like a shelter left by roadworkers. From behind that wall, you would have cover and a view down toward the station. You follow her pointing hand, then sweep two fingers along the line of trees leading uphill. She nods and gathers the loose end of her strap against her chest, ready to follow.",
-    ]; break;
-    case "overlook": paragraphs = [
-      "The shelter's roof has fallen inward, leaving a dry pocket beneath the surviving wall. From there you can see Briarhold fitted into the hillside: an old stone waystation with its public lantern brackets hooded in thorn-shaped iron. Night lies thick in the firs, but the yard is still at work. A receiving wagon stands below the gate while men unload bundled poles and folded canvas. Farther inside, someone holds a lamp beneath a second wagon as its driver tests the wheels. “Last load before first light,” a voice calls from the gate. “Get those screens fitted.” A heavy clunk answers from a low, warmly lit window.",
-      "Below the low window, a ribbon of runoff slips between pale drainage stones and disappears beneath the station wall. The channel takes a longer route than the gate, but the guards' lamps never reach it. Higher up, three narrow openings face the yard, each with an outer shutter and a colored glimmer behind it. A worker pauses with a bundle against his knee and looks up at them; when a shutter lifts, he carries the bundle toward the gate.",
-      state.recoveryUsed
-        ? "Fresh bandages sit securely beneath your clothing, and the party's first-aid supplies have already done their work. Mara checks the paths while you adjust straps and put away anything that could knock against stone. The shelter remains a useful place to survey the gate before descending, but you have used its one recovery pause."
-        : "Here, hidden by the wall, there is time for food, water, and fresh bandages before the approach. Once you are ready, you can descend toward the receiving wagon or follow the runoff to look for a service entrance. The drainage channel lies below the guards' view, while the wagon offers cover that shifts whenever the driver moves his load.",
-      chapter5CompanionBeat(companion, "approach"),
-    ]; break;
+    case "opening": {
+      if (!state.approachStage) return [
+        "The Relay's overturned lamp still smells of scorched oil. The surviving columns of the ledger have given you a place in the Rainroot woods and the bearings of a ridge from which to find it. Beside Lio's transfer row, the instruction to move the prisoners before dawn is written in the same careful hand as the ordinary cargo entries. Mara reads that line once more, pressing a finger beside her brother's name.",
+      ];
+      if (state.approachStage === "ridge") return [
+        "You hood your lantern and leave the ledger behind. Mara slips out beside you. Wet ferns brush your shoulders as you climb. At a break in the trees you check the bearings again. The road lanterns are off to the east, just where you expected. Ahead, green light spills through a row of shutters and vanishes as a shadow crosses beneath them.",
+        "A bell sounds below. Mara draws Lio’s blue courier knot tight around her wrist. “He told us to follow clever,” she whispers. “I am trying.”",
+      ];
+      return [
+        state.approachStage === "mara-watch"
+          ? "“Watch those lights for me,” you whisper. You part the ferns and find a hollow behind a bank of roots. As you crouch beside her, Mara touches your sleeve. “There. Watch where the lamp goes.”"
+          : "“I’ll watch the lights,” you whisper. “Find us somewhere to hide.” Mara takes two careful steps, then beckons you down behind a bank of roots. Through a gap in the firs you catch a lamp swinging below.",
+        "The lamp lights up a pair of gateposts and the men beside a wagon track, then disappears behind a stack of cargo. The path under your feet runs straight down to that track.",
+        "Mara points uphill between two leaning firs. A timber roof sags behind a broken stone wall. Beside the empty doorway, someone has stacked old paving slabs. From up there you could watch the gate without showing so much as a boot.",
+      ];
+    }
+    case "overlook": {
+      const aside = chapter5CompanionBeat(companion, "approach");
+      if (state.shelterObservation === "wagon") return [
+        "Men unload poles and folded canvas beneath lantern brackets hooded in thorn-shaped iron. A second driver tests his wheels by lamplight. “Last load before first light,” a man calls. “Get those screens fitted.”",
+        "A worker waits with a bundle on his knee, watching three narrow shutters above the yard. A gleam of color appears behind one. He shoulders the bundle and moves. For a few steps the wagon hides the approach from the guards.",
+        companion?.id === "tilda" ? aside : "",
+      ].filter(Boolean);
+      if (state.shelterObservation === "water") return [
+        companion?.id === "moss" && aside || "A thread of water slides between pale stones and disappears beneath the station wall.",
+        "You follow the channel downhill with your eyes. The guards’ lamplight sweeps the wagon track twice. Both times it falls short of the water.",
+        "Mara leans close. “Long way round,” she whispers, “but I’d rather have wet socks than an audience.”",
+        companion?.id === "rowan" ? aside : "",
+      ].filter(Boolean);
+      return [
+        state.recoveryUsed ? "The fresh bandages hold snug beneath your straps." : "The shelter's roof has fallen in, but a dry pocket remains behind the wall.",
+        "Below, a wagon creaks toward the gate. Water glints beneath a low window. A heavy clunk rattles the frame. Mara peeps over the stones. “Which bit did you want to watch?” she whispers.",
+      ];
+    }
     case "ridge": paragraphs = [
       "The path drops from the shelter beneath a stand of leaning firs. Through their branches the receiving gate looks close enough to touch, but a wash of lamplight lies across the last open stretch. You crouch behind a root bank while the wagon driver shifts his reins, waiting to see which guard follows the movement.",
       "Mara presses her palm against your arm and points downhill. Water has darkened a second trail beneath the low window, where discarded cord has snagged on the fern stalks. You can stay on the ridge toward the gate or follow the runoff down along the darker side of the wall.",
@@ -357,7 +376,7 @@ export function getChapter5WorkshopDiversion(porterAtWorkshop: boolean): string 
 }
 
 export const CHAPTER_5_ACTION_NARRATIVE = {
-  crossRidge: "You climb toward the shelter in silence, keeping the fir trunks between you and the lamps below. At a patch of loose stone you turn and hold out a hand; Mara takes it, placing her boots where yours have found firm ground. A low gesture brings her beneath the broken wall, and you ease through the empty doorway after her. Ferns push between the old paving slabs, and fallen roof timbers lie undisturbed across the floor. You settle together behind the surviving masonry, let your breathing quiet, and look down toward the gate to begin working out a way inside.",
+  crossRidge: "At the loose stones you hold out a hand. Mara takes it and plants her boots where yours found firm ground. You slip through the empty doorway together.",
   recover: "You unpack water and clean wrappings in the shelter's dry pocket, laying your buckles on a folded cloth. Mara helps bind the worst injuries while the wagon below advances a few feet through the gate. By the time you put the supplies away, the party's HP is restored and the straps sit securely over the fresh bandages.\n\nYou take a steadying breath and ready yourself for the quiet climb back down to the path.",
   takeShim: "You lift the spring tool from its hook while Mara holds the neighboring tools apart to keep them from chiming together. She tests the thin tip against her thumb, then wraps it in a strip of cloth. “That will get behind an ordinary drawer latch,” she whispers, slipping the lock shim into her pocket.",
   retrieveShimAfterDiversion: "From behind the cooling rack, you wait until the supervisor turns to check the quenching trough and the laborer leans into the next stroke. On the clack of the press, Mara slips to the hook beside the lamp, lifts the thin shim, and ducks back beside you. “This should reach the drawer catch,” she whispers.",
@@ -423,7 +442,7 @@ export function getChapter5LedgerAmbushNarrative(check: SkillCheckResult, alert:
 
 export function getChapter5EntryNarrative(route: "culvert" | "receiving-gate", check: SkillCheckResult | null): string {
   if (route === "culvert") return "You crawl through the grate along the dry edge of the drain. Past the workshop, a short ladder leads up to a timber hatch. You lift it and climb into a sheltered court beside a covered cistern. Mara follows and crouches beside you. A passage to the right leads up to the service landing. Briarhold remains Quiet.";
-  const action = check.stat === "Heart"
+  const action = check.stat === "Charm" || check.stat === "Heart"
     ? "You step beside the load as though you have been sent to help, taking hold of a bundle before either guard can ask why you are here. Mara follows your lead, keeping her face turned toward the work."
     : "You move with the wagon while its stacked sacks hide you from the tally lamp. Mara keeps close to the wall, matching your pauses whenever a guard lifts his head.";
   return `${action}\n\n${check.success

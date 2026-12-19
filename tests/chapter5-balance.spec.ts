@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { parseDiskSaveText, STORAGE_KEY } from "../src/game/save";
 import { COMPANION_OPTIONS } from "../src/data/companions";
@@ -9,7 +9,18 @@ test.describe.configure({ mode: "parallel" });
 // Byte-for-byte copy of the owner's pending-boss export, not a boosted fixture.
 const checkpoint = () => parseDiskSaveText(readFileSync("tests/fixtures/chapter5-alerted-owner.json", "utf8")).payload;
 
-for (const attackStyle of ["hammer", "mixed"] as const) for (const seed of [11, 23, 41]) {
+// Use only the warning shown to the player. Hammer-first favors breaking
+// defenses, while mixed prefers Rootbind whenever the enemy is unguarded.
+async function attack(battle: Locator, preferHammer: boolean) {
+  const slam = battle.getByRole("button", { name: /^Pebbleknock Slam/ });
+  const bind = battle.getByRole("button", { name: /^Rootbind/ });
+  const preferred = preferHammer ? slam : bind;
+  const anticipated = await preferred.filter({ hasText: "Anticipated" }).isVisible();
+  await (anticipated ? (preferHammer ? bind : slam) : preferred).click();
+  return Number(anticipated);
+}
+
+for (const attackStyle of ["hammer-first", "mixed"] as const) for (const seed of [11, 23, 41]) {
   test(`exact owner checkpoint remains winnable with ${attackStyle} attacks and mixed targets, seed ${seed}`, async ({ page }) => {
     test.slow();
     const phone = attackStyle === "mixed" && seed === 41;
@@ -34,6 +45,7 @@ for (const attackStyle of ["hammer", "mixed"] as const) for (const seed of [11, 
     let rowanDowns = 0;
     let rowanWasDown = false;
     let itemsUsed = 0;
+    let switches = 0;
     let turns = 0;
     for (; turns < 60; turns++) {
       const heroHP = await hp("Hero HP");
@@ -63,23 +75,24 @@ for (const attackStyle of ["hammer", "mixed"] as const) for (const seed of [11, 
             await guards.nth(0).isEnabled() ? guards.nth(0) : guards.nth(1);
           await target.click();
           const targetGuard = Number((await target.innerText()).match(/Guard:\s*(\d+)/)?.[1] || 0);
-          await battle.getByRole("button", { name: attackStyle === "mixed" && targetGuard === 0 ? /^Rootbind/ : /^Pebbleknock Slam/ }).click();
+          switches += await attack(battle, attackStyle === "hammer-first" || targetGuard > 0);
         }
       }
       await page.clock.runFor(1600);
     }
     await expect(battle.getByRole("button", { name: "Claim Victory", exact: true })).toBeVisible();
     expect(rowanWasHit, "The RNG must exercise attacks on Rowan, not only Liam").toBe(true);
-    const result = { attackStyle, seed, turns, heroHP: await hp("Hero HP"), rowanHP: await hp("Companion HP"), itemsUsed, rowanDowns };
+    if (attackStyle === "hammer-first") expect(switches, "Trained enemies should anticipate repeated hammer blows").toBeGreaterThan(0);
+    const result = { attackStyle, seed, turns, heroHP: await hp("Hero HP"), rowanHP: await hp("Companion HP"), itemsUsed, rowanDowns, switches };
     console.log("OWNER_BOSS_RESULT", JSON.stringify(result));
     if (seed === 23 && attackStyle === "mixed") {
       await battle.evaluate(element => { element.scrollTop = 0; });
-      await page.screenshot({ path: "test-results/ch5-owner-checkpoint-victory.png" });
+      await page.screenshot({ path: test.info().outputPath("ch5-owner-checkpoint-victory.png") });
     }
     if (phone) {
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await battle.evaluate(element => { element.scrollTop = 0; });
-      await page.screenshot({ path: "test-results/ch5-owner-checkpoint-phone.png" });
+      await page.screenshot({ path: test.info().outputPath("ch5-owner-checkpoint-phone.png") });
     }
     await battle.getByRole("button", { name: "Claim Victory", exact: true }).click();
     await expect(page.locator('[data-choice-id="ch5-rescue-step"]')).toBeVisible();
@@ -139,6 +152,7 @@ for (const setup of ["prepared", "unprepared"] as const) {
         const readHP = async (label: string) => Number((await battle.getByText(label, { exact: true }).locator("..").innerText()).match(/(\d+)\/\d+/)![1]);
         const claim = battle.getByRole("button", { name: "Claim Victory", exact: true });
         let itemsUsed = 0;
+        let switches = 0;
         let companionItemsUsed = 0;
         let turns = 0;
         let minCompanionHP = companionHP;
@@ -148,8 +162,11 @@ for (const setup of ["prepared", "unprepared"] as const) {
           expect(heroHP, `${name}, ${setup}, seed ${seed}, turn ${turns}, ${itemsUsed} items used`).toBeGreaterThan(0);
           const recovery = battle.getByRole("button", { name: /^Rootbread Respite/ });
           const canRecover = await recovery.isEnabled();
+          // Moss heals himself each turn. Reserve the second of his two items for a revival.
+          const companionNeedsItem = currentCompanionHP <= 5 &&
+            (id !== "moss" || companionItemsUsed === 0 || currentCompanionHP === 0);
           const healWho = !canRecover && heroHP <= 23 ? `Use on ${payload.player.name}`
-            : !canRecover && currentCompanionHP <= 5 && heroHP >= 28 && companionItemsUsed < 2 ? `Give to ${name}` : null;
+            : !canRecover && companionNeedsItem && heroHP >= 28 && companionItemsUsed < 2 ? `Give to ${name}` : null;
           let usedItem = false;
           if (healWho) {
             const items = battle.getByRole("button", { name: "Items", exact: true });
@@ -176,13 +193,13 @@ for (const setup of ["prepared", "unprepared"] as const) {
                 await sentry.isEnabled() ? sentry : await bracken.isEnabled() ? bracken : firstGuard;
               await target.click();
               const targetGuard = Number((await target.innerText()).match(/Guard:\s*(\d+)/)?.[1] || 0);
-              await battle.getByRole("button", { name: !targetGuard ? /^Rootbind/ : /^Pebbleknock Slam/ }).click();
+              switches += await attack(battle, targetGuard > 0);
             }
           }
           await page.clock.runFor(1600);
         }
         await expect(claim).toBeVisible();
-        console.log("COMPANION_BOSS_RESULT", JSON.stringify({ id, setup, seed, turns, itemsUsed, minCompanionHP,
+        console.log("COMPANION_BOSS_RESULT", JSON.stringify({ id, setup, seed, turns, itemsUsed, minCompanionHP, switches,
           heroHP: await readHP("Hero HP"), companionHP: await readHP("Companion HP") }));
         await claim.click();
         await expect(page.locator('[data-choice-id="ch5-rescue-step"]')).toBeVisible();

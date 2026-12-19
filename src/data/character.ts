@@ -53,9 +53,10 @@ export const STAT_ORDER = ["Might", "Guard", "Agility", "Precision", "Vitality",
 export const BASE_STATS = Object.fromEntries(STAT_ORDER.map((stat) => [stat, 3]));
 export const HERO_XP_CURVE = { 1: 32, 2: 70, 3: 115, 4: 165, 5: 230 };
 export const HERO_GROWTH_OPTIONS = [
-  { id: "power", name: "Power", icon: "⚔️", bonuses: { Might: 1, Precision: 1 }, description: "Hit harder and land cleaner strikes." },
-  { id: "resolve", name: "Resolve", icon: "🛡️", bonuses: { Guard: 1, Will: 1 }, description: "Stand firm against fear, pressure, and heavy blows." },
-  { id: "cleverness", name: "Cleverness", icon: "🧠", bonuses: { Wit: 1, Instinct: 1 }, description: "Read patterns faster and notice what others miss." },
-  { id: "heart", name: "Heart", icon: "💛", bonuses: { Heart: 1, Charm: 1 }, description: "Lead with kindness, courage, and trust-building presence." },
-  { id: "craft", name: "Craft", icon: "🛠️", bonuses: { Craft: 1, Grit: 1 }, description: "Improve practical skill, toughness, and hands-on problem solving." },
+  { id: "power", artwork: "power", name: "Power", icon: "⚔️", bonuses: { Might: 1, Precision: 1 } },
+  { id: "fortitude", artwork: "resolve", name: "Fortitude", icon: "🛡️", bonuses: { Guard: 1, Vitality: 1 } },
+  { id: "finesse", artwork: "finesse", name: "Finesse", icon: "🪶", bonuses: { Agility: 1, Instinct: 1 } },
+  { id: "insight", artwork: "cleverness", name: "Insight", icon: "🧠", bonuses: { Wit: 1, Will: 1 } },
+  { id: "spirit", artwork: "heart", name: "Spirit", icon: "💛", bonuses: { Heart: 1, Charm: 1 } },
+  { id: "resourcefulness", artwork: "craft", name: "Resourcefulness", icon: "🛠️", bonuses: { Craft: 1, Grit: 1 } },
 ];

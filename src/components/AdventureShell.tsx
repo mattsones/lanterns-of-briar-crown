@@ -1,3 +1,4 @@
+import { reviewTools } from "../game/reviewTools";
 import { useEffect, useRef, type ReactNode } from "react";
 import { CompanionPortrait } from "./CompanionPortrait";
 import { HeroArtwork } from "./HeroArtwork";
@@ -13,7 +14,11 @@ const PLAYER_MENU_TABS = [
   ["crafting", "Recipes"],
 ];
 
-const GLANCE_STATS = ["Might", "Guard", "Agility", "Wit"];
+const GLANCE_STATS = [
+  "Might", "Guard", "Agility", "Precision",
+  "Vitality", "Will", "Wit", "Instinct",
+  "Charm", "Heart", "Craft", "Grit",
+];
 
 export function AdventureStatusRail({
   player,
@@ -89,7 +94,7 @@ export function AdventureStatusRail({
           </div>
         )}
 
-        <div className="mt-3 grid grid-cols-4 gap-2">
+        <div className="relative mt-3 grid grid-cols-4 gap-2">
           {GLANCE_STATS.map((stat) => (
             <StatBadge key={stat} label={stat} value={derivedStats[stat]} />
           ))}
@@ -200,7 +205,7 @@ export function AdventureWorkspace({
               {label}
             </button>
           ))}
-          {import.meta.env.DEV ? (
+          {reviewTools ? (
             <details className="adventure-workspace-more" open={tab === "dev"}>
               <summary>More</summary>
               <button
@@ -261,7 +266,7 @@ export function CharacterWorkspace({
 
         <section>
           <h3 className="mb-3 text-lg font-semibold">Full character stats</h3>
-          <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+          <div className="relative grid grid-cols-3 gap-2 sm:grid-cols-4">
             {statOrder.map((stat) => (
               <StatBadge
                 key={stat}

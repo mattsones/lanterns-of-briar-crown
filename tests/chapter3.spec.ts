@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import { MAPS } from "../src/data/maps";
 import { getMapVisualConfig } from "../src/data/mapVisuals";
 import { buildVisitedMap } from "../src/game/map";
-import { STORAGE_KEY } from "../src/game/save";
+import { STORAGE_KEY, SAVE_SLOTS_KEY } from "../src/game/save";
 import { buildDefaultCompanion, buildDefaultFlags, buildPlayer } from "../src/game/state";
 
 async function move(page, direction, count = 1) {
@@ -50,7 +50,7 @@ async function navigateWestroot(page, start, target, { holdOpen = false } = {}) 
 
 test("the title screen loads the canonical Chapter 4-ready fixture", async ({ page }) => {
   await page.addInitScript(() => window.localStorage.clear());
-  await page.goto("/");
+  await page.goto("/?tools=1");
   await page.getByRole("button", { name: "Begin Chapter 4 Playtest" }).click();
 
   await expect(page.getByRole("heading", { name: MAPS.westrootHub.name })).toBeVisible();
@@ -163,7 +163,7 @@ test("illustrated dialogue keeps its opening copy visible across supported viewp
 
   for (const viewport of viewports) {
     await page.setViewportSize(viewport);
-    await page.goto("/");
+    await page.goto("/?tools=1");
     await page.evaluate(() => window.localStorage.clear());
     await page.reload();
     await page.getByRole("button", { name: "Begin Chapter 3 Playtest" }).click();
@@ -188,7 +188,7 @@ test("illustrated dialogue keeps its opening copy visible across supported viewp
 test("Chapter 3 real fixture runs uninterrupted through the witnessed Westroot ending", async ({ page }) => {
   test.setTimeout(120_000);
   await page.addInitScript(() => window.localStorage.clear());
-  await page.goto("/");
+  await page.goto("/?tools=1");
   await page.getByRole("button", { name: "Begin Chapter 3 Playtest" }).click();
 
   await expect(page.getByRole("heading", { name: MAPS.westrootHub.name })).toBeVisible();
@@ -252,7 +252,7 @@ test("Chapter 3 real fixture runs uninterrupted through the witnessed Westroot e
   await expect(page.getByText("Names first, questions after bread. Better.")).toBeVisible();
   await expect(page.getByRole("button", { name: /Rootbread Promise/ })).toHaveCount(0);
   await page.getByRole("button", { name: "Thank you. We are looking for Lio Brindle." }).click();
-  await expect(page.getByText("ordinary checkpoint tray")).toBeVisible();
+  await expect(page.getByText("ordinary checkpoint tray")).toContainText("Rootbread Promise");
   await page.getByRole("button", { name: "Ask Lume something else." }).click();
   await page.getByRole("button", { name: "You called it the Rootbread Promise. What does it ask of Westroot?" }).click();
   await page.getByRole("button", { name: "Follow the Rootbread clue at the Transfer Checkpoint." }).click();
@@ -265,11 +265,13 @@ test("Chapter 3 real fixture runs uninterrupted through the witnessed Westroot e
     /rootbread-transfer-checkpoint-scene-v01\.webp/,
   );
   await expect(page.getByText("wash basin, airing rack, inspection bench, and account rail")).toBeVisible();
+  await expect(page.getByRole("dialog")).not.toContainText("Lio");
   await page.getByRole("button", { name: "What did the courier look like?" }).click();
+  await expect(page.getByTestId("dialogue-scene-image")).not.toHaveAttribute("alt", /Lio/);
   await expect(page.getByText(/His hands were free so he would look like an ordinary courier/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Restock the tray for the next traveler." })).toHaveCount(0);
   await page.getByRole("button", { name: "Ask the child something else." }).click();
-  await page.getByRole("button", { name: "How did Lio manage to mark the cup?" }).click();
+  await page.getByRole("button", { name: "Did you see how the knot got there?" }).click();
   await expect(page.getByText("That is Lio's knot. He ate here.")).toBeVisible();
   await page.getByRole("button", { name: "Restock the tray for the next traveler." }).click();
   await expect(page.getByText("The Rootbread Promise reached Lio. XP +6").first()).toBeVisible();
@@ -390,6 +392,9 @@ test("Chapter 3 real fixture runs uninterrupted through the witnessed Westroot e
   await expect(page.getByRole("dialog")).toHaveAttribute("data-content-layout", "stacked");
   await expect(page.getByText("Westroot restores one surface compact: Bramblecross")).toBeVisible();
   await expect(page.getByText("The room answers with a single audible gasp.")).toBeVisible();
+  await page.getByRole("button", { name: "Ask who can cross the First Gate now." }).click();
+  await expect(page.getByText("The First Gate stays guarded.")).toBeVisible();
+  await expect(page.getByText("Who in Bramblecross sent that shipment?")).toBeVisible();
   await expect(page.getByText(/Noma has argued for a witnessed surface compact/)).toBeVisible();
   await expect(page.getByText(/She was right/)).toBeVisible();
   await expect(page.getByText(/Quill copies the decision, folds the first warning for Enna, Captain Hollis, and Mayor Anwen/)).toBeVisible();
@@ -398,7 +403,7 @@ test("Chapter 3 real fixture runs uninterrupted through the witnessed Westroot e
   await expect(page.getByRole("dialog")).toHaveAttribute("data-content-layout", "stacked");
   await expect(page.getByRole("dialog", { name: "The Westward Record" })).toBeVisible();
   await expect(page.getByText(/The carving has been here for generations/)).toBeVisible();
-  await expect(page.getByText(/fresh evidence is the clerk's transfer record/)).toBeVisible();
+  await expect(page.getByText(/fresh evidence is the clerk's transfer record/i)).toBeVisible();
   await expect(page.getByText(/checkpoint cup identifies that courier as Lio/)).toBeVisible();
   await expect(page.getByText("Westroot's witnessed record:")).toHaveCount(0);
   await expect(page.getByText("BRINDLE PASSED. BREATHING. BOUND WEST.")).toHaveCount(0);
@@ -462,7 +467,8 @@ test("Split Hall simmers before the Hold Bell and does not repeat on walk-throug
 });
 
 test("focused Cargo Siding fixture preserves the unprepared escape branch", async ({ page }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(120_000);
+  await page.addInitScript(() => { Math.random = () => 0.74; });
   const runtimeErrors: string[] = [];
   page.on("console", (message) => {
     if (message.type() === "error") runtimeErrors.push(message.text());
@@ -503,14 +509,19 @@ test("focused Cargo Siding fixture preserves the unprepared escape branch", asyn
   await expect(page.getByRole("button", { name: "Fight the Briar Cargo Runner and Seal-Forged Sentry before he can escape." })).toBeVisible();
   await page.getByRole("button", { name: "Fight the Briar Cargo Runner and Seal-Forged Sentry before he can escape." }).click();
 
-  const attack = page.getByRole("button", { name: /Scrappy Chop/ });
+  const attacks = [/^Strike /, /Scrappy Chop/].map((name) => page.getByRole("button", { name }));
+  let nextAttack = 0;
   for (let turn = 0; turn < 35; turn += 1) {
     const claim = page.getByRole("button", { name: "Claim Victory" });
     if (await claim.count()) {
       await claim.first().click();
       break;
     }
-    if (await attack.isEnabled().catch(() => false)) await attack.click();
+    const attack = attacks[nextAttack];
+    if (await attack.isEnabled().catch(() => false)) {
+      await attack.click();
+      nextAttack = (nextAttack + 1) % attacks.length;
+    }
     await page.waitForTimeout(850);
   }
 
@@ -530,9 +541,14 @@ test("focused Cargo Siding fixture preserves the unprepared escape branch", asyn
     /split-hall-resolution-scene-v03\.webp/,
   );
   await page.getByRole("button", { name: "Name Enna, the watch clerk who built the road case." }).click();
+  await page.getByRole("button", { name: "Ask how the towns will catch another false seal." }).click();
+  await expect(page.getByText("The First Gate stays guarded.")).toBeVisible();
+  await expect(page.getByText("Who in Bramblecross sent that shipment?")).toBeVisible();
   await page.getByRole("button", { name: "Visit Noma in the Mossgarden." }).click();
   await expect(page.getByText(/The carving has been here for generations/)).toBeVisible();
-  await expect(page.getByText(/fresh evidence is the clerk's transfer record/)).toBeVisible();
+  await expect(page.getByText(/fresh evidence is the clerk's transfer record/i)).toBeVisible();
+  await expect(page.getByRole("dialog")).not.toContainText("checkpoint cup");
+  await expect(page.getByRole("dialog")).toContainText("confiscated pouch");
   await expect(page.getByText("BRINDLE PASSED. BREATHING. BOUND WEST.")).toHaveCount(0);
   await expect(page.getByTestId("dialogue-scene-image")).toHaveAttribute(
     "src",
@@ -627,6 +643,30 @@ test("the weathered stones do not reveal their rule before Noma explains it", as
   await expect(page.getByRole("button", { name: /^False Crown/ })).toHaveCount(0);
 });
 
+for (const returning of [false, true]) {
+  test("checkpoint knot reveal " + (returning ? "resumes after both questions" : "waits when the knot is asked about first"), async ({ page }) => {
+    const payload = buildChapter3CargoCheckpoint();
+    payload.position = { x: 1, y: 3 };
+    Object.assign(payload.flags, {
+      rootbreadLeadLearned: true, metAuntieLume: true, metRootbreadChild: returning,
+      rootbreadChildAskedWhen: returning, rootbreadChildAskedSafety: returning,
+    });
+    await page.addInitScript(({ key, value }) => localStorage.setItem(key, JSON.stringify(value)), { key: STORAGE_KEY, value: payload });
+    await page.goto("/");
+    await page.getByRole("button", { name: "Continue Checkpoint" }).click();
+    await page.getByRole("button", { name: "Inspect", exact: true }).click();
+    if (!returning) {
+      await page.getByRole("button", { name: "Did you see how the knot got there?" }).click();
+      await expect(page.getByRole("dialog")).not.toContainText("Lio");
+      await page.getByRole("button", { name: "Ask the child something else." }).click();
+      await page.getByRole("button", { name: "What did the courier look like?" }).click();
+    }
+    await expect(page.getByRole("dialog")).toContainText("That is Lio's knot.");
+    await page.getByRole("button", { name: "Restock the tray for the next traveler." }).click();
+    await expect(page.getByText("The Rootbread Promise reached Lio. XP +6").first()).toBeVisible();
+  });
+}
+
 test("the Transfer Checkpoint does not reveal Lio's returned cup before Lume does", async ({ page }) => {
   const checkpointPayload = buildChapter3CargoCheckpoint();
   checkpointPayload.position = { x: 1, y: 3 };
@@ -711,4 +751,35 @@ test("Rootmarket sells regional provisions and returns to the market conversatio
   await expect(shop.locator('[data-shop-buy-item="healing_fizzpop"]')).toHaveCount(0);
   await shop.getByRole("button", { name: "Close" }).click();
   await expect(page.getByRole("dialog", { name: "Rootmarket" })).toBeVisible();
+});
+
+test("Auntie Lume shares one warm meal, including on return after a reload", async ({page}) => {
+  const payload = buildChapter3CargoCheckpoint();
+  payload.position = { x: 3, y: 6 };
+  payload.visited.westrootHub = buildVisitedMap("westrootHub", 3, 6, 10);
+  payload.player.hp = 20;
+  Object.assign(payload.companion, { recruited: true, name: "Rowan Reedshield", id: "rowan", hp: 16, maxHp: 18 });
+  Object.assign(payload.flags, { companionChoice: "rowan", companionChosen: true, metAuntieLume: false });
+  await page.addInitScript(({ key, value }) => {
+    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(value));
+  }, {key: STORAGE_KEY, value: payload});
+  const eat = async (first: boolean) => {
+    await page.goto("/");
+    if (first) await page.getByRole("button", {name: "Continue Checkpoint"}).click();
+    else {
+      await page.getByRole("button", {name: "Load Save Slot"}).click();
+      await page.getByRole("button", {name: "Load", exact: true}).first().click();
+    }
+    await page.getByRole("button", {name: "Inspect", exact: true}).click();
+    await page.getByRole("button", {name: first ? /Approach the Mossback baker/ : /Talk with Auntie Lume/}).click();
+    await expect(page.getByText(/Warm rootbread · Liam \+8 HP · Rowan Reedshield \+2 HP/)).toHaveCount(first ? 1 : 0);
+    await page.getByRole("button", { name: "Return to Rootmarket." }).click();
+    await page.getByRole("button", { name: "Leave Rootmarket." }).click();
+    await page.getByRole("button", { name: "Save Slot", exact: true }).click();
+    await page.getByRole("button", { name: "Save Here" }).first().click();
+    const save = await page.evaluate(key => JSON.parse(localStorage.getItem(key)!)[0].payload, SAVE_SLOTS_KEY);
+    expect([save.player.hp, save.companion.hp]).toEqual([28, 18]);
+  };
+  await eat(true);
+  await eat(false);
 });

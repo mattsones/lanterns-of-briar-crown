@@ -21,7 +21,7 @@ export async function continueCheckpoint(page: Page, payload: SavePayload) {
 
 export async function openCheckedInFixture(page: Page, buttonName: string) {
   await clearGameStorage(page);
-  await page.goto("/");
+  await page.goto("/?tools=1");
   await page.getByRole("button", { name: buttonName }).click();
 }
 

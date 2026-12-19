@@ -277,7 +277,7 @@ export function MapStage({
       const tokenState = getTokenState(tile, region);
       const token = MAP_TOKEN_CONFIG[tile];
       const isLandmark = token?.kind === "action" || tile === "gate" && tokenState === "spent";
-      const showMarker = showMapMarkers && visible && isLandmark && tokenState !== "hidden" &&
+      const showMarker = showMapMarkers && tile !== "well" && tile !== "pond" && visible && isLandmark && tokenState !== "hidden" &&
         !(token?.kind === "action" && token.hideWhenSpent && tokenState === "spent");
       const clickable =
         isPlayer || areMapNodesConnected(region, position, { x, y });

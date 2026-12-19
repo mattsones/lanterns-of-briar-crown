@@ -171,7 +171,7 @@ A focused interior scene.
 A warm, familiar room. Your own things suddenly feel more important now that the road has gone dangerous.
 
 **Choices / Actions**
-- Rest a little
+- Rest (restore full HP)
 - Take your old hatchet
 
 **Outcome if taking hatchet**
@@ -241,18 +241,26 @@ Potion Shed
 
 **Subtitle**
 
-Brew something useful or memorable.
+Craft helps you get the proportions right. Roll two dice and add Craft to reach the target.
+
+Show the number of each item in the pack, ingredients held and needed, Craft, target, chance of success and outcome on a miss. Refresh the counts after each attempt.
 
 **Recipes**
 
 #### Healing Fizzpop
 Big heal, mint-green hair, excellent drama.
 
+Craft DC 7. On a miss the brew settles into a Bubbleburst Tonic, so the starting ingredients always yield something useful.
+
 #### Minty Trail Mix
 A quick snack for the road.
 
+Craft DC 6. Keep one Moonmint on a miss. Success puts a Trail Snack in the pack.
+
 #### Bubbleburst Tonic
 Small heal, huge fizz.
+
+Craft DC 6. Keep one Bubblecap Mushroom on a miss.
 
 ---
 
@@ -315,6 +323,8 @@ The boar lowers its head toward the square. If it breaks through, people will be
 ---
 
 ### If player tries to draw it away
+
+Roll Charm against 9 once. On success, the boar follows the hero clear of the square and slips on loose gravel. The hero gains 2 Guard against its first charge. On a miss, use the following response.
 **Text**
 
 You feint toward the road, waving and shouting, trying to pull the boar’s attention away from the square.
@@ -338,7 +348,7 @@ Courier Satchel
 
 The boar collapses in a storm of dust and snapping brambles. When it finally lies still, the square does not cheer right away. Everyone is looking at the satchel.
 
-The leather is scuffed, but the courier badge is still readable: **Lio Brindle, South Lantern Route**.
+The strap has a straight, clean cut. The leather is scuffed, but the courier badge is still readable: **Lio Brindle, South Lantern Route**.
 
 Inside, you find a folded order bearing a crown seal that looks right until you stare at it too long. The crown points are uneven. The wax smells faintly of pine pitch instead of royal resin.
 
@@ -884,7 +894,7 @@ Text-message style investigation exchange.
 
 **Enna:** You came in off the south road? Good. Do not summarize yet. Tell me only what you actually saw. Bramblecross has the town-side fragments. We do not have the road-side picture.
 
-**Player:** Hearthhollow was hit first. A bramble boar reached the gate with a courier satchel. Pibble noticed the strap looked cut, not torn.
+**Player:** A bramble boar reached the gate at Hearthhollow with Lio Brindle's courier satchel. The strap looked cut, not torn.
 
 **Enna:** Cut strap. So the satchel was removed before the animal carried it. That puts the courier incident before the village panic.
 
@@ -1026,7 +1036,7 @@ Hollis meets your eyes.
 
 Hollis nods toward the public square.
 
-"Before you decide whether to brave the cellar, collect every notice about it from the board. When the first porter vanished, I sent Edden Vale below with two others. Edden came back badly shaken. The other two did not. Each notice caught a different piece of what happened before and after they went down—the knocking, the missing workers, the changed routes. I want you to see the full shape of this, not walk into it on the strength of one official report."
+"Before you decide whether to brave the cellar, collect every notice about it from the board. When the first porter vanished, I sent Edden Vale below with two others. Edden came back badly shaken. The other two did not come back at all. Each notice caught a different piece of what happened before and after they went down—the knocking, the missing workers, the changed routes. I want you to see the full shape of this, not walk into it on the strength of one official report."
 
 **Choice**
 - I'll collect every cellar notice, then come back.
@@ -1483,7 +1493,12 @@ The wall mural is older than the sigil by generations. Faded arrows link storeho
 
 **Outcome**
 
-You understand part of the old route map. XP +6
+Wit check DC 10. Award 6 XP either way, once.
+
+- Success — You hold your notebook against the wall and fold the left edge halfway in. Two broken arrows meet, point to tail. You sketch the fold beside the tunnel sign.
+- Miss — You sketch the storehouses and the tunnels beneath them. The arrows run off the edge of the page. One ends on your thumb.
+
+On success, the sketch offers an optional first-fold hint at the Chapter 4 survey table.
 
 ### Repeat inspection
 **Text**
@@ -1503,13 +1518,15 @@ The mural's faded arrows still show the same hidden logic: food above, routes be
 A cluster of bubblecaps grows from a crack in the wet stone. They pulse with faint blue light whenever the cellar groans. Pibble would either call this a clue or try to measure it with a spoon.
 
 **Choices**
-- Harvest one carefully.
+- Harvest the cluster carefully. A Precision check against 10 yields two Bubblecaps on success and one on a miss.
 - Leave the glowing fungus alone.
 
 ### Harvest outcome
 **Text**
 
-You harvest a Bubblecap from the cellar wall.
+On success, “A twist at the base frees both stems. Two whole Bubblecaps, and neither has noticed yet.”
+
+On a miss, “One Bubblecap comes away intact. The other bursts with an indignant pop. Your eyebrows smell faintly of blueberries.”
 
 ### Repeat inspection
 **Text**
@@ -1775,7 +1792,7 @@ You place the cloth on the desk beside the cracked lantern.
 ### Player report
 **Text**
 
-You tell them what you found below: the root sigil, the old route mural, the Briar Knot Warden, the sealed iron door, and the carved command beneath the false crown mark.
+You report the Briar Knot Warden, the sealed iron door and the carved command beneath the false crown mark. Mention the root sigil and old route mural only when you examined each one.
 
 **WESTROOT OPENED. LANTERN ROAD CONFUSED. WILLOW SEAL RECOVERED. COURIER UNACCOUNTED FOR.**
 
@@ -2085,7 +2102,7 @@ Brynn recognized the order as false and asked you to report it in Bramblecross. 
 
 **Journal update after Pibble clue**
 
-Pibble noticed the satchel strap was cut, not torn. The boar may have carried the evidence, but someone else removed it from the courier.
+The satchel strap was cut, not torn. The boar may have carried the evidence, but someone else removed it from the courier.
 
 **Journal update after milestone ruin**
 

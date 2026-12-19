@@ -1,4 +1,6 @@
-import { useEffect, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { successPercent } from "../game/dice";
+import { attributeHelp } from "../game/attributes";
+import { useEffect, useState, useId, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { getItemArtwork } from "../data/itemArtwork";
 
 export function Button({ children, className = "", ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
@@ -59,13 +61,22 @@ export function Meter({
 }
 
 export function StatBadge({ label, value, bonus = 0 }: { label: ReactNode; value: ReactNode; bonus?: number }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  const help = attributeHelp[String(label)];
   return (
-    <div className="rounded-xl border border-white/10 bg-black/20 px-2 py-1 text-xs">
-      <div className="text-white/70">{label}</div>
-      <div className="font-semibold text-white">
-        {value}
-        {bonus > 0 ? <span className="ml-1 text-emerald-300">+{bonus}</span> : null}
-      </div>
+    <div className="min-w-0">
+      <button type="button" className="w-full rounded-xl border border-white/10 bg-black/20 px-1 py-1 text-center text-xs hover:bg-white/10"
+        onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}
+        onFocus={() => setOpen(true)} onBlur={() => setOpen(false)}
+        onClick={() => setOpen(true)} aria-describedby={open ? id : undefined}
+        onKeyDown={e => { if (e.key === "Escape" && open) { e.stopPropagation(); setOpen(false); } }}>
+        <span className="block text-[11px] text-white/75">{label}</span>
+        <span className="font-semibold text-white">{value}
+          {bonus > 0 ? <span className="ml-1 text-emerald-300">+{bonus}</span> : null}
+        </span>
+      </button>
+      {open && help && <span id={id} role="tooltip" className="pointer-events-none absolute bottom-full inset-x-0 z-30 mb-1 rounded-xl border border-white/20 bg-slate-950 p-2 text-xs text-white shadow-xl">{help}</span>}
     </div>
   );
 }
@@ -118,11 +129,23 @@ export function ItemIcon({
   );
 }
 
-export function ChoiceButton({ choice, onChoose }) {
+export function CheckHint({ stat, dc, bonus, aid = 0 }) {
+  return <span className="mt-1 block text-xs text-amber-100">
+    {stat} +{bonus}{aid ? " · Tilda +" + aid : ""} · 2d6 vs {dc} · {successPercent(bonus + aid, dc)}%
+    <span className="block text-white/75">{attributeHelp[stat]}</span>
+  </span>;
+}
+
+export function ChoiceButton({ choice, onChoose, stats = undefined, check = undefined }) {
+  const match = choice.requirement?.match?.(/^(\w+) Check DC (\d+)$/);
+  const preview = check ?? (match && stats ? { stat: match[1], dc: Number(match[2]) } : null);
+  const hintId = useId();
   const isQuiet = choice.variant === "quiet";
   const isPrimary = choice.variant === "primary";
   return (
     <button
+      aria-label={preview ? choice.label : undefined}
+      aria-describedby={preview ? hintId : undefined}
       data-choice-id={choice.id}
       data-testid={choice.id ? `dialogue-choice-${choice.id}` : undefined}
       disabled={choice.locked}
@@ -138,7 +161,7 @@ export function ChoiceButton({ choice, onChoose }) {
       }`}
     >
       <div className="font-medium">{choice.label}</div>
-      {choice.requirement ? <div className="mt-1 text-xs opacity-80">{choice.requirement}</div> : null}
+      {preview ? <span id={hintId}><CheckHint {...preview} bonus={stats[preview.stat]}/></span> : choice.requirement ? <div className="mt-1 text-xs opacity-80">{choice.requirement}</div> : null}
     </button>
   );
 }
