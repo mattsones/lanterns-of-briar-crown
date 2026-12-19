@@ -278,7 +278,13 @@ export function Chapter5Spike({ state, player, companion, stats, blocked, commit
     {view && !state.pendingBattle ? <div ref={sceneRef} tabIndex={-1} role="dialog" aria-label={view === "opening" ? "The same night" : view === "investigator" ? "An investigating guard" : view === "guardPeek" ? "Around the guard-bay bend" : view === "guardChallenge" ? "Challenged at the inner post" : view === "workshopPlan" ? "At the foot of the workshop stair" : view === "workshopCaught" ? "Spotted in the workshop" : landmark(view).label}
       data-scene-id={sceneId} data-testid="ch5-beat" className="space-y-4 rounded-2xl border border-white/15 bg-slate-900 p-4 text-sm leading-7 sm:p-5">
       <div className={showSceneArt ? "flow-root" : undefined}>
-        {showSceneArt ? <img data-testid="ch5-scene-art" data-art-key={artKey} src={sceneArt.src} alt={sceneArt.alt}
+        {showSceneArt && artKey === "signal-window" ? (
+          <div className="relative mb-4 aspect-[2.7] overflow-hidden rounded-xl border border-white/10">
+            <img data-testid="ch5-scene-art" data-art-key={artKey} src={sceneArt.src} alt={sceneArt.alt}
+              className="absolute -left-[53%] -top-[9%] w-[169%] max-w-none"
+              onError={() => setFailedSceneSrc(sceneArt.src)} />
+          </div>
+        ) : showSceneArt ? <img data-testid="ch5-scene-art" data-art-key={artKey} src={sceneArt.src} alt={sceneArt.alt}
           className="mb-4 aspect-video w-full rounded-xl border border-white/10 object-cover lg:float-left lg:mr-5 lg:w-[46%]"
           onError={() => setFailedSceneSrc(sceneArt.src)} /> : null}
         <div data-testid="ch5-scene-narrative" className="space-y-4">

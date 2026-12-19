@@ -190,9 +190,13 @@ const MAP_TOKEN_CONFIG: Record<
   relay_approach_entry: { kind: "action" },
   relay_post_gate: { kind: "action" },
   relay_entry: { kind: "action" },
+  relay_signal_stair: { kind: "action" },
   royal_progress_broadside: { kind: "action" },
   relay_guard: {
     kind: "threat",
+    artworkSrc: ENEMY_DB.briar_relay_guard.artwork.src,
+    artworkAlt: ENEMY_DB.briar_relay_guard.artwork.alt,
+    artworkMode: "enemy",
     hideWhenSpent: true,
   },
   forged_order_desk: { kind: "action" },

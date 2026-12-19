@@ -158,6 +158,26 @@ test("title offers standardized chapter playtest starts without graybox shortcut
   await expect(page.getByRole("button", { name: /graybox/i })).toHaveCount(0);
 });
 
+test("the side quest filter remembers completed recruitment across menu visits", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Load Save Slot" }).click();
+  await page.locator('input[type="file"]').setInputFiles("public/saves/chapter-4-complete.json");
+  const filter = page.getByRole("checkbox", { name: "Hide completed" });
+  await page.getByRole("button", { name: /Open Adventure Menu/ }).click();
+  const recruitment = page.getByText(/Choose a Traveling Companion/);
+  await expect(recruitment).toBeVisible();
+  await expect(page.getByText("Tasmine's Lower Gate Smithy")).toHaveCount(0);
+  await filter.check();
+  await expect(recruitment).toHaveCount(0);
+  await page.getByRole("button", { name: "Inventory", exact: true }).click();
+  await expect(filter).toHaveCount(0);
+  await page.getByRole("button", { name: "Quests", exact: true }).click();
+  await expect(filter).toBeChecked();
+  await expect(recruitment).toHaveCount(0);
+  await filter.uncheck();
+  await expect(recruitment).toBeVisible();
+});
+
 test("Chapter 5 ready disk fixture reopens the accepted Chapter 4 ledger without replaying combat", async ({ page }) => {
   await page.addInitScript(() => window.localStorage.clear());
   await page.goto("/");
@@ -169,6 +189,9 @@ test("Chapter 5 ready disk fixture reopens the accepted Chapter 4 ledger without
   await expect(scene(page, CHAPTER_4_SCENE_IDS.briarholdReveal)).toContainText("before dawn");
   await page.getByRole("button", { name: "Close the ledger." }).click();
   await expect(page.getByRole("heading", { name: "Briar Relay Post", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Move to Signal Stair" }).click();
+  await expect(choice(page, "ch5-follow-bearings")).toBeVisible();
+  await expect(page.getByTestId("ch5-scene-narrative")).toContainText("top of the signal stair");
 });
 
 test("real Chapter 3 fixture reaches the Folded Map through the required Gatewright encounter", async ({ page }) => {
@@ -541,11 +564,18 @@ test("Listening Mile spaces Lio's trail across three lantern-dark travel beats",
   await expect(page.getByRole("dialog", { name: "Royal Progress Broadside" })).toContainText("Every five years");
   await expect(page.getByRole("dialog", { name: "Royal Progress Broadside" })).not.toContainText("sapphire royal gown");
   await expect(page.getByTestId("dialogue-scene-image")).toHaveClass(/object-contain/);
+  const guard = page.locator('img.map-token-enemy[src*="briar-relay-guard"]');
+  await expect(guard).toHaveCount(0);
   await choice(page, CHAPTER_4_CHOICE_IDS.readRoyalProgress).click();
+  await expect(guard).toBeVisible();
+  await expect(page.getByRole("button", { name: "Move to Signal Stair" })).toHaveCount(0);
   await page.getByTestId("move-right").click();
   await expect(scene(page, CHAPTER_4_SCENE_IDS.relayGuard)).toBeVisible();
   await expect(page.getByRole("dialog", { name: "Guarded Relay Floor" })).toContainText("Crown Whisperer");
   await expect(choice(page, CHAPTER_4_CHOICE_IDS.faceRelayGuard)).toBeVisible();
+  await page.getByRole("button", { name: "Withdraw to the entrance." }).click();
+  await expect(guard).toBeVisible();
+  await expect(page.getByRole("button", { name: "Inspect Relay Post Approach" })).toBeVisible();
 });
 
 test("captured Relay Post records expose the forged authority and Chapter 5 rescue target", async ({ page }) => {
@@ -577,7 +607,14 @@ test("captured Relay Post records expose the forged authority and Chapter 5 resc
   await expect(page.getByRole("dialog", { name: "Forged Authority" })).toContainText("DELAY EVERY PETITION");
   await choice(page, CHAPTER_4_CHOICE_IDS.inspectForgedOrder).click();
 
+  await expect(page.locator('img.map-token-enemy[src*="briar-relay-guard"]')).toHaveCount(0);
+  await page.getByTestId("move-left").click();
+  await expect(page.getByRole("button", { name: "Inspect Relay Post Floor" })).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.getByTestId("move-right").click();
+  await page.getByTestId("move-up").click();
+  await expect(page.getByText(/Which way did they take Lio/).first()).toBeVisible();
+  await page.getByTestId("move-down").click();
   await expect(scene(page, CHAPTER_4_SCENE_IDS.briarholdReveal)).toBeVisible();
   await expect(scene(page, CHAPTER_4_SCENE_IDS.briarholdReveal)).toHaveAttribute("data-content-layout", "stacked");
   await expect(page.getByTestId("dialogue-scene-image")).toHaveAttribute(
@@ -655,6 +692,35 @@ test("rectangular Folded Map supports two faces, many edge landings, and false a
   await expect(page.getByTestId("fold-count")).toContainText("2/2 folds");
 });
 
+test("the same two landings solve the map in reverse order", async ({page}) => {
+  await openFoldedMapFromSurveyStation(page);
+  await dragEdge(page, "bottom", "three-quarter");
+  await dragEdge(page, "left", "half");
+  await expect(page.getByTestId("fold-landings")).toHaveText("WEST · halfway across / SOUTH · three-quarters across");
+  await choice(page, CHAPTER_4_CHOICE_IDS.traceRoute).click();
+  await expect(page.getByTestId("folded-map-prototype")).toHaveAttribute("data-trace-outcome", "true-route");
+  await expect(choice(page, CHAPTER_4_CHOICE_IDS.continueFromSurvey)).toBeVisible();
+});
+
+test("a fast final drag lands where the pointer lifts", async ({page}) => {
+  await openFoldedMapFromSurveyStation(page);
+  await dragEdge(page, "bottom", "three-quarter");
+  const handle = choice(page, CHAPTER_4_CHOICE_IDS.leftEdge);
+  await handle.scrollIntoViewIfNeeded();
+  const start = (await handle.boundingBox())!;
+  const sheet = (await page.getByTestId("folded-map-sheet").boundingBox())!;
+  const y = start.y + start.height / 2;
+  await page.mouse.move(start.x + start.width / 2, y);
+  await page.mouse.down();
+  await page.mouse.move(sheet.x + sheet.width * .34, y);
+  // Simulate a release at halfway with no intervening pointermove.
+  await handle.dispatchEvent("pointerup", {pointerId: 1, clientX: sheet.x + sheet.width / 2, clientY: y});
+  await page.mouse.up();
+  await expect(handle).toHaveAttribute("data-fold-depth", "0.50");
+  await choice(page, CHAPTER_4_CHOICE_IDS.traceRoute).click();
+  await expect(page.getByTestId("folded-map-prototype")).toHaveAttribute("data-trace-outcome", "true-route");
+});
+
 test("Folded Map Back opens the latest edge before closing", async ({ page }) => {
   await openFoldedMapFromSurveyStation(page);
 
@@ -685,8 +751,8 @@ test("rectangular Folded Map remains draggable and traceable at phone width", as
   await openFoldedMapFromSurveyStation(page);
 
   await expect(page.getByRole("heading", { name: "The Folded Map" })).toBeInViewport();
-  await dragEdge(page, "left", "half");
   await dragEdge(page, "bottom", "three-quarter");
+  await dragEdge(page, "left", "half");
   await choice(page, CHAPTER_4_CHOICE_IDS.traceRoute).click();
   await expect(page.getByTestId("folded-map-feedback")).toContainText("Old Keeper Road shutter");
 });

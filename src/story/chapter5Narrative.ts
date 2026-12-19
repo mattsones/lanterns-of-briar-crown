@@ -109,10 +109,10 @@ export function getChapter5SceneParagraphs(state: Chapter5SaveState, companion?:
   switch (state.view) {
     case "opening": {
       if (!state.approachStage) return [
-        "The Relay's overturned lamp still smells of scorched oil. The surviving columns of the ledger have given you a place in the Rainroot woods and the bearings of a ridge from which to find it. Beside Lio's transfer row, the instruction to move the prisoners before dawn is written in the same careful hand as the ordinary cargo entries. Mara reads that line once more, pressing a finger beside her brother's name.",
+        "At the top of the signal stair, you force open the shutter. Cold night air cuts through the smell of scorched oil. There’s the low ridge, just where the ledger said it would be. Gold road lanterns burn along its foot. Higher up, a row of lights glows sickly green behind briar-shaped hoods.",
       ];
       if (state.approachStage === "ridge") return [
-        "You hood your lantern and leave the ledger behind. Mara slips out beside you. Wet ferns brush your shoulders as you climb. At a break in the trees you check the bearings again. The road lanterns are off to the east, just where you expected. Ahead, green light spills through a row of shutters and vanishes as a shadow crosses beneath them.",
+        "You hood your lantern and slip out onto the hillside. Mara follows close behind. Wet ferns brush your shoulders as you climb. At a break in the trees you check the bearings again. The road lanterns are off to the east, just where you expected. Ahead, green light spills through a row of shutters and vanishes as a shadow crosses beneath them.",
         "A bell sounds below. Mara draws Lio’s blue courier knot tight around her wrist. “He told us to follow clever,” she whispers. “I am trying.”",
       ];
       return [

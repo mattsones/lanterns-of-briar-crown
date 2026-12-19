@@ -171,7 +171,8 @@ test("the opening begins on the road and the silent climb reaches the off-road s
   await expect(frame(page)).toHaveAttribute("data-map-position", "opening");
   await expect(page.getByTestId("ch5-map-location")).toHaveText("The road below Briarhold");
   const scene = page.getByTestId("ch5-scene-art");
-  await expect(scene).toHaveCount(0);
+  await expect(scene).toHaveAttribute("data-art-key", "signal-window");
+  await expect.poll(() => scene.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
   await choice(page, "ch5-follow-bearings").click();
   await choice(page, "ch5-mara-watch").click();
   await expect(page.getByTestId("ch5-scene-narrative")).toContainText("Watch where the lamp goes");

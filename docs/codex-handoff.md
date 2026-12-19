@@ -6,7 +6,9 @@ Story-writing work must also follow `docs/story/writing-rules.md`. Singular char
 
 ## Playthrough revision
 
-Read the [implemented changes and audit](playtest-notes/chapters-1-5-player-feedback.md). The owner paused just before entering the tunnels from Westroot. Preserve that browser session and existing save keys. Use isolated browser contexts for tests. The production end-to-end route now earns its first level at the milestone after discovering the well. Run `npm.cmd run playtest:journey` in addition to the chapter suites after changing rewards or dialogue. Music and effects are independent opt-in settings. The four original tracks are in public/music and the listening page is at /music/listen.html.
+**Briar Relay Post and journal.** Reading the poster reveals the guard. Once the patrol falls, the middle of the room becomes ordinary floor and only the doorway offers a return to the Listening Mile. Read the orders and ledger, then move up from either desk or ledger to the signal stair. Existing Chapter 4 saves can use the stair directly from the ledger. The ledger and lookout use separate views of the same painting. Meeting Tasmine remains a main objective. Her shop has no separate quest. Recruitment stays complete even if the companion falls, and the side quest filter is saved in the browser.
+
+Read the [implemented changes and audit](playtest-notes/chapters-1-5-player-feedback.md). The owner paused just before entering the tunnels from Westroot. Preserve that browser session and existing save keys. Use isolated browser contexts for tests. The production end-to-end route now earns its first level at the milestone after discovering the well. Run `npm.cmd run playtest:journey` in addition to the chapter suites after changing rewards or dialogue. Music and effects are independent opt-in settings. The six original tracks are in public/music and the listening page is at /music/listen.html.
 
 ## Chapters 1–5 player draft
 

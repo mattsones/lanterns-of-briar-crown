@@ -190,7 +190,9 @@ export const DIALOGUE_SCENE_ART: Record<string, DialogueSceneArt> = {
   briarholdRouteLedgerReveal: {
     id: "briarhold-route-ledger-reveal",
     src: briarholdRouteLedgerRevealScene,
-    alt: "The scorched westbound ledger naming Lio alive and bound for Briarhold Waystation, with gold and sickly green route lights visible beyond the signal slit",
+    focusY: 68,
+    zoom: 140,
+    alt: "The scorched westbound ledger naming Lio alive and bound for Briarhold Waystation",
   },
 };
 

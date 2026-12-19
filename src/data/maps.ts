@@ -875,7 +875,7 @@ export const MAPS = {
     start: { x: 0, y: 1 },
     backgroundImage: briarRelayPostMap,
     tiles: [
-      ["wall", "wall", "wall", "wall", "wall"],
+      ["wall", "wall", "wall", "relay_signal_stair", "wall"],
       ["relay_entry", "royal_progress_broadside", "relay_guard", "forged_order_desk", "briarhold_route_ledger"],
       ["wall", "wall", "wall", "wall", "wall"],
     ],
@@ -1039,6 +1039,8 @@ Object.assign(TILE_META, {
   relay_approach_entry: makeTile("·", "Westbound Relay Tunnel", false, "bg-slate-800/90"),
   relay_post_gate: makeTile("→", "Briar Relay Post", false, "bg-rose-950/90"),
   relay_entry: makeTile("◁", "Relay Post Approach", false, "bg-slate-800/90"),
+  relay_floor: makeTile("", "Relay Post Floor", false, "bg-slate-800/90"),
+  relay_signal_stair: makeTile("↑", "Signal Stair", false, "bg-slate-800/90"),
   royal_progress_broadside: makeTile("♔", "Royal Progress Broadside", false, "bg-indigo-900/90"),
   relay_guard: makeTile("!", "Guarded Relay Floor", false, "bg-red-950/90"),
   forged_order_desk: makeTile("seal", "Forged-Authority Desk", false, "bg-rose-950/90"),

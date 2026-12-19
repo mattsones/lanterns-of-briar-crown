@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { COMPANION_OPTIONS } from "../data/companions";
 import { BATTLE_CONSUMABLES, ITEM_DB } from "../data/items";
 import { MAPS } from "../data/maps";
@@ -19,7 +20,14 @@ import { Button, ItemIcon, Meter } from "./ui";
 import { CompanionPortrait } from "./CompanionPortrait";
 import { RecipeDetails } from "./RecipeDetails";
 
+const hideCompletedKey = "briar.quests.hideCompleted";
+
 export function QuestTab({ journal }) {
+  const [hideCompleted, setHideCompleted] = useState(() => {
+    try { return localStorage.getItem(hideCompletedKey) === "true"; }
+    catch { return false; }
+  });
+  const visibleQuests = journal.sideQuests.filter(quest => !hideCompleted || !quest.done);
   return (
     <div className="mt-3 grid gap-4 lg:grid-cols-[0.95fr_1.05fr]">
       <div className="rounded-3xl border border-white/10 bg-white/5 p-4">
@@ -38,12 +46,26 @@ export function QuestTab({ journal }) {
         </div>
       </div>
       <div className="rounded-3xl border border-white/10 bg-white/5 p-4">
-        <div className="mb-2 text-sm font-semibold">
-          Discovered Side Quests & Threads
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-sm font-semibold">
+          <span>Discovered Side Quests & Threads</span>
+          <label className="flex cursor-pointer items-center gap-2 rounded-xl bg-black/20 px-3 py-2 text-xs text-emerald-100">
+            <input
+              type="checkbox"
+              className="size-4 accent-emerald-400"
+              checked={hideCompleted}
+              onChange={event => {
+                const checked = event.currentTarget.checked;
+                setHideCompleted(checked);
+                try { localStorage.setItem(hideCompletedKey, String(checked)); }
+                catch { /* The filter still works when storage is unavailable. */ }
+              }}
+            />
+            Hide completed
+          </label>
         </div>
         <div className="grid gap-3">
-          {journal.sideQuests.length ? (
-            journal.sideQuests.map((quest) => {
+          {visibleQuests.length ? (
+            visibleQuests.map((quest) => {
               const done = !!quest.done;
               const active = !!quest.active && !done;
               return (
@@ -72,8 +94,9 @@ export function QuestTab({ journal }) {
             })
           ) : (
             <div className="rounded-2xl border border-white/10 bg-black/20 p-4 text-sm text-white/65">
-              No side threads discovered yet. Talk to people, read notices, and
-              investigate unusual places to uncover more.
+              {journal.sideQuests.length
+                ? "All discovered side quests are complete."
+                : "No side threads discovered yet. Talk to people, read notices, and investigate unusual places to uncover more."}
             </div>
           )}
         </div>

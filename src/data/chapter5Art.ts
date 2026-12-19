@@ -1,4 +1,5 @@
 export const CHAPTER_5_SCENES = {
+  "signal-window": { src: new URL("../../assets/scenes/briarhold-route-ledger-reveal-scene-v02.webp", import.meta.url).href, alt: "Through the signal window, green lights mark the ridge above a road of golden lanterns." },
   "same-night-approach": { src: new URL("../../assets/scenes/same-night-approach-v02.webp", import.meta.url).href, alt: "Briarhold above the road at night" },
   "service-landing": { src: new URL("../../assets/scenes/service-landing-v01.webp", import.meta.url).href, alt: "The sheltered service landing below Briarhold's stairs" },
   "hub-searching-lamp": { src: new URL("../../assets/scenes/hub-searching-lamp-v01.webp", import.meta.url).href, alt: "A guard's searching lamp passes the shelter" },

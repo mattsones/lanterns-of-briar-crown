@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-type Cue = "hearth" | "road" | "roots" | "thorns" | null;
+type Cue = "hearth" | "road" | "roots" | "thorns" | "bramblecross" | "briarhold" | null;
 type Moment = "growth" | "treasure" | "victory" | null;
 
 export function sceneMusic(region: string, chapter5: {
@@ -9,10 +9,11 @@ export function sceneMusic(region: string, chapter5: {
   if (fighting) return "thorns";
   if (chapter5.started) {
     if (chapter5.view === "carriage") return null;
-    if (chapter5.returnedToBramblecross) return "hearth";
-    return chapter5.departed ? "road" : "roots";
+    if (chapter5.returnedToBramblecross) return "bramblecross";
+    return chapter5.departed ? "road" : "briarhold";
   }
-  if (["hearthhollow", "bramblecross"].includes(region)) return "hearth";
+  if (region === "hearthhollow") return "hearth";
+  if (region === "bramblecross") return "bramblecross";
   if (["lanternRoad", "westrootTrail", "rootwaterBridge", "relayApproach"].includes(region)) return "road";
   return "roots";
 }

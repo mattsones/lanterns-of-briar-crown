@@ -491,9 +491,19 @@ test("companion availability distinguishes recruitment from consciousness", () =
     { ...companion, hp: 0 },
   );
   expect(journal.sideQuests.find((quest) => quest.id === "companion")).toMatchObject({
-    status: "Downed",
-    active: true,
+    status: "Complete",
+    done: true,
+    active: false,
   });
+});
+
+test("companion recruitment stays complete and the smithy is a shop", () => {
+  const flags = { ...buildDefaultFlags(), reachedBramblecross: true, gatewrightMet: true };
+  const before = buildQuestJournal(flags, buildDefaultCompanion()).sideQuests;
+  expect(before.find(q => q.id === "companion")).toMatchObject({ status: "Available", done: false });
+  expect(before.some(q => q.id === "gatewright-arsenal")).toBe(false);
+  const after = buildQuestJournal({ ...flags, companionChosen: true }, buildDefaultCompanion()).sideQuests;
+  expect(after.find(q => q.id === "companion")).toMatchObject({ status: "Complete", done: true, active: false });
 });
 
 test("Chapter 3 Westroot placeholder hub and cargo encounter preserve the vertical-slice contract", () => {

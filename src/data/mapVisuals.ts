@@ -333,6 +333,7 @@ const RELAY_APPROACH_NAV_CONNECTIONS = buildRightwardRoute([
 ]);
 
 const BRIAR_RELAY_POST_NAV_CONNECTIONS: NavConnection[] = [
+  { from: "4,1", to: "3,0", direction: "up" },
   { from: "0,1", to: "1,1", direction: "right" },
   { from: "1,1", to: "2,1", direction: "right" },
   { from: "2,1", to: "3,1", direction: "right" },
@@ -865,8 +866,12 @@ export const MAP_VISUALS: Record<string, MapVisualConfig> = {
     navBounds: { left: 5, top: 12, width: 90, height: 76 },
     revealAll: true,
     nodeHitboxSize: "clamp(1.6rem, 4.5%, 2.5rem)",
-    navigationLinks: buildNavigationLinks(BRIAR_RELAY_POST_NAV_CONNECTIONS),
+    navigationLinks: buildNavigationLinks(BRIAR_RELAY_POST_NAV_CONNECTIONS, [
+      { from: "3,1", to: "3,0", direction: "up" },
+      { from: "3,0", to: "3,1", direction: "left" },
+    ]),
     pointOverrides: {
+      "3,0": { x: 77.4, y: 29 },
       "0,1": { x: 8, y: 55 },
       "1,1": { x: 25, y: 54 },
       "2,1": { x: 50, y: 52 },

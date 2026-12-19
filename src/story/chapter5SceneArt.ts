@@ -5,6 +5,7 @@ import { CHAPTER_5_ACTION_NARRATIVE } from "./chapter5Narrative";
 
 export function getChapter5SceneArtKey(state: Chapter5SaveState): keyof typeof CHAPTER_5_SCENES | undefined {
   switch (state.view) {
+    case "opening": return state.approachStage ? undefined : "signal-window";
     case "overlook": return "same-night-approach";
     case "landing": return "service-landing";
     case "hub":

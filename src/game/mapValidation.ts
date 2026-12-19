@@ -115,6 +115,7 @@ export const REQUIRED_GRAPH_LANDMARKS: Record<string, string[]> = {
     "relay_guard",
     "forged_order_desk",
     "briarhold_route_ledger",
+    "relay_signal_stair",
   ],
 };
 

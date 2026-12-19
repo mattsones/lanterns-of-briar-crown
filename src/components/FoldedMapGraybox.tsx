@@ -226,9 +226,7 @@ function EdgeHandle({
   onSnap: (landing: FoldedMapLanding | null) => void;
   onNudge: () => void;
 }) {
-  const drag = useRef<null | { pointerId: number; moved: boolean }>(null);
-  const depthRef = useRef(depth);
-  depthRef.current = depth;
+  const drag = useRef<null | { pointerId: number; start: number; original: number }>(null);
   const meta = EDGE_META[edge];
   const isVertical = edge === "left" || edge === "right";
   const snappedLanding = landingForDepth(depth);
@@ -243,7 +241,7 @@ function EdgeHandle({
 
   const depthFromPointer = (event: ReactPointerEvent<HTMLDivElement>) => {
     const rect = stageRef.current?.getBoundingClientRect();
-    if (!rect) return depthRef.current;
+    if (!rect) return depth;
     if (edge === "left") return (event.clientX - rect.left) / rect.width;
     if (edge === "right") return (rect.right - event.clientX) / rect.width;
     if (edge === "top") return (event.clientY - rect.top) / rect.height;
@@ -251,30 +249,29 @@ function EdgeHandle({
   };
 
   const begin = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (!onBegin()) return;
-    drag.current = { pointerId: event.pointerId, moved: false };
+    if (!event.isPrimary || !onBegin()) return;
+    drag.current = { pointerId: event.pointerId, start: depthFromPointer(event), original: depth };
     event.currentTarget.setPointerCapture(event.pointerId);
   };
 
   const move = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (!drag.current || drag.current.pointerId !== event.pointerId) return;
-    const next = Math.max(0, Math.min(0.75, depthFromPointer(event)));
-    if (Math.abs(next - depthRef.current) > 0.015) drag.current.moved = true;
-    depthRef.current = next;
-    onPreview(next);
+    onPreview(Math.max(0, Math.min(0.75, depthFromPointer(event))));
   };
 
   const finish = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (!drag.current || drag.current.pointerId !== event.pointerId) return;
-    const moved = drag.current.moved;
+    const { start, original } = drag.current;
+    // The browser can coalesce the last move. The release is the actual landing.
+    const released = depthFromPointer(event);
     drag.current = null;
     if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
-    if (!moved) {
+    if (event.type === "pointercancel" || Math.abs(released - start) <= 0.015) {
       onNudge();
-      onPreview(getFoldedMapLandingDepth(landingForDepth(depth)));
+      onPreview(original);
       return;
     }
-    onSnap(landingForDepth(depthRef.current));
+    onSnap(landingForDepth(released));
   };
 
   return (
@@ -308,7 +305,6 @@ function EdgeHandle({
 function FoldedSheet({
   configuration,
   previewDepths,
-  foldOrder,
   draggingEdge,
   traceOutcome,
   stageRef,
@@ -320,7 +316,6 @@ function FoldedSheet({
 }: {
   configuration: FoldedMapConfiguration;
   previewDepths: Record<FoldedMapEdge, number>;
-  foldOrder: FoldedMapEdge[];
   draggingEdge: FoldedMapEdge | null;
   traceOutcome: FoldedMapOutcome | null;
   stageRef: RefObject<HTMLDivElement | null>;
@@ -340,10 +335,8 @@ function FoldedSheet({
   const topHandlePosition = (leftCut + remainingWidth * 0.65) / SHEET_WIDTH * 100;
   const bottomHandlePosition = (leftCut + remainingWidth * 0.92) / SHEET_WIDTH * 100;
   const verticalHandlePosition = (topCut + remainingHeight * 0.78) / SHEET_HEIGHT * 100;
-  const renderOrder = [
-    ...FOLDED_MAP_EDGES.map(({ id }) => id).filter((edge) => depths[edge] > 0 && edge !== draggingEdge),
-    ...(draggingEdge && depths[draggingEdge] > 0 ? [draggingEdge] : []),
-  ];
+  // Keep the same visible layer order during a drag and after either edge lands.
+  const renderOrder = FOLDED_MAP_EDGES.map(({ id }) => id).filter(edge => depths[edge] > 0);
   const BaseArtwork = configuration.side === "front" ? FrontMapArtwork : BackMapArtwork;
   const ReverseArtwork = configuration.side === "front" ? BackMapArtwork : FrontMapArtwork;
 
@@ -553,8 +546,8 @@ export function FoldedMapGraybox({ flags, setFlags, close, onTraceOutcome, onCon
     close();
   };
 
-  const configurationLabel = `${configuration.side}:${FOLDED_MAP_EDGES
-    .filter(({ id }) => configuration.folds[id])
+  const foldedEdges = FOLDED_MAP_EDGES.filter(({ id }) => configuration.folds[id]);
+  const configurationLabel = `${configuration.side}:${foldedEdges
     .map(({ id }) => `${id}-${configuration.folds[id]}`)
     .join(",") || "flat"}`;
 
@@ -589,14 +582,16 @@ export function FoldedMapGraybox({ flags, setFlags, close, onTraceOutcome, onCon
               <FoldedSheet
                 configuration={configuration}
                 previewDepths={previewDepths}
-                foldOrder={foldOrder}
                 draggingEdge={draggingEdge}
                 traceOutcome={traceOutcome}
                 stageRef={stageRef}
                 onBegin={beginEdgeDrag}
                 onPreview={previewEdge}
                 onSnap={snapEdge}
-                onNudge={(edge) => setFeedback(`Drag the ${EDGE_META[edge].label} inward. Pressing the handle alone does not choose a fold.`)}
+                onNudge={(edge) => {
+                  setDraggingEdge(null);
+                  setFeedback(`Drag the ${EDGE_META[edge].label} inward. Pressing the handle alone does not choose a fold.`);
+                }}
                 locked={solved}
               />
               {tracePresentation ? (
@@ -628,11 +623,17 @@ export function FoldedMapGraybox({ flags, setFlags, close, onTraceOutcome, onCon
                   <div className="my-3 h-px bg-current opacity-20" />
                 </>
               ) : null}
+              {!solved && <div className="mb-2 text-xs font-semibold text-amber-100" data-testid="fold-landings">
+                {foldedEdges.length === 0 ? "Either edge can go first." : foldedEdges.map(({ id }) => {
+                  const landing = FOLDED_MAP_LANDINGS.find(option => option.id === configuration.folds[id]);
+                  return `${EDGE_META[id].shortLabel} · ${landing?.label}`;
+                }).join("  /  ")}
+              </div>}
               <div>{feedback}</div>
               {!solved && flags.cellarMuralUnderstood && (
                 <details className="mt-2 text-sm">
                   <summary className="cursor-pointer font-semibold">Recall the Bramblecross cellar mural</summary>
-                  <p className="mt-1">Your sketch shows how the broken arrows met. Start with the front face up and fold the left edge halfway in. One fold remains.</p>
+                  <p className="mt-1">Your sketch shows how the broken arrows met. With the Survey face up, fold the left edge halfway in. Either fold can come first.</p>
                 </details>
               )}
             </div>

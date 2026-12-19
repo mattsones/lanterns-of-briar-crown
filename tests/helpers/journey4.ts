@@ -126,6 +126,5 @@ export async function journey4(page: Page) {
   await choose(ids.inspectForgedOrder);
   await follow(ids.finishChapterFour);
   await choose(ids.finishChapterFour);
-  await act("Inspect");
-  await choose("ch5-begin");
+  await page.getByTestId("move-up").click();
 }
