@@ -55,25 +55,20 @@ function HubStates({ state }: { state: Chapter5SaveState }) {
 const escapePassageArt = new URL("../../assets/maps/briarhold-escape-passage-v01.webp", import.meta.url).href;
 
 function RescueStates({ state, companion, painted }: { state: Chapter5SaveState; companion: Companion; painted: boolean }) {
-  const [sabreLoaded, setSabreLoaded] = useState(false);
+  const [cartFailed, setCartFailed] = useState(false);
+  const [sabreFailed, setSabreFailed] = useState(false);
   const defeated = state.brackenDefeated;
   const freed = state.carriageStage === "rescued";
   const cartStage = !defeated ? "parked" : state.carriageStage === "secure-carriage" ? "released" : state.carriageStage === "set-brake" ? "caught" : freed ? "freed" : "braked";
   const cartY = !defeated ? 19.1 : cartStage === "released" ? 19.9 : 20.2;
   const guards = defeated ? 0 : (state.bossProfile || getBriarholdBossProfile(state.briarhold)).enemyIds.filter(id => id === "thornseal_guard").length;
-  const inRoom = state.node !== "grille" || ["r02", "r03", "r04", "r05", "r06", "escapeDoor"].includes(state.mapWaypoint);
+  const inRoom = !["door", "r00", "grille", "r01"].includes(getChapter5MapPosition(state));
   const sabreArt = getItemArtwork("brackens_sabre");
   return <>
     {painted ? <image href={escapePassageArt} x={59.6855} y={17.0234} width={2.3145} height={2.4805} preserveAspectRatio="none" /> : null}
     <g data-testid="ch5-cart" data-state={cartStage} transform={`translate(54.8 ${cartY})`}>
-      <rect x="-.55" y="-.5" width="1.1" height="1" rx=".06" fill="#67492c" stroke="#b99c69" strokeWidth=".06" />
-      <image href={CH5_CART_ART} x="-.7" y="-.6" width="1.4" height="1.2" onError={e => { e.currentTarget.style.display = "none"; }} />
-      <path d="M.45 -.25h.25m-.12 0v.32" fill="none" stroke="#9caca4" strokeWidth=".07" />
-      {state.briarhold.lanternsRestored ? <path data-testid="ch5-brake-rod" d="M.48 .25L.66 0L.2 -.2" fill="none" stroke="#f5d48c" strokeWidth=".075" /> : null}
-      <g data-testid="ch5-cuff" data-state={freed ? "open" : "closed"}>
-        <path d="M-.13 -.12h.25l.1 -.12" fill="none" stroke="#e0c797" strokeWidth=".06" />
-        {freed ? <path d="M.3 -.29a.13 .13 0 1 0 .06 .2" fill="none" stroke="#e0c797" strokeWidth=".055" /> : <circle cx=".3" cy="-.25" r=".13" fill="none" stroke="#e0c797" strokeWidth=".055" />}
-      </g>
+      {cartFailed ? <text textAnchor="middle" fontSize=".8">🛒</text> :
+        <image href={CH5_CART_ART} x="-.7" y="-.6" width="1.4" height="1.2" onError={() => setCartFailed(true)} />}
     </g>
     {!freed ? <Actor id="lio" at={[54.8, cartY - .06]} name="Lio, cuffed to the cart" artwork={portraits.lio} icon="🧑" size={.6} /> : null}
     {!defeated ? <>
@@ -81,7 +76,7 @@ function RescueStates({ state, companion, painted }: { state: Chapter5SaveState;
       <Actor id="sentry" at={[52.9, 17]} name="Root-and-timber construct" artwork={portraits.sentry} icon="🪵" size={.85} />
       {guards > 0 ? <Actor id="guard-west" at={[48.6, 15.3]} name="Room guard" artwork={portraits.eliteGuard} icon="🛡️" /> : null}
       {guards > 1 ? <Actor id="guard-east" at={[56.5, 14.7]} name="Room guard" artwork={portraits.eliteGuard} icon="🛡️" /> : null}
-    </> : <g data-ch5-actor="fallen-sentry" transform="translate(49.5 17.1) rotate(-22)"><title>Fallen Sentry</title><path d="M-.7 -.2L.7 .2M-.5 .28L.5 -.28M-.3 -.35L-.4 .35" stroke="#8f8059" strokeWidth=".23" strokeLinecap="round" /></g>}
+    </> : null}
     {!freed && inRoom ? <>
       <Actor id="mara" at={defeated ? [54, 18.9] : [46.6, 18.3]} name="Mara" portrait="Mara Brindle" icon="🧑" />
       {isCompanionConscious(companion) ? <Actor id="companion" at={defeated ? [56, 20.2] : [54.4, 17.4]} name={companion.name} portrait={companion.name} icon={companion.icon || "🛡️"} /> : null}
@@ -89,10 +84,8 @@ function RescueStates({ state, companion, painted }: { state: Chapter5SaveState;
     <g data-testid="ch5-escape-door" data-state={defeated ? "closed-after-flight" : "closed"}><path d="M59.55 17.45v1.65" stroke="#6f5334" strokeWidth=".22" /><path d="M59.42 17.65v1.2" stroke="#bd9c65" strokeWidth=".05" /></g>
     {freed && !state.brackenLootClaimed ? <g data-testid="ch5-fallen-sabre" transform="translate(51.85 16.2) rotate(35)">
       <title>Bracken's fallen sabre</title>
-      {!sabreLoaded ? <path d="M0 -.4v.65m-.16 -.03h.32m-.16 0v.25" fill="none" stroke="#f4d99d" strokeWidth=".085" /> : null}
-      {sabreArt ? <image href={sabreArt.src} x="-.48" y="-.48" width=".96" height=".96"
-        onLoad={() => setSabreLoaded(true)}
-        onError={e => { e.currentTarget.style.display = "none"; setSabreLoaded(false); }} /> : null}
+      {sabreArt && !sabreFailed ? <image href={sabreArt.src} x="-.48" y="-.48" width=".96" height=".96"
+        onError={() => setSabreFailed(true)} /> : <text textAnchor="middle" fontSize=".7">⚔️</text>}
     </g> : null}
     <g data-testid="ch5-cell-bars" data-state={state.cellsOpened ? "open" : "closed"}>
       {[56.5, 58.95].map(x => <g key={x} transform={`translate(${x} 23.04) rotate(${state.cellsOpened ? -82 : 0})`}>
@@ -101,7 +94,7 @@ function RescueStates({ state, companion, painted }: { state: Chapter5SaveState;
       </g>)}
     </g>
     {!state.wardenFreed ? <Actor id="far-cell-prisoner" at={[60.1, 24.15]} name="Far-cell prisoner" artwork={portraits.hesta} icon="🧑" size={.75} /> : null}
-    {!state.porterAtWorkshop && !state.porterFreed ? <Actor id="near-cell-prisoner" at={[57.5, 24.15]} name="Near-cell prisoner" artwork={portraits.orren} icon="🧑" size={.75} /> : state.porterAtWorkshop && !state.suppliesClaimed ? <rect data-testid="ch5-cell-bundle" x="57.1" y="23.85" width=".8" height=".6" rx=".14" fill="#8b7a51" stroke="#b6a97d" strokeWidth=".06" /> : null}
+    {!state.porterAtWorkshop && !state.porterFreed ? <Actor id="near-cell-prisoner" at={[57.5, 24.15]} name="Near-cell prisoner" artwork={portraits.orren} icon="🧑" size={.75} /> : null}
   </>;
 }
 

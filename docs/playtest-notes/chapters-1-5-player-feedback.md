@@ -1,5 +1,47 @@
 # Chapters 1–5 playthrough notes
 
+## Tideborn playthrough · Chapters 1–5 complete
+
+The player finished all five chapters as a Tideborn, had fun and would play again with a different character and strategy. The player approved the [rocky shoulder campsite](../../assets/maps/rainroot-high-trail-v02.webp) and liked the music and level-up choices.
+
+### Verification after the Tideborn pass
+
+`npm.cmd run verify` completed successfully. The asset audit scanned 248 images, the production build succeeded, and 352 tests passed. The totals were 126 rules, 49 Chapter 1 and growth, 40 Chapter 2, 15 Chapter 3, 25 Chapter 4, 92 Chapter 5 and 5 smoke and soundtrack tests. The separate `npm.cmd run playtest:journey` also passed from New Adventure through the Bramblecross ending.
+
+### Player feedback and follow-up
+
+- Combat felt fair. The one difficult stretch was Westroot without recovery. Auntie Lume now shares a one-time meal restoring up to 8 HP per party member. The Chapter 3 test checks that returning after a reload does not grant a second meal.
+- The player liked 2d6 and reported no failed skill checks. Keep the dice and review difficulty against actual equipment, companion help and routes. For a DC 11 check, a total bonus of +5 succeeds on 26 of 36 rolls, +8 on 35 and +9 on all 36. Compare optional challenges across builds before changing targets. Keep basic healing recipes forgiving. The automated journey uses fixed rolls and cannot measure failure rates.
+- The economy felt good and the player spent mainly on items. The player would like weapon upgrade crafting in a future pass. One proposal is to let Tasmine fit one of two mutually exclusive upgrades using common materials. Preview each effect and test whether either makes repeating a single move too effective. The upgrade design is still open.
+
+### Equipment crafting · Proposed for a future pass
+
+The player wants more collected items to matter, including bristles for armor or cloaks. Start with a few reusable materials and give each more than one use. The recipes below are proposals.
+
+| Source | Current game | Possible use |
+| --- | --- | --- |
+| Bramble Boar | The combat reward includes a Bubblecap. | Gather snagged bristles at the fence after either resolution. Stitch them into a padded vest or a thorn-resistant cloak. |
+| Cellar Skulk | “Broken Shell” mentions treated root fiber but awards a snack. | Bind a weapon grip or stitch a lining. Teach the first recipe at Orin’s forge after the cellar. |
+| Briar Knot Warden and Roadwatcher | Both leave seal-cloth in the text. The Roadwatcher also leaves thorn scraps. | Use surplus cloth for a quiet cloak lining or a wrapped grip. Fit thorns to a shield-breaking weapon or a vest that catches an attacker’s first strike. |
+| Seal-Forged Sentry | Cargo and Relay Post fights award healing supplies. | Salvage plates to reinforce armor or weight a weapon for breaking Guard. |
+| Rainroot Tuskers | Bristles are already an ingredient with no recipe. They arrive late, on an optional route. | Let these substitute for early bristles. Offer a stronger lining back in Bramblecross without locking basic upgrades behind the tusker fight. |
+
+Keep food and healing rewards. Award salvage once per encounter, protect evidence and named story items, and show the trade-off before spending materials. A failed roll should never destroy a unique drop. Test the peaceful route, older saves, and the effect of equipment on repeated attacks and skill-check odds.
+
+### Chapter 4 · Map and Relay Post
+
+- Accept either fold order when the map reaches the correct landings. Reading the poster reveals the guard. After combat the middle of the room is clear floor, and only the doorway offers a return to the Listening Mile.
+- Collect the orders and ledger, then walk up from either desk to the signal stair. The ledger and the lookout show different parts of the same painting. The stair leads directly into Chapter 5.
+- Keep Tasmine’s smithy out of the side quest list. Recruiting a companion completes the recruitment quest, even if the companion later falls. The journal remembers the player’s “Hide completed” preference.
+
+### Chapter 5 · Briarhold and the return trail
+
+- Coming down from the tower with the spare key and the guards away, reaching the lock offers the unlock action. Trying to walk through a still-locked door offers the action again. The alarm and guard requirements still apply.
+- Mara and the companion stay with the hero through the gallery and grille. Their chamber portraits appear on entry and disappear if the party backs out.
+- Removed the extra cart hardware, crossed lines on the floor and square in the empty cell. The painted cart, rescue sequence, prisoners and recoverable sabre remain.
+- After rescuing Lio, Down or Right from the east aisle reaches the escape door. Down again reaches the cells. Return with Up to the door, then Up or Left to the aisle.
+- The high trail now shows a canvas shelter, stone fire ring, stacked wood and log seats below the crest. The route, rest point and brewing interaction are unchanged.
+
 ## Hearthhollow and crafting · Implemented
 
 - Hide both the Village Well and Lantern Road pond markers. The well grants 3 XP on first inspection. The first actual pond search gives 3 XP whether or not the player finds a Bubblecap. Leave the painted well, approach, inspection, and first-visit joke intact. Check that it can still be discovered with touch and keyboard.

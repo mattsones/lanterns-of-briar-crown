@@ -301,7 +301,9 @@ export function getChapter5SceneParagraphs(state: Chapter5SaveState, companion?:
         : b.innerDoorOpened
         ? "The inner door rests against its stop, exposing a short passage in the thickness of the old wall. At the far end, a grille admits a narrow view of the chamber beyond; Mara approaches the slit with one hand against the masonry, keeping herself out of the brighter light."
         : b.guardsDistracted
-          ? "You reach the inner door after the guards have gone to answer the receiving-yard signal. One chair is still pushed back at an angle, and a cup trembles beside it as footsteps descend the outer stairs. Beneath the handle, the lock waits untouched. If you have found the spare key, you can use the diversion to enter quietly."
+          ? "One chair is still pushed back at an angle, and a cup trembles beside it as footsteps descend the outer stairs. " +
+            (b.spareKeyFound ? "Mara unwraps the spare key and slips it into your palm. “Slowly,” she whispers. “Let’s see if we can keep that cup from rattling again.”"
+              : "The lock beneath the handle is still fastened. You need a key.")
           : `From the shadow of the stone pier, you watch ${b.investigatorRemoved === "none" ? "the two guards" : "the remaining guard"} at the inner door. ${b.alert === "alerted" ? "The alarm has brought a weapon into every hand, and no signal from the yard will draw this post away now." : "The duty key hangs close to the guard's belt, beyond any careful reach from where you stand."} You can take the key by defeating this detail, but an open attack will alert everyone farther inside.`,
       !b.innerDoorOpened ? "Warm air slips beneath the door, carrying paper dust, lamp oil, and the slow creak of something heavy moving on a rail. Mara hears it too. She turns her wrist inside her sleeve, touching the hidden blue knot while you decide how to pass the post." : "",
     ]; break;

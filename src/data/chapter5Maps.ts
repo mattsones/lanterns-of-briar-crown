@@ -119,8 +119,8 @@ export const CH5_RESCUE_MAP: Chapter5PaintedLayout = {
     { from: "r04", to: "r05", direction: "right" }, { from: "r05", to: "crown", direction: "up" },
     { from: "r05", to: "carriage", direction: "right", gate: "boss" },
     { from: "crown", to: "r06", direction: "right", gate: "rescued" },
-    { from: "r06", to: "cells", direction: "down", gate: "rescued" },
-    { from: "r06", to: "escapeDoor", direction: "right", gate: "rescued" },
+    { from: "r06", to: "escapeDoor", direction: "right", alternateDirection: "down", gate: "rescued" },
+    { from: "escapeDoor", to: "cells", direction: "down", gate: "rescued" },
   ],
 };
 
@@ -250,7 +250,7 @@ export const CH5_RAINROOT_EAST_MAP: Chapter5PaintedLayout = {
 
 export const CH5_RAINROOT_HIGH_TRAIL_MAP: Chapter5PaintedLayout = {
   id: "rainrootHighTrail", name: "Rainroot high fir trail", bounds: [0, 0, 48, 27], aspectRatio: "16 / 9",
-  background: new URL("../../assets/maps/rainroot-high-trail-v01.webp", import.meta.url).href,
+  background: new URL("../../assets/maps/rainroot-high-trail-v02.webp", import.meta.url).href,
   nodes: {
     fork: { point: [10.2, 27], portal: true, label: "↓ Return to the fork" },
     detour: { point: [9.3, 24.8] },

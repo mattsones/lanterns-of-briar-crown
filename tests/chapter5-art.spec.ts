@@ -93,6 +93,43 @@ test("phone footsteps and reciprocal controls survive reload before the next sto
   await page.keyboard.press("ArrowUp"); await expect(frame(page)).toHaveAttribute("data-map-position", "ridge");
 });
 
+test("Mara and the companion enter the chamber only after crossing the gallery", async ({ page }) => {
+  await load(page, room({ node: "door", mapWaypoint: "r00", lioSeen: false }));
+  const allies = page.locator('[data-ch5-actor="mara"], [data-ch5-actor="companion"]');
+  const checkPosition = async (position: string, count = 0) => {
+    await expect(frame(page)).toHaveAttribute("data-map-position", position);
+    await expect(allies).toHaveCount(count);
+  };
+  await checkPosition("r00");
+  await page.keyboard.press("ArrowUp");
+  await checkPosition("grille");
+  await choice(page, "ch5-recognize-lio").click();
+  await page.keyboard.press("ArrowDown");
+  await checkPosition("r00");
+  await page.keyboard.press("ArrowDown");
+  await checkPosition("r01");
+  await page.keyboard.press("ArrowRight");
+  await checkPosition("r02", 2);
+  await page.keyboard.press("ArrowLeft");
+  await checkPosition("r01");
+});
+
+test("the east aisle connects to the cells through the escape door in both directions", async ({ page }) => {
+  await load(page, room({ node: "crown", brackenDefeated: true, carriageStage: "rescued" }));
+  const step = async (direction: string, position: string) => {
+    await page.getByRole("button", { name: "Move " + direction, exact: true }).click();
+    await expect(frame(page)).toHaveAttribute("data-map-position", position);
+  };
+  await step("right", "r06");
+  for (const [out, back] of [["down", "up"], ["right", "left"]]) {
+    await step(out, "escapeDoor");
+    await step("down", "cells");
+    await step("up", "escapeDoor");
+    await step(back, "r06");
+  }
+  await step("left", "crown");
+});
+
 test("the first grille sight gates the room and the gallery exits onto the painted main floor", async ({ page }) => {
   await load(page, room({ lioSeen: false, view: "grille" }));
   await expect(page.getByTestId("ch5-scene-art")).toHaveAttribute("data-art-key", "first-grille-sight");
@@ -110,7 +147,7 @@ test("the first grille sight gates the room and the gallery exits onto the paint
   await expect(page.getByTestId("chapter5-spike")).toHaveAttribute("data-ch5-node", "door");
 });
 
-test("guide light, the cart, cuff, loot and cell occupants follow the saved rescue states on phone", async ({ page }) => {
+test("guide light, the cart, loot and cell occupants follow the saved rescue states on phone", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const dark = room({ node: "carriage", view: "carriage", brackenDefeated: true });
   await load(page, dark, 0); await loaded(page);
@@ -120,12 +157,12 @@ test("guide light, the cart, cuff, loot and cell occupants follow the saved resc
   await expect(page.getByTestId("ch5-scene-art")).toHaveAttribute("data-art-key", "cart-rescue");
   await expect(page.locator('[data-ch5-actor="companion"]')).toHaveCount(0);
   for (const id of ["bracken", "sentry", "guard-west", "guard-east"]) await expect(page.locator(`[data-ch5-actor="${id}"]`)).toHaveCount(0);
-  await expect(page.locator('[data-ch5-actor="fallen-sentry"]')).toBeAttached();
+  await expect(page.locator('[data-ch5-actor="fallen-sentry"]')).toHaveCount(0);
   await expect(page.getByTestId("ch5-escape-door")).toHaveAttribute("data-state", "closed-after-flight");
   const lit = { ...dark, briarhold: { ...dark.briarhold, lanternsRestored: true } };
   await load(page, lit); await loaded(page);
   await expect(page.getByTestId("ch5-map-background")).toHaveAttribute("src", /rescue-open/);
-  await expect(page.getByTestId("ch5-brake-rod")).toBeAttached();
+  await expect(page.getByTestId("ch5-cart").locator("path, circle, rect")).toHaveCount(0);
   await choice(page, "ch5-rescue-step").click();
   await expect(page.getByTestId("ch5-cart")).toHaveAttribute("data-state", "caught");
   await expect(page.getByTestId("ch5-scene-art")).toHaveCount(0);
@@ -133,10 +170,10 @@ test("guide light, the cart, cuff, loot and cell occupants follow the saved resc
   expect(21.5 - (stoppedY + .6)).toBeCloseTo(.7);
   await reload(page); await expect(page.getByTestId("ch5-cart")).toHaveAttribute("data-state", "caught");
   await choice(page, "ch5-rescue-step").click();
-  await expect(page.getByTestId("ch5-cuff")).toHaveAttribute("data-state", "closed");
+  await expect(page.locator('[data-ch5-actor="lio"]')).toBeAttached();
   await expect(page.getByTestId("ch5-cart")).toHaveAttribute("data-state", "braked");
   await choice(page, "ch5-rescue-step").click();
-  await expect(page.getByTestId("ch5-cuff")).toHaveAttribute("data-state", "open");
+  await expect(page.getByTestId("ch5-cart")).toHaveAttribute("data-state", "freed");
   await expect(page.getByTestId("ch5-scene-art")).toHaveAttribute("data-art-key", "immediate-reunion");
   await expect(page.locator('[data-ch5-actor="lio"]')).toHaveCount(0);
   await expect(page.getByTestId("ch5-fallen-sabre")).toBeAttached();
@@ -146,7 +183,7 @@ test("guide light, the cart, cuff, loot and cell occupants follow the saved resc
   await page.locator('[data-ch5-map-node="cells"]').click();
   await expect(page.locator('[data-ch5-actor="far-cell-prisoner"]')).toBeAttached();
   await expect(page.locator('[data-ch5-actor="near-cell-prisoner"]')).toHaveCount(0);
-  await expect(page.getByTestId("ch5-cell-bundle")).toBeAttached();
+  await expect(page.getByTestId("ch5-cell-bundle")).toHaveCount(0);
   await choice(page, "ch5-open-cells").click();
   await expect(page.getByTestId("ch5-scene-art")).toHaveAttribute("data-art-key", "adjoining-cells");
   await choice(page, "ch5-free-warden").click();
@@ -216,7 +253,7 @@ for (const success of [true, false]) test(`the culvert grate ${success ? "opens"
   expect((await saved(page)).chapter5.briarhold.entry).toBeNull();
 });
 
-test("the legacy near-cell porter is exclusive with the bundle and disappears when freed", async ({ page }) => {
+test("the legacy near-cell porter disappears when freed", async ({ page }) => {
   const oldCells = room({ node: "cells", view: "cells", brackenDefeated: true, carriageStage: "rescued", cellsOpened: true, porterAtWorkshop: false });
   await load(page, oldCells);
   await expect(page.locator('[data-ch5-actor="near-cell-prisoner"]')).toBeAttached();

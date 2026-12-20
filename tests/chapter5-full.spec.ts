@@ -81,7 +81,6 @@ async function finishCleanup(page: Page, expectGrowth = false) {
   await page.locator('[data-ch5-map-node="r06"]').click();
   await page.locator('[data-ch5-map-node="escapeDoor"]').click();
   await expect(page.getByTestId("ch5-feedback")).toContainText("A streak of blood marks the latch");
-  await page.locator('[data-ch5-map-node="r06"]').click();
   await go(page, "cells"); await inspect(page);
   await a(page, "open-cells").click();
   if (await a(page, "free-porter").isVisible()) await a(page, "free-porter").click();
@@ -124,7 +123,7 @@ async function walkToFork(page: Page, alreadyDeparted = false) {
 async function walkHighTrail(page: Page, camp: () => Promise<void>) {
   const map = page.getByTestId("ch5-painted-map");
   await expect(map).toHaveAttribute("data-map-id", "rainrootHighTrail");
-  await expect(page.getByTestId("ch5-map-background")).toHaveAttribute("src", /rainroot-high-trail-v01/);
+  await expect(page.getByTestId("ch5-map-background")).toHaveAttribute("src", /rainroot-high-trail-v02/);
   await expect(page.locator('[data-ch5-map-node="longTrail"]')).toBeDisabled();
   for (const stop of ["highTrailStoneGap", "highTrailClimb", "highTrailSwitchback", "highTrailUpperTurn", "highTrailShoulder",
     "highTrailEastBend", "highTrailLowerTurn", "highTrailDescent", "highTrailFernTurn"]) {

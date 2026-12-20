@@ -141,8 +141,8 @@
       { "from": "r05", "to": "crown", "direction": "up" },
       { "from": "r05", "to": "carriage", "direction": "right", "gate": "Boss victory; authored rescue takes control" },
       { "from": "crown", "to": "r06", "direction": "right", "gate": "Lio rescued" },
-      { "from": "r06", "to": "cells", "direction": "down", "gate": "Lio rescued" },
-      { "from": "r06", "to": "escapeDoor", "direction": "right", "gate": "Lio rescued" }
+      { "from": "r06", "to": "escapeDoor", "direction": "right", "alternateDirection": "down", "gate": "Lio rescued" },
+      { "from": "escapeDoor", "to": "cells", "direction": "down", "gate": "Lio rescued" }
     ],
     "portals": [ { "from": "r00", "target": "briarholdHub:door", "point": [42,17.3], "condition": "Established inner passage" } ],
     "solids": [

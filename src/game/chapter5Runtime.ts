@@ -457,7 +457,14 @@ export function moveChapter5(state: Chapter5SaveState, destination: Chapter5Node
   if (destination === "townGate" && !state.returnConversationHeard) return { ...state, view: "eastRoad", feedback: "Lio pauses beside the trail as the others catch up. Walk with him before the final stretch into town." };
   if (destination === "watchhouse" && !state.homecomingSeen) return { ...state, view: "square", feedback: "Hollis has come down into the square. Enna is beside him, looking toward the people arriving with you." };
   const returnRoute = destination === "detour" ? "safe-detour" : destination === "hollow" ? "tusker-hollow" : state.returnRoute;
-  if (destination === "grille" && !state.briarhold.innerDoorOpened) return { ...state, feedback: "You reach the inner post, but the locked door closes off the inspection passage. Mara draws back into the pier's shadow with you; passing farther will require the key and a diversion, or defeating the guards who hold it." };
+  if (destination === "grille" && !state.briarhold.innerDoorOpened) {
+    if (canOpenBriarholdInnerDoor(state.briarhold)) {
+      return { ...state, view: "door", feedback: "", beatContext: null };
+    }
+    return { ...state, feedback: state.briarhold.guardsDistracted
+      ? "The chairs are empty, but the door is locked. Look for a spare key in the records room."
+      : "The guards still hold the inner post. Draw them away and use the spare key, or defeat them for the duty key." };
+  }
   if (destination === "carriage" && !state.brackenDefeated) return { ...state, feedback: "You look for a path along the carriage rail, but Bracken and his supports command the floor between you and Lio. Mara stays behind the console while you prepare to break their hold on the room." };
   const hubPassages = destination === "hub" ? Math.min(3, state.hubPassages + 1) : state.hubPassages;
   const hubInterlude = destination === "hub" && !state.brackenDefeated && state.briarhold.alert !== "alerted" && state.hubPassages < 3

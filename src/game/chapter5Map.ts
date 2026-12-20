@@ -54,6 +54,11 @@ export function stepChapter5Map(s: Chapter5SaveState, target: Chapter5MapPoint, 
   if (source === "guardStair" && target === "signalLanding") return { ...s, node: "signalLanding", mapWaypoint: "s06", feedback: "" };
   if (source === "s06" && target === "door") return { ...s, node: "door", mapWaypoint: "guardStair", feedback: "" };
   if (layout?.id === "briarholdHub") {
+    // The tower stairs already use the door's logical node. Reaching the lock
+    // from the empty chairs still needs to present the door interaction.
+    if (source === "guardBay" && target === "door" && s.node === "door" && !s.briarhold.innerDoorOpened) {
+      return presentChapter5Arrival(s, { ...s, mapWaypoint: null, feedback: "" }, companion);
+    }
     if (target === "ledger" || target === "workshop") {
       return { ...s, node: "hub", mapWaypoint: target === "ledger" ? "l00" : "w00", feedback: "" };
     }

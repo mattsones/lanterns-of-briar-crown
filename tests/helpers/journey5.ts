@@ -138,7 +138,7 @@ export async function journey5(page: Page) {
   await go("crown");
   await inspect();
   await take("take-docket", "take-bracken-loot");
-  await go("r06", "escapeDoor", "r06", "cells");
+  await go("r06", "escapeDoor", "cells");
   await inspect();
   await take("open-cells");
   if (await action("free-porter").isVisible()) await take("free-porter");

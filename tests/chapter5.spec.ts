@@ -366,7 +366,11 @@ test("real entry, early drawer revisit, fixed chart, pane-only edits, Back, and 
   await choice(page, "ch5-restore-gold").click();
   await reload(page);
   await expect(page.getByTestId("ch5-feedback")).toContainText("Amber light strikes the stair");
-  await back(page); await go(page, "door"); await inspect(page); await choice(page, "ch5-unlock-door").click();
+  await back(page); await go(page, "door");
+  await expect(choice(page, "ch5-unlock-door")).toBeVisible();
+  await back(page);
+  await page.getByRole("button", { name: "Move right", exact: true }).click();
+  await choice(page, "ch5-unlock-door").click();
   await back(page); await go(page, "grille");
   await page.keyboard.press("Escape");
   await expect(choice(page, "ch5-recognize-lio")).toBeVisible();
