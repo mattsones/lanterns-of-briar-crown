@@ -250,12 +250,12 @@ Show the number of each item in the pack, ingredients held and needed, Craft, ta
 #### Healing Fizzpop
 Big heal, mint-green hair, excellent drama.
 
-Craft DC 7. On a miss the brew settles into a Bubbleburst Tonic, so the starting ingredients always yield something useful.
+Craft DC 8. On a miss the brew settles into a Bubbleburst Tonic, so the starting ingredients always yield something useful.
 
 #### Minty Trail Mix
 A quick snack for the road.
 
-Craft DC 6. Keep one Moonmint on a miss. Success puts a Trail Snack in the pack.
+Craft DC 7. Keep one Moonmint on a miss. Success puts a Trail Snack in the pack.
 
 #### Bubbleburst Tonic
 Small heal, huge fizz.

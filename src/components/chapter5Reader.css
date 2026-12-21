@@ -1,0 +1,32 @@
+.ch5-reader,.ch5-switch{background:linear-gradient(130deg,#20373e,#0d202a)}
+.ch5-switch{position:sticky;top:0;z-index:12;border:1px solid #e1c3853b;color:#fff0cf}
+.ch5-switch button,.ch5-resume button,.ch5-pagination button,.ch5-art-dialog button{font-weight:600;border:1px solid #f8e0aa38;background:#12242aca;padding:.5em 1.1em;border-radius:.7em}
+.ch5-switch button[aria-pressed=true]{color:#ffe0a5;background:#493c2b;border-color:#e3b976}
+.ch5-reader,.ch5-route{scroll-margin-top:5rem;outline:none}
+.ch5-resume,.ch5-pagination{display:flex;align-items:center;justify-content:space-between;gap:1em;color:#f4ce8d;padding-top:.8em}
+.ch5-resume{justify-content:flex-end}
+.ch5-pagination{border-top:1px solid #f8e0aa38}
+.ch5-pagination button:disabled{opacity:.4}
+.ch5-pagination button[data-testid],.ch5-resume button{background:linear-gradient(#ffe4ac,#d9aa62);color:#332510}
+.ch5-spread{display:grid;align-items:center;gap:1.3em}
+.ch5-zoom{position:relative;cursor:zoom-in!important}
+.ch5-zoom>*{margin:0}
+.ch5-zoom::after{content:"⤢";position:absolute;bottom:.45em;right:.45em;padding:0 .6em;background:#091921cc;border-radius:.6em}
+.ch5-art-dialog{width:min(92vw,1350px);margin:auto;background:#11252d;color:#fff1cf;padding:.8em;border-radius:1rem}
+.ch5-art-dialog img{width:100%;max-height:76vh;object-fit:contain}
+.ch5-art-dialog::backdrop{background:#031018db}
+.ch5-art-dialog button{display:block;margin:.65em auto 0}
+.ch5-reader [data-testid="ch5-scene-narrative"]{max-width:66ch;margin-inline:auto;color:#f5ebdb;font:normal clamp(17px,1.28vw,23px)/1.55 Georgia,serif}
+.ch5-reader [data-testid="ch5-feedback"]:not(:has(p:not([hidden]))){display:none}
+@media(min-width:800px){
+ .ch5-spread{grid-template-columns:43% 1fr}
+ .ch5-reader{min-height:calc(100dvh - 6.3rem)}
+ .ch5-reader[data-reading=true] .ch5-spread{min-height:calc(100dvh - 14rem)}
+ .ch5-reader[data-reading=false] .ch5-spread{min-height:32vh}
+}
+@media(max-width:799px){
+ .ch5-switch{padding:.45em;font-size:12px}
+ .ch5-route,.ch5-reader{scroll-margin-top:6.5rem}
+ .ch5-reader{padding-bottom:5em}
+ .ch5-zoom img{max-height:34vh;object-fit:contain}
+}

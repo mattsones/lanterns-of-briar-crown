@@ -1,3 +1,6 @@
+import { fieldAssistance } from "../game/fieldAssistance";
+import type { Companion } from "../game/types";
+import { createContext, useContext } from "react";
 import { successPercent } from "../game/dice";
 import { attributeHelp } from "../game/attributes";
 import { useEffect, useState, useId, type ButtonHTMLAttributes, type ReactNode } from "react";
@@ -129,9 +132,12 @@ export function ItemIcon({
   );
 }
 
-export function CheckHint({ stat, dc, bonus, aid = 0 }) {
+export const CheckCompanion = createContext<Companion | null>(null);
+
+export function CheckHint({ stat, dc, bonus, aid = 0, aidName = "Tilda" }) {
+  const helper = fieldAssistance(useContext(CheckCompanion),stat,aid ? {name:aidName} : undefined);
   return <span className="mt-1 block text-xs text-amber-100">
-    {stat} +{bonus}{aid ? " · Tilda +" + aid : ""} · 2d6 vs {dc} · {successPercent(bonus + aid, dc)}%
+    {stat} +{bonus}{aid ? " · " + aidName + " +" + aid : ""} · 2d6{helper && " + "+helper+"’s d4, keep best two"} vs {dc} · {successPercent(bonus + aid, dc, !!helper)}%
     <span className="block text-white/75">{attributeHelp[stat]}</span>
   </span>;
 }

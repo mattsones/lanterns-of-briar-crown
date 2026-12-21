@@ -10,6 +10,8 @@ The player finished all five chapters as a Tideborn, had fun and would play agai
 
 ### Player feedback and follow-up
 
+- At the end of Chapter 5, the player saw Tilda at level 1 with 69/40 XP. Under the approved thresholds, preserve all 69 XP and advance Tilda to level 3 with 69/75 XP toward level 4. Apply earned benefits once, queue the clasp lesson and verify that reloading or swapping companions cannot grant duplicate rewards.
+
 - Combat felt fair. The one difficult stretch was Westroot without recovery. Auntie Lume now shares a one-time meal restoring up to 8 HP per party member. The Chapter 3 test checks that returning after a reload does not grant a second meal.
 - The player liked 2d6 and reported no failed skill checks. Keep the dice and review difficulty against actual equipment, companion help and routes. For a DC 11 check, a total bonus of +5 succeeds on 26 of 36 rolls, +8 on 35 and +9 on all 36. Compare optional challenges across builds before changing targets. Keep basic healing recipes forgiving. The automated journey uses fixed rolls and cannot measure failure rates.
 - The economy felt good and the player spent mainly on items. The player would like weapon upgrade crafting in a future pass. One proposal is to let Tasmine fit one of two mutually exclusive upgrades using common materials. Preview each effect and test whether either makes repeating a single move too effective. The upgrade design is still open.
@@ -52,8 +54,9 @@ Keep food and healing rewards. Award salvage once per encounter, protect evidenc
 
 | Recipe | Target | Success at Craft 3 |
 | --- | ---: | ---: |
-| Bubbleburst Tonic and Minty Trail Mix | 6 | 35/36 (97.2%) |
-| Healing Fizzpop | 7 | 33/36 (91.7%) |
+| Bubbleburst Tonic | 6 | 35/36 (97.2%) |
+| Minty Trail Mix (Trail Snack) | 7 | 33/36 (91.7%) |
+| Healing Fizzpop | 8 | 30/36 (83.3%) |
 | Silver Fizzpop with Hesta’s +2 | 10 | 30/36 (83.3%) after the guaranteed first brew |
 
 Show the odds and consequence before committing. A failed Healing Fizzpop produces a Bubbleburst Tonic. For a missed small recipe, return one of the two ingredients. Preserve Hesta’s first-brew guarantee and protect the base bottle on a missed upgrade. Check that the first crafting lesson can always be completed with the available ingredients, including after a miss.

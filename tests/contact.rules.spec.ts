@@ -1,7 +1,27 @@
 import { expect, test } from "@playwright/test";
 import { contact, contactOdds, enemyTraits, shakenPenalty } from "../src/game/contact";
-import { damageBattleEnemy, prepareBattleEnemies, rotateEnemyIntent, readAttack, signatureOpening } from "../src/game/battle";
+import { attackGuard, damageBattleEnemy, prepareBattleEnemies, rotateEnemyIntent, readAttack, signatureOpening } from "../src/game/battle";
 import { buildEncounterEnemies, buildEnemy } from "../src/data/enemies";
+
+test("a trained target anticipates the third Gatehook and loses one Guard before absorbing damage", () => {
+  let [enemy] = prepareBattleEnemies([buildEnemy("bracken_voss")]);
+  const hook = { id:"keeper_gatehook", guardBreak:true };
+  for (let i=0; i<2; i++) {
+    enemy.guard = 5;
+    expect(attackGuard(enemy, hook).breaksGuard).toBe(true);
+    [enemy] = damageBattleEnemy([enemy],enemy.battleId,2,{heroMove:hook.id,guardBreak:true});
+  }
+  enemy.guard = 5;
+  const rule = attackGuard(enemy,hook);
+  expect(rule).toMatchObject({anticipated:true,breaksGuard:false,strip:1});
+  expect(attackGuard(enemy,hook,3).strip).toBe(3);
+  const [result] = damageBattleEnemy([enemy],enemy.battleId,readAttack(enemy,hook.id,6)+rule.strip,{heroMove:hook.id});
+  expect(result.hp).toBe(enemy.hp);
+  expect(result.guard).toBe(1);
+  expect(attackGuard(result,{id:"focus_step",signature:true}).breaksGuard).toBe(true);
+  const [changed] = damageBattleEnemy([result],enemy.battleId,1,{heroMove:"strike"});
+  expect(attackGuard(changed,hook).breaksGuard).toBe(true);
+});
 
 test("trained foes read individual hero patterns and leave a signature opening behind Guard", () => {
   const foes = prepareBattleEnemies([buildEnemy("briar_cargo_runner"), buildEnemy("briar_knot_warden")]);

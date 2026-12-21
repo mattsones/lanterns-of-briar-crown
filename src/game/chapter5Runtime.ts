@@ -70,13 +70,14 @@ export type Chapter5SaveState = Chapter5Progress & {
   chartRead: boolean;
   goldChannelUncovered: boolean;
   signalOfficerDefeated: boolean;
+  signalOfficerEngaged?: boolean;
   signalOfficerAlarmStep: 0 | 1 | 2;
   lioSeen: boolean;
   brackenAnswered: boolean;
   brackenDefeated: boolean;
   carriageStage: CarriageStage;
   brakeCheck: SkillCheckResult | null;
-  checks: Partial<Record<"culvert" | "receiving" | "investigator" | "ledgerOfficer" | "guardBluff" | "silverFizzpop", SkillCheckResult>>;
+  checks: Partial<Record<"culvert" | "receiving" | "investigator" | "ledgerOfficer" | "guardBluff" | "silverFizzpop" | "signalSneak", SkillCheckResult>>;
   milestoneAwarded: boolean;
   pendingBattle: Chapter5BattleKind | null;
   bossProfile: ReturnType<typeof getBriarholdBossProfile> | null;
@@ -168,8 +169,11 @@ export function normalizeChapter5Save(value: unknown): Chapter5SaveState {
     typeof check.success === "boolean" && check.success === (check.total >= check.dc);
   if (next.brakeCheck !== null && !validCheck(next.brakeCheck)) return fail();
   if (!next.checks || typeof next.checks !== "object" || Array.isArray(next.checks) ||
-    Object.entries(next.checks).some(([key, check]) => !["culvert", "receiving", "investigator", "ledgerOfficer", "guardBluff", "silverFizzpop"].includes(key) || !validCheck(check))) return fail();
+    Object.entries(next.checks).some(([key, check]) => !["culvert", "receiving", "investigator", "ledgerOfficer", "guardBluff", "silverFizzpop", "signalSneak"].includes(key) || !validCheck(check))) return fail();
   // Completed checks from older d20 saves keep their original targets, totals and outcomes.
+  const sneak = next.checks.signalSneak;
+  if (next.signalOfficerEngaged !== undefined && typeof next.signalOfficerEngaged !== "boolean") return fail();
+  if (sneak && (sneak.stat !== CHAPTER_5_CHECKS.signalSneak.stat || sneak.dc !== CHAPTER_5_CHECKS.signalSneak.dc)) return fail();
   const brewCheck = next.checks.silverFizzpop;
   if (brewCheck && raw.silverFizzpopAttempts === undefined) next.silverFizzpopAttempts = 1;
   if (brewCheck && (!next.silverleafHarvested || brewCheck.stat !== CHAPTER_5_CHECKS.silverFizzpop.stat ||
@@ -370,7 +374,7 @@ export function getChapter5BattleRetreat(state: Chapter5SaveState, kind: Chapter
     case "workshop":
       return { ...safe, node: "workshop", mapWaypoint: "w00" };
     case "signalOfficer":
-      return { ...safe, node: "lanterns", mapWaypoint: "s02" };
+      return { ...safe, node: "lanterns", mapWaypoint: "s02", signalOfficerEngaged: true };
     case "investigator":
       return { ...safe, node: "signalLanding", mapWaypoint: null,
         briarhold: { ...state.briarhold, investigatorPending: false } };

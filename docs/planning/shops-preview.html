@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hearthhollow · Shop and brewing study</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#091920;color:#f0ede1;font:clamp(14px,1.08vw,18px)/1.42 "Segoe UI",sans-serif;--gold:#f8ce88;--mint:#a3e5bd;--dim:#b9cbce;--line:#e9c78336;--village:url(../../assets/maps/hearthhollow-gameplay-map-v04.webp);--gap:clamp(14px,1.55vw,30px)}
+body:before{content:"";position:fixed;inset:-20px;z-index:-1;background:linear-gradient(#14262972,#06131ae3),var(--village) center/cover;filter:blur(9px)}
+button{font:inherit;font-weight:550;color:inherit;cursor:pointer;border:1px solid #dbe8df2b;border-radius:11px;background:#ffffff06;padding:.58em 1em}
+button:disabled{opacity:.57;cursor:default}
+button:hover:not(:disabled){border-color:var(--gold);background-color:#f6c37015}
+button:focus-visible{outline:3px solid #a6e6ff;outline-offset:-3px}
+button[aria-pressed=true]{color:#ffe4ac;border-color:#efbd70;background:linear-gradient(110deg,#58442c,#322e25)}
+img{display:block;object-fit:contain;filter:drop-shadow(0 4px 5px #0004)}
+main{margin:auto;width:min(93vw,1320px);height:min(96dvh,962px);position:absolute;inset:0;border:1px solid #e6c48559;box-shadow:0 24px 96px #0009;background:linear-gradient(135deg,#192e35,#0b1b24);border-radius:24px;overflow:hidden;display:grid;grid-template-rows:auto 1fr}
+header,.row,.tabs,.entry,.lead,.pack,.ingredient,.pair,.price,.foot,.split{display:flex;align-items:center;gap:.85em}
+.row,.foot,.split,.price{justify-content:space-between}
+header{position:relative;isolation:isolate;background:#0b1c24;min-height:clamp(96px,14vh,158px);padding:1em var(--gap);border-bottom:1px solid var(--line);gap:1.2em}
+header:before,header:after{content:"";position:absolute;inset:0;z-index:-1}
+header:before{background:var(--village) 10% 26%/74% auto no-repeat;filter:saturate(.9)}
+.craft header:before{background-position:116% 56%;background-size:56% auto;mask-image:linear-gradient(90deg,transparent 51%,black 59%)}
+header:after{background:linear-gradient(90deg,#0c1d25 0%,#0c1d25 32%,#0c1d25ce 45%,#0c1d2517 63%,#0c1d25 76%),linear-gradient(transparent 70%,#0c1d2580)}
+#portrait{height:clamp(66px,10.5vh,118px);aspect-ratio:1;object-fit:cover;object-position:top;border:1px solid #efc17e91;border-radius:50%}
+.craft #portrait{object-fit:contain;background:radial-gradient(#455940,#1b3028);padding:.2em}
+#bank{margin-left:auto;text-align:right}
+#bank b{font:normal 1.62em Georgia;color:#ffe0a1}
+#close{background:#0d1c24bb}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{font:normal 2.26em/1.13 Georgia,serif;color:#fff0ce}
+h2{font-size:1.84em}h3{font-size:1.32em}
+small{display:block;text-transform:uppercase;color:var(--gold);font-size:.76em;letter-spacing:.14em;font-weight:700}
+p,.dim{color:var(--dim)}
+.gold{color:var(--gold)}.mint{color:var(--mint)}
+.board{min-height:0;display:grid;grid-template-columns:39% 1fr;gap:var(--gap);padding:var(--gap)}
+aside,article{min-width:0;min-height:0;display:flex;flex-direction:column;gap:clamp(10px,1.65vh,20px)}
+.tabs{gap:.45em}.tabs button{flex:1}
+#list{overflow:auto;scrollbar-color:#b49d7288 transparent;scrollbar-width:thin;padding-right:5px;min-height:0}
+.entry{width:100%;padding:.5em .8em;gap:.88em;margin-bottom:.45em;text-align:left;border-radius:14px}
+.entry:last-child{margin:0}
+.entry img,.pack img{width:3.2em;height:3.2em}
+.entry strong{font-size:1.03em;font-weight:600;display:block}
+.entry span span,.sub{display:block;font-size:.86em;color:var(--dim);font-weight:400;margin-top:.12em}
+.entry .amount{margin-left:auto;white-space:nowrap;text-align:right;color:var(--gold)}
+.entry .amount.ready{color:var(--mint)}
+article{position:relative;overflow:auto;border-radius:18px;background:linear-gradient(145deg,#243b42,#122630 48%,#0f2029);border:1px solid #fbe2b438;padding:clamp(16px,2vw,34px);scrollbar-width:thin;gap:clamp(12px,2.1vh,28px)}
+.lead{gap:1.4em}
+.lead img{width:clamp(105px,10vw,174px);height:clamp(105px,10vw,174px);background:radial-gradient(ellipse,#d9ba6952,transparent 70%);flex:none}
+.lead h2{margin:.2em 0}
+.lead p{line-height:1.5}
+.block{border-top:1px solid var(--line);padding-top:clamp(10px,1.65vh,24px)}
+.block small{margin-bottom:.68em}
+.split span,.split b{font-weight:500}
+.changes{display:grid;grid-template-columns:1fr 1fr;gap:.6em}
+.changes .split,.odds,.ingredient{padding:.62em .85em;background:#06172080;border-radius:9px}
+.current{margin-top:1em;display:flex;align-items:center;gap:1em;padding:.74em 1em;border-radius:12px;background:#091a2380;border:1px solid #ffffff14}
+.current img{width:3.65em;height:3.65em}
+.current small{margin-bottom:.24em}
+.current p{font-size:.9em}
+.skill h3{margin-bottom:.22em}
+.skill p{font-size:.95em}
+.end{margin-top:auto}
+.foot{gap:1em}
+.primary{background:linear-gradient(#ffe4aa,#d5a45a);color:#35260f;border:1px solid #ffe5aa;min-width:44%;font-weight:700;padding:.85em 1em;box-shadow:0 5px 20px #0002}
+.primary:hover:not(:disabled){background:linear-gradient(#fff0c7,#e7b568)}
+.foot b{display:block;font-size:1.06em}
+.purse{padding:.7em .9em;background:#edd3940b;color:#f4d69e;border:1px solid #e7bf7336;border-radius:10px;font-size:.88em}
+#notice{font-size:.93em;color:var(--mint)}
+#notice:not(:empty){margin-bottom:.72em}
+.pack{display:grid;grid-template-columns:1fr 1fr;margin-top:.5em}
+.pack div{display:flex;align-items:center;gap:.5em;padding:.65em;background:#0c1d266e;border-radius:12px}
+.pack b{display:block;font:1.45em Georgia;color:var(--gold)}
+.craft .entry{padding:.92em .82em}
+.craft .entry img{width:3.65em;height:3.65em}
+.craft .entry .amount{font-size:.85em}
+.craft aside>small{margin-top:.45em}
+.ingredient{gap:.6em;padding:.5em .8em;margin-top:.4em}
+.ingredient img{width:2.3em;height:2.3em}
+.ingredient b{margin-left:auto}
+.ingredient .dim{width:5.8em;text-align:right}
+.odds{background:#1e443fc4;color:var(--mint);margin-bottom:.55em}
+.odds b{font-size:1.12em}
+dialog{width:min(420px,96vw);border:1px solid #e8c78e66;background:#14272f;color:inherit;border-radius:20px;padding:2em}
+dialog::backdrop{background:#00131ad9;backdrop-filter:blur(4px)}
+dialog p{margin:.9em 0}
+dialog button{width:100%;margin-top:.6em}
+@media(max-height:780px){body{--gap:15px}header{min-height:87px;padding:.72em 1.4em}#portrait{height:68px}article{padding:17px 22px;gap:12px}.lead img{width:110px;height:110px}.block{padding-top:11px}.craft .entry{padding:.8em}.entry{padding:.39em .65em}.entry img{width:2.92em;height:2.92em}.current{padding:.52em .8em}.current img{width:3.2em;height:3.2em}.ingredient{padding:.34em .65em}.primary{padding:.7em}.craft aside{gap:9px}}
+@media(max-width:940px),(max-height:625px){main{position:relative;margin:2vh auto;height:auto;width:96vw}.board{grid-template-columns:1fr}#list{max-height:18em}.craft #list{max-height:none}.lead{flex-wrap:wrap}.lead div{flex:1;min-width:180px}header{flex-wrap:wrap;font-size:.85em;gap:.65em}#portrait{height:50px}#bank{margin-left:0}h1{font-size:1.65em}.foot,.row,.split{flex-wrap:wrap}.foot button{flex:1}.changes{grid-template-columns:1fr}.ingredient{font-size:.86em}.ingredient .dim{width:auto}.pack{gap:.4em}.pack div{padding:.3em}.craft .entry img{width:2.9em;height:2.9em}article{padding:15px}.craft .entry{gap:.45em;padding:.65em}}
+</style>
+<main>
+<header>
+<img id="portrait" alt=""><div><small>Hearthhollow</small><h1 id="title"></h1></div>
+<div id="bank"></div><button id="close">Close</button>
+</header>
+<div class="board">
+<aside id="choices"></aside>
+<article aria-label="Selection">
+<div id="selected"></div>
+<div id="info"></div>
+<div id="extra"></div>
+<div class="end"><div id="notice" role="status"></div><div id="action" class="block foot"></div></div>
+</article>
+</div>
+</main>
+<dialog><small>Hearthhollow</small><h2>Where to next?</h2>
+<p>These examples share a sample pack. Your adventure save stays untouched.</p>
+<button data-go="shop">Smith Orin’s Shop</button><button data-go="craft">Potion Shed</button>
+<button id="reset">Reset sample pack</button><button onclick="this.closest('dialog').close()">Return</button></dialog>
+<script>
+// Standalone study. Sample prices and recipes are a snapshot of src/data.
+const items={
+ "turnipwood_blade": {
+  "id": "turnipwood_blade",
+  "name": "Turnipwood Blade",
+  "rarity": "Uncommon",
+  "slot": "weapon",
+  "description": "A surprisingly respectable sword carved from enchanted rootwood.",
+  "bonuses": {
+   "Might": 1,
+   "Precision": 1
+  },
+  "skill": {
+   "id": "rootcut_lunge",
+   "name": "Rootcut Lunge",
+   "kind": "attack",
+   "property": "Devastating",
+   "count": 1,
+   "sides": 8,
+   "stats": [
+    "Precision"
+   ],
+   "baseBonus": 1,
+   "description": "Devastating • Critical hits deal double damage. A cleaner, more precise blade strike guided by footwork."
+  },
+  "price": 12,
+  "art": "../../assets/icons/items/turnipwood-blade-icon-v01.png"
+ },
+ "pebbleknock_hammer": {
+  "id": "pebbleknock_hammer",
+  "name": "Pebbleknock Hammer",
+  "rarity": "Uncommon",
+  "slot": "weapon",
+  "description": "A squat hammer with an extremely satisfying thunk.",
+  "bonuses": {
+   "Might": 2,
+   "Grit": 1
+  },
+  "skill": {
+   "id": "pebbleknock_slam",
+   "name": "Pebbleknock Slam",
+   "kind": "attack",
+   "count": 1,
+   "sides": 10,
+   "stats": [
+    "Might"
+   ],
+   "baseBonus": 0,
+   "guardBreak": true,
+   "description": "A heavy hammer blow that breaks the enemy's guard for this hit."
+  },
+  "price": 19,
+  "art": "../../assets/icons/items/pebbleknock-hammer-icon-v02.png"
+ },
+ "kettle_helm": {
+  "id": "kettle_helm",
+  "name": "Apprentice Kettle Helm",
+  "rarity": "Common",
+  "slot": "helm",
+  "description": "Protective, practical, and a little soup-adjacent.",
+  "bonuses": {
+   "Guard": 1,
+   "Craft": 1
+  },
+  "price": 10,
+  "art": "../../assets/icons/items/apprentice-kettle-helm-icon-v01.png"
+ },
+ "briar_vest": {
+  "id": "briar_vest",
+  "name": "Briarweave Vest",
+  "rarity": "Uncommon",
+  "slot": "armor",
+  "description": "A roadwarden vest stitched with thorn-resistant lining.",
+  "bonuses": {
+   "Guard": 1,
+   "Vitality": 1
+  },
+  "price": 16,
+  "art": "../../assets/icons/items/briarweave-vest-icon-v01.png"
+ },
+ "giggleleaf_cloak": {
+  "id": "giggleleaf_cloak",
+  "name": "Giggleleaf Cloak",
+  "rarity": "Uncommon",
+  "slot": "cloak",
+  "description": "A bright cloak that makes sneaking feel cheerful.",
+  "bonuses": {
+   "Agility": 1,
+   "Charm": 1
+  },
+  "price": 17,
+  "art": "../../assets/icons/items/giggleleaf-cloak-icon-v01.png"
+ },
+ "lantern_pin": {
+  "id": "lantern_pin",
+  "name": "Lantern Pin",
+  "rarity": "Uncommon",
+  "slot": "trinket2",
+  "description": "A polished pin worn by dependable roadwardens.",
+  "bonuses": {
+   "Will": 1,
+   "Heart": 1
+  },
+  "skill": {
+   "id": "roadwarden_resolve",
+   "name": "Roadwarden's Resolve",
+   "kind": "guardHeal",
+   "stats": [
+    "Heart",
+    "Will"
+   ],
+   "divisor": 3,
+   "baseHeal": 3,
+   "baseGuard": 2,
+   "cooldown": 5,
+   "description": "Steady yourself with true-road courage: heal a little and gain guard. Cooldown: 5 turns."
+  },
+  "price": 15,
+  "art": "../../assets/icons/items/lantern-pin-icon-v01.png"
+ },
+ "stormbell_charm": {
+  "id": "stormbell_charm",
+  "name": "Stormbell Charm",
+  "rarity": "Uncommon",
+  "slot": "trinket1",
+  "description": "A bell that crackles when you grin at danger.",
+  "bonuses": {
+   "Precision": 1,
+   "Will": 1
+  },
+  "skill": {
+   "id": "spark_toss",
+   "name": "Spark Toss",
+   "kind": "attack",
+   "count": 1,
+   "sides": 6,
+   "stats": [
+    "Will",
+    "Precision"
+   ],
+   "divisor": 3,
+   "baseBonus": 1,
+   "pierce": true,
+   "description": "A crackling little bolt that ignores the usual enemy guard penalty."
+  },
+  "price": 18,
+  "art": "../../assets/icons/items/stormbell-charm-icon-v01.png"
+ },
+ "trail_snack": {
+  "id": "trail_snack",
+  "name": "Trail Snack",
+  "rarity": "Common",
+  "type": "consumable",
+  "description": "A crunchy pocket snack that restores a bit of HP.",
+  "effectText": "Use: Restore 6 HP",
+  "price": 5,
+  "art": "../../assets/icons/items/trail-snack-icon-v01.png"
+ },
+ "healing_fizzpop": {
+  "id": "healing_fizzpop",
+  "name": "Healing Fizzpop",
+  "rarity": "Crafted",
+  "type": "consumable",
+  "description": "Restores HP and turns your hair mint green for a while. Worth it.",
+  "effectText": "Use: Restore 10 HP",
+  "price": 7,
+  "art": "../../assets/icons/items/healing-fizzpop-icon-v01.png"
+ },
+ "old_hatchet": {
+  "id": "old_hatchet",
+  "name": "Old Hatchet",
+  "rarity": "Common",
+  "slot": "weapon",
+  "description": "A familiar village hatchet that has split wood, trimmed roots, and somehow become yours.",
+  "bonuses": {
+   "Might": 1
+  },
+  "skill": {
+   "id": "scrappy_chop",
+   "name": "Scrappy Chop",
+   "kind": "attack",
+   "count": 1,
+   "sides": 6,
+   "stats": [
+    "Might"
+   ],
+   "baseBonus": 1,
+   "bonusVs": [
+    "Briar",
+    "Thorn",
+    "Root"
+   ],
+   "description": "A familiar hatchet swing. +2 damage against thorn, briar, or root enemies."
+  },
+  "price": 6,
+  "art": "../../assets/icons/items/old-hatchet-icon-v01.png"
+ },
+ "moonmint": {
+  "id": "moonmint",
+  "name": "Moonmint",
+  "rarity": "Common",
+  "type": "ingredient",
+  "description": "Cool, bright leaves used in cheerful tonics.",
+  "price": 4,
+  "art": "../../assets/icons/items/moonmint-icon-v01.png"
+ },
+ "bubblecap": {
+  "id": "bubblecap",
+  "name": "Bubblecap Mushroom",
+  "rarity": "Common",
+  "type": "ingredient",
+  "description": "A mushroom that literally bubbles when squeezed.",
+  "price": 4,
+  "art": "../../assets/icons/items/bubblecap-mushroom-icon-v01.png"
+ },
+ "bubbleburst_tonic": {
+  "id": "bubbleburst_tonic",
+  "name": "Bubbleburst Tonic",
+  "rarity": "Crafted",
+  "type": "consumable",
+  "description": "A fizzy brew that pops loudly and heals a little.",
+  "effectText": "Use: Restore 4 HP",
+  "price": 6,
+  "art": "../../assets/icons/items/bubbleburst-tonic-icon-v01.png"
+ }
+};
+const recipes={
+ "healing_fizzpop": {
+  "id": "healing_fizzpop",
+  "name": "Healing Fizzpop",
+  "resultId": "healing_fizzpop",
+  "resultQty": 1,
+  "ingredients": {
+   "moonmint": 1,
+   "bubblecap": 1
+  },
+  "note": "Big heal, mint-green hair, excellent drama."
+ },
+ "trail_snack": {
+  "id": "trail_snack",
+  "name": "Minty Trail Mix",
+  "resultId": "trail_snack",
+  "resultQty": 1,
+  "ingredients": {
+   "moonmint": 2
+  },
+  "note": "A quick snack for the road."
+ },
+ "bubbleburst_tonic": {
+  "id": "bubbleburst_tonic",
+  "name": "Bubbleburst Tonic",
+  "resultId": "bubbleburst_tonic",
+  "resultQty": 1,
+  "ingredients": {
+   "bubblecap": 2
+  },
+  "note": "Small heal, huge fizz."
+ }
+};
+const stock=["turnipwood_blade","pebbleknock_hammer","kettle_helm","briar_vest","giggleleaf_cloak","lantern_pin","stormbell_charm","trail_snack","healing_fizzpop"];
+const $=id=>document.getElementById(id);
+const dialog=document.querySelector("dialog");
+const art=id=>'<img alt="" src="'+items[id].art+'">';
+let bag,gold,discount,mode,id,hatchet;
+function reset(){
+ bag={moonmint:4,bubblecap:3,trail_snack:2,healing_fizzpop:1,old_hatchet:1};
+ gold=24;discount=true;hatchet=true;
+}
+const count=k=>bag[k]||0;
+const sell=()=>mode==="Sell";
+const crafting=()=>mode==="Craft";
+const worn=k=>hatchet&&k==="old_hatchet";
+const cost=k=>sell()?Math.max(1,Math.floor(items[k].price/2)):items[k].price-(discount&&items[k].slot?4:0);
+const category=k=>({helm:"Helm",weapon:"Weapon",armor:"Armor",cloak:"Cloak",trinket1:"Trinket",trinket2:"Trinket",ingredient:"Ingredient",consumable:"Restorative"}[items[k].slot||items[k].type]);
+const ready=k=>Object.entries(recipes[k].ingredients).every(([key,n])=>count(key)>=n);
+function chance(dc){
+ let hits=0;
+ for(let a=1;a<=6;a++)for(let b=1;b<=6;b++)if(a+b+3>=dc)hits++;
+ return Math.round(100*hits/36);
+}
+const dc=k=>k==="healing_fizzpop"?8:k==="trail_snack"?7:6;
+function show(view,key,message=""){
+ const previous=mode;
+ const scroll=previous===view?$("list")?.scrollTop||0:0;
+ const focus=document.activeElement?.dataset.item;
+ const acting=document.activeElement?.id==="do";
+ mode=view;
+ const keys=crafting()?Object.keys(recipes):sell()?Object.keys(bag).filter(k=>count(k)>0):stock;
+ id=keys.includes(key)?key:keys[0];
+ document.body.className=crafting()?"craft":"shop";
+ $("title").textContent=crafting()?"Potion Shed":"Smith Orin’s Shop";
+ $("portrait").src=crafting()?items.moonmint.art:"../../assets/portraits/characters/smith-orin-portrait-v03.webp";
+ $("bank").innerHTML=crafting()?"<small>Your skill</small><b>Craft 3</b>":"<small>In your purse</small><b>"+gold+" gold</b>";
+ const pack=["moonmint","bubblecap"].map(k=>'<div>'+art(k)+'<span>'+(k==="moonmint"?"Moonmint":"Bubblecap")+'<b>× '+count(k)+'</b></span></div>').join("");
+ const tabs=crafting()?'<small>Ingredients in your pack</small><div class="pack">'+pack+'</div><hr style="border:0;border-top:1px solid var(--line);width:100%"><small>Recipes</small>':'<div class="tabs">'+["Buy","Sell"].map(t=>'<button data-mode="'+t+'" aria-pressed="'+(t===view)+'">'+t+'</button>').join("")+'</div>';
+ $("choices").innerHTML=tabs+'<div id="list">'+keys.map(row).join("")+'</div>'+(!crafting()&&!sell()&&discount?'<div class="purse">Orin takes 4 gold off your first piece of gear. The prices shown include his discount.</div>':"");
+ $("list").scrollTop=scroll;
+ $("notice").textContent=message;
+ if(!id){
+  $("selected").innerHTML="<h2>Your pack is empty.</h2>";$("info").innerHTML=$("extra").innerHTML=$("action").innerHTML="";return;
+ }
+ if(crafting())brewDetails();else tradeDetails();
+ if(acting&&!$("do").disabled)$("do").focus({preventScroll:true});
+ else if(acting||focus)document.querySelector('[data-item="'+id+'"]').focus({preventScroll:true});
+}
+function row(k){
+ const item=items[k],r=recipes[k];
+ const name=crafting()?r.name:item.name;
+ const note=crafting()?item.effectText.slice(5)+" · "+count(k)+" in pack":category(k)+(worn(k)?" · Equipped":count(k)?" · "+count(k)+" owned":"");
+ const amount=crafting()?(ready(k)?"Ready":"Missing"):(cost(k)+" g");
+ return '<button class="entry" data-item="'+k+'" aria-pressed="'+(id===k)+'">'+art(k)+'<span><strong>'+name+'</strong><span>'+note+'</span></span><b class="amount '+(crafting()&&ready(k)?"ready":"")+'">'+amount+'</b></button>';
+}
+function lead(tag,name,description){
+ $("selected").innerHTML='<div class="lead">'+art(id)+'<div><small>'+tag+'</small><h2>'+name+'</h2><p>'+description+'</p></div></div>';
+}
+function tradeDetails(){
+ const item=items[id], skill=item.skill,price=cost(id),next=gold+(sell()?price:-price);
+ lead(item.rarity+" · "+category(id)+" · "+count(id)+" owned",item.name,item.description);
+ const base=stat=>["Charm","Wit"].includes(stat)?4:3;
+ const old=item.slot==="weapon"&&hatchet?items.old_hatchet:null;
+ const before=stat=>base(stat)+(old?.bonuses[stat]||0);
+ const after=stat=>base(stat)+(item.bonuses?.[stat]||0);
+ const stats=[...new Set([...Object.keys(item.bonuses||{}),...Object.keys(old?.bonuses||{})])];
+ if(stats.includes("Vitality"))stats.push("Max HP");
+ $("info").innerHTML=item.slot?'<div class="block"><small>'+(worn(id)?"Equipped bonuses":old?"Compared with "+old.name:"If equipped")+'</small><div class="changes">'+stats.map(s=>{
+ const a=s==="Max HP"?30:before(s),b=s==="Max HP"?32:after(s);
+ return '<div class="split">'+s+'<b class="'+(b>a?"mint":b<a?"gold":"")+'">'+(worn(id)?"+"+item.bonuses[s]:a+" → "+b)+'</b></div>'
+ }).join("")+'</div></div>':'<div class="block"><small>Use</small><h3>'+(item.effectText?.slice(5)||"Potion ingredient")+'</h3></div>';
+ $("extra").innerHTML="";
+ if(skill){
+ const bonus=Math.floor(skill.stats.reduce((sum,s)=>sum+after(s),0)/(skill.divisor||2))+(skill.baseBonus||0);
+ const value=skill.kind==="attack"?skill.count+"d"+skill.sides+" + "+bonus:"Heal "+(3+bonus)+" · Guard "+(2+bonus);
+ const detail=skill.guardBreak?"Breaks temporary Guard before damage. An anticipated hit deals half damage and strips 1 Guard.":skill.description;
+ $("extra").innerHTML='<div class="block skill"><small>'+category(id)+' skill</small><div class="row"><h3>'+skill.name+'</h3><b class="gold">'+value+'</b></div><p>'+detail+'</p></div>';
+ if(old&&!worn(id)){
+ const compare=document.createElement("div");compare.className="current";
+ compare.innerHTML=art(old.id)+'<div><small>Currently equipped · '+old.name+'</small><div class="row"><b>'+old.skill.name+'</b><b class="gold">1d6 + 3</b></div><p>Deals 2 extra damage against thorn, briar or root enemies.</p></div>';
+ compare.querySelector("div").style.flex="1";$("extra").append(compare);
+ }
+ }
+ const removing=sell()&&worn(id)&&count(id)===1;
+ $("action").innerHTML='<div><span class="dim">'+(removing?"Currently equipped":next<0?"Short by "+(-next)+" gold":sell()?"After sale":"After purchase")+'</span><b class="gold">'+(removing?"Remove before selling":next<0?"You have "+gold+" gold":next+" gold")+'</b></div><button class="primary" id="do" '+(next<0?"disabled":"")+'>'+(removing?"Unequip":mode+" · "+price+" gold")+'</button>';
+ $("do").onclick=()=>{
+ if(removing){hatchet=false;show(mode,id,"Old Hatchet returned to your pack.");return}
+ if(next<0)return;
+ gold=next;bag[id]=count(id)+(sell()?-1:1);
+ if(!sell()&&item.slot)discount=false;
+ show(mode,id,(sell()?"Sold ":"Bought ")+item.name+" for "+price+" gold.");
+ };
+}
+function brewDetails(){
+ const item=items[id],r=recipes[id],target=dc(id),ingredients=Object.entries(r.ingredients);
+ lead("Restores "+item.effectText.slice(13)+" · "+count(id)+" in pack",item.name,r.note);
+ $("info").innerHTML='<div class="block"><small>Ingredients for one '+(id==="trail_snack"?"snack":"bottle")+'</small>'+ingredients.map(([k,n])=>'<div class="ingredient">'+art(k)+items[k].name+'<b class="'+(count(k)>=n?"mint":"gold")+'">'+count(k)+' held</b><span class="dim">'+n+' needed</span></div>').join("")+'</div>';
+ const miss=id==="healing_fizzpop"?"You get a Bubbleburst Tonic instead.":"You keep one "+items[ingredients[0][0]].name+".";
+ $("extra").innerHTML='<div class="block"><small>Craft check</small><div class="row odds"><span>2d6 + Craft 3 · Target '+target+'</span><b>'+chance(target)+'% success</b></div><p>On a miss · '+miss+'</p></div>';
+ const amount=Math.min(...ingredients.map(([k,n])=>Math.floor(count(k)/n)));
+ $("action").innerHTML='<div><span class="dim">Supplies for</span><b>'+amount+' attempt'+(amount===1?"":"s")+'</b></div><button id="do" class="primary" '+(!amount?"disabled":"")+'>'+(!amount?"Missing ingredients":id==="trail_snack"?"Make Trail Snack":"Brew "+item.name)+'</button>';
+ $("do").onclick=()=>{
+ if(!ready(id))return;
+ const die=()=>1+Math.floor(Math.random()*6),a=die(),b=die(),total=a+b+3,success=total>=target;
+ for(const [k,n] of ingredients)bag[k]-=success||id==="healing_fizzpop"?n:1;
+ const result=success?id:id==="healing_fizzpop"?"bubbleburst_tonic":null;
+ if(result)bag[result]=count(result)+1;
+ show(mode,id,a+" + "+b+" + 3 = "+total+" · "+(success?item.name+" added to your pack.":miss));
+ };
+}
+$("choices").onclick=e=>{
+ const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.mode){show(b.dataset.mode);document.querySelector('[data-mode="'+mode+'"]').focus()}
+ else show(mode,b.dataset.item);
+};
+$("close").onclick=()=>dialog.showModal();
+document.onkeydown=e=>{if(e.key==="Escape"&&!dialog.open){e.preventDefault();dialog.showModal()}};
+for(const b of dialog.querySelectorAll("[data-go]"))b.onclick=()=>{dialog.close();location.hash=b.dataset.go;openStudy()};
+function openStudy(){show(location.hash==="#craft"?"Craft":"Buy")}
+$("reset").onclick=()=>{reset();dialog.close();openStudy()};
+window.onhashchange=openStudy;
+reset();openStudy();
+</script></html>

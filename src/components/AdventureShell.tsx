@@ -1,5 +1,8 @@
+import { BookOpen, Backpack, Save, SlidersHorizontal } from "lucide-react";
+import "./adventure.css";
+import { useModalAccessibility } from "./useModalAccessibility";
 import { reviewTools } from "../game/reviewTools";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useState, useRef, type ReactNode } from "react";
 import { CompanionPortrait } from "./CompanionPortrait";
 import { HeroArtwork } from "./HeroArtwork";
 import { Button, Meter, StatBadge } from "./ui";
@@ -20,94 +23,116 @@ const GLANCE_STATS = [
   "Charm", "Heart", "Craft", "Grit",
 ];
 
+export function useDesktopAdventure() {
+  const [desktop, setDesktop] = useState(() => window.matchMedia("(min-width: 64rem)").matches);
+  useEffect(() => {
+    const query = window.matchMedia("(min-width: 64rem)");
+    const update = () => setDesktop(query.matches);
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+  return desktop;
+}
+
+export function AdventureHeader({ area, chapter, progress, controls, slots, openTab }) {
+  const [panel, setPanel] = useState("");
+  const header = useRef<HTMLElement>(null);
+  const toggle = (name: string) => setPanel(previous => previous === name ? "" : name);
+  useEffect(() => {
+    if (!panel) return;
+    function dismiss(e: Event) {
+      if (!header.current?.contains(e.target as Node)) setPanel("");
+    }
+    function escape(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        header.current?.querySelector<HTMLButtonElement>('[aria-expanded=true]')?.focus();
+        setPanel("");
+      }
+      if (e.key.toLowerCase() === "m") setPanel("");
+    }
+    document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("focusin", dismiss);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("focusin", dismiss);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [panel]);
+  const shortcut = (tab: string) => { setPanel(""); openTab(tab); };
+  return <header ref={header} className="travel-header">
+    <img src={new URL("../../assets/icons/ui/briar-crown-primary-mark-v01.png", import.meta.url).href} alt="" />
+    <div className="travel-brand">
+      {progress ? <button aria-expanded={panel === "chapter"} onClick={() => toggle("chapter")}><span>{chapter}</span> ▾</button> : <small>{chapter}</small>}
+      {panel === "chapter" && <div className="travel-pop chapter-hint">{progress}</div>}
+      <h1>{area}</h1>
+    </div>
+    <nav aria-label="Adventure shortcuts">
+      <button aria-label="Open quest journal" onClick={() => shortcut("quests")}><BookOpen/> Quests</button>
+      <button aria-label="Open inventory" onClick={() => shortcut("inventory")}><Backpack/> Inventory</button>
+      <div>
+        <button aria-expanded={panel === "slots"} onClick={() => toggle("slots")}><Save/> Save &amp; load</button>
+        {panel === "slots" && <div className="travel-pop" onClick={() => {
+          header.current?.querySelector<HTMLButtonElement>('[aria-expanded=true]')?.focus();
+          setPanel("");
+        }}>{slots}</div>}
+      </div>
+      <div>
+        <button aria-expanded={panel === "settings"} onClick={() => toggle("settings")}><SlidersHorizontal/> Settings</button>
+        {panel === "settings" && <div className="travel-pop">{controls}</div>}
+      </div>
+    </nav>
+  </header>;
+}
+
 export function AdventureStatusRail({
-  player,
-  ancestryLabel,
-  raceTrait,
-  heroXpTarget,
-  questJournal,
-  companion,
-  derivedStats,
-  openWorkspace,
-  openCharacter,
+  player, ancestryLabel, raceTrait, heroXpTarget, questJournal, companion, derivedStats, openWorkspace, openTab,
 }) {
   return (
-    <aside className="hidden lg:block" aria-label="Adventure status">
-      <section className="story-panel sticky top-4 rounded-3xl border border-white/10 bg-slate-900/80 p-4 shadow-2xl backdrop-blur">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h2 className="text-xl font-semibold">{player.name}</h2>
-            <div className="mt-0.5 text-xs text-white/55">
-              Level {player.level} · {ancestryLabel}
+    <aside className="travel-rail hidden lg:block" aria-label="Adventure status">
+      <section>
+        <button className="travel-objective" onClick={() => openTab("quests")}>
+          <small>Current objective <span className="float-right">↗</span></small>
+          <div className="travel-goal"><span className="sr-only">Goal: </span><span>{questJournal.currentMain.title}</span></div>
+          <p>{questJournal.currentMain.detail}</p>
+        </button>
+        <button className="travel-person" onClick={() => openTab("character")} title={raceTrait}>
+          <span className="travel-face"><HeroArtwork player={player} variant="token" decorative /></span>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="truncate">{player.name}</h2>
+              <span className="shrink-0 text-amber-200">{player.gold} gold</span>
             </div>
-          </div>
-          <button
-            type="button"
-            onClick={openCharacter}
-            className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-white/70 transition hover:bg-white/10 hover:text-white"
-          >
-            Character
-          </button>
-        </div>
-
-        <div className="mt-4 grid grid-cols-[5rem_minmax(0,1fr)] gap-3">
-          <HeroArtwork player={player} variant="portrait" className="h-28 w-20" />
-          <div className="min-w-0 space-y-3">
+            <p className="mb-1">Level {player.level} · {ancestryLabel}</p>
             <Meter value={player.hp} max={player.maxHp} label="HP" />
-            <Meter
-              value={heroXpTarget ? Math.min(player.xp, heroXpTarget) : player.xp}
-              max={heroXpTarget || player.xp || 1}
-              label={heroXpTarget ? "XP" : "Max-level XP"}
-              colorClass="bg-sky-400"
-            />
-            <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
-              <span className="text-yellow-300">{player.gold} gold</span>
-              <span className="text-white/50">{raceTrait}</span>
-            </div>
+            <Meter value={heroXpTarget ? Math.min(player.xp, heroXpTarget) : player.xp}
+              max={heroXpTarget || player.xp || 1} label={heroXpTarget ? "XP" : "Max-level XP"} colorClass="bg-sky-400" />
           </div>
-        </div>
-
-        <div className="mt-4 rounded-2xl border border-emerald-200/15 bg-emerald-400/10 p-3">
-          <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-emerald-200/70">
-            Current objective
-          </div>
-          <div className="mt-1 font-semibold">{questJournal.currentMain.title}</div>
-          <div className="mt-1 line-clamp-3 text-xs leading-5 text-white/65">
-            {questJournal.currentMain.detail}
-          </div>
-        </div>
-
-        {companion.recruited ? (
-          <div className="mt-3 flex items-center gap-3 rounded-2xl border border-white/10 bg-black/20 p-3">
-            <CompanionPortrait companion={companion} className="h-14 w-14" />
+        </button>
+        <hr />
+        <button className="travel-person" onClick={() => openTab("companion")}>
+          {companion.recruited ? <>
+            <CompanionPortrait companion={companion} className="h-14 w-14 rounded-full" />
             <div className="min-w-0 flex-1">
-              <div className="truncate text-sm font-semibold">{companion.name}</div>
-              <div className="text-xs text-white/50">{companion.role}</div>
-              <div className="mt-1 text-xs text-rose-200/80">
-                HP {companion.hp}/{companion.maxHp}
-              </div>
+              <h3>{companion.name}</h3>
+              <p>Level {companion.level} · {companion.role}</p>
+              <Meter value={companion.hp} max={companion.maxHp} label="HP" />
             </div>
+          </> : <p>No active companion</p>}
+        </button>
+        <hr />
+        <div>
+          <div className="mb-2 flex items-center justify-between">
+            <small>Attributes</small>
+            <button className="text-xs text-amber-200" onClick={() => openTab("character")}>Character <span aria-hidden="true">›</span></button>
           </div>
-        ) : (
-          <div className="mt-3 rounded-2xl border border-dashed border-white/10 bg-black/10 px-3 py-2 text-xs text-white/45">
-            No active companion
+          <div className="travel-stats relative grid grid-cols-3 gap-1">
+            {GLANCE_STATS.map(stat => <StatBadge key={stat} label={stat} value={derivedStats[stat]} />)}
           </div>
-        )}
-
-        <div className="relative mt-3 grid grid-cols-4 gap-2">
-          {GLANCE_STATS.map((stat) => (
-            <StatBadge key={stat} label={stat} value={derivedStats[stat]} />
-          ))}
         </div>
-
-        <Button
-          data-testid="open-adventure-menu"
-          className="mt-4 flex w-full items-center justify-between bg-amber-300/15 px-4 py-3 text-left"
-          onClick={openWorkspace}
-        >
-          <span>Open Adventure Menu</span>
-          <span className="rounded-lg bg-black/20 px-2 py-1 text-[10px] text-white/55">M</span>
-        </Button>
+        <button data-testid="open-adventure-menu" aria-label="Open Adventure Menu" className="travel-menu" onClick={openWorkspace}>
+          Adventure Menu <kbd>M</kbd>
+        </button>
       </section>
     </aside>
   );
@@ -136,6 +161,7 @@ export function MobileAdventureBar({ player, objective, openWorkspace }) {
 }
 
 export function AdventureWorkspace({
+  player,
   open,
   tab,
   setTab,
@@ -143,6 +169,7 @@ export function AdventureWorkspace({
   companion,
   children,
 }: {
+  player: {name:string;hp:number;maxHp:number;gold:number;level:number};
   open: boolean;
   tab: string;
   setTab: (tab: string) => void;
@@ -150,20 +177,13 @@ export function AdventureWorkspace({
   companion: any;
   children: ReactNode;
 }) {
-  const drawerRef = useRef<HTMLDivElement>(null);
+  const drawerRef = useModalAccessibility(close, open);
 
   useEffect(() => {
     if (!open) return;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    drawerRef.current?.focus();
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") close();
-    };
-    window.addEventListener("keydown", handleKeyDown);
     return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", handleKeyDown);
     };
   }, [open]);
 
@@ -178,14 +198,14 @@ export function AdventureWorkspace({
         aria-modal="true"
         aria-labelledby="adventure-workspace-title"
         tabIndex={-1}
-        className="adventure-workspace"
+        className={tab==="companion"?"adventure-workspace ally-open":tab==="inventory"?"adventure-workspace pack-open":"adventure-workspace"}
         onMouseDown={(event) => event.stopPropagation()}
       >
         <header className="adventure-workspace-header">
           <div className="min-w-0">
-            <h2 id="adventure-workspace-title" className="text-2xl font-semibold">Adventure Menu</h2>
+            <h2 id="adventure-workspace-title" className="text-2xl font-semibold">{tab==="companion"?"Companion":tab==="inventory"?"Inventory":"Adventure Menu"}</h2>
             <div className="mt-1 truncate text-xs text-white/55">
-              {companion.recruited
+              {tab==="companion" ? "Adventure Menu" : tab==="inventory" ? player.name+" · Level "+player.level+" · "+player.hp+"/"+player.maxHp+" HP · "+player.gold+" gold" : companion.recruited
                 ? `${companion.name} · ${companion.role} · HP ${companion.hp}/${companion.maxHp}`
                 : "No active companion"}
             </div>

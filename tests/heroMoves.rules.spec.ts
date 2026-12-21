@@ -1,7 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { BASE_STATS, RACES } from "../src/data/character";
 import { buildHeroMoves } from "../src/game/heroMoves";
-import { buildCombatSkill } from "../src/game/skills";
+import { SKILL_DB } from "../src/data/skills";
+import { buildCombatSkill, weaponFormula, getSkillBonus } from "../src/game/skills";
 import { addBonuses } from "../src/game/stats";
 
 const signatures = {
@@ -61,4 +62,20 @@ test("a starting hero trades direct damage for utility and later weapons retain 
   expect(gatehook.guardBreak).toBe(true);
   expect(mean(gatehook.spec)).toBeGreaterThanOrEqual(mean(strike.spec));
   expect(buildHeroMoves("legacy", 4, equipped)).toEqual([strike, focus]);
+});
+
+test("weapon formulas follow the same rounding and thresholds as combat", () => {
+  const stats = { ...BASE_STATS, Might: 5, Precision: 6 };
+  const hook = SKILL_DB.keeper_gatehook;
+  expect(weaponFormula(hook, stats)).toEqual({
+    formula: "1d10 + 1 + (Might + Precision) ÷ 3",
+    threshold: "Round down. Next +1 damage at 12 combined.",
+  });
+  expect(getSkillBonus(stats,hook)).toBe(4);
+  expect(getSkillBonus({...stats,Precision:7},hook)).toBe(5);
+  expect(weaponFormula(SKILL_DB.pebbleknock_slam,stats)).toEqual({
+    formula: "1d10 + Might ÷ 2",
+    threshold: "Round down. Next +1 damage at 6 Might.",
+  });
+  expect(weaponFormula(SKILL_DB.counterweight_drop,stats).formula).toBe("2d6 + (Might + Grit) ÷ 4");
 });

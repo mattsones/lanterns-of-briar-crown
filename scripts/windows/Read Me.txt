@@ -1,0 +1,31 @@
+LANTERNS OF BRIAR CROWN
+Chapters 1-5
+
+Welcome, Liam!
+
+Choose one way to play and keep using it so your saves are easy to find.
+
+WINDOWS DESKTOP
+Run Lanterns of Briar Crown Setup.exe once. Then open the game on
+your desktop. No administrator account or internet connection is needed.
+
+WITHOUT INSTALLING
+Extract the entire ZIP. Open Play.html in Edge or Chrome.
+Keep the assets and music folders beside it. If Windows blocks the installer, use this option.
+
+YOUR ADVENTURE
+Choose New Adventure to begin. You can turn on Music, Effects and Dice
+on the title screen. Use the arrow keys or click a path to walk.
+
+Before you stop, choose Save & load, then Save Slot. Pick an empty slot,
+give the save a name and choose Save adventure. Next time, choose
+Load Save Slot. Continue Checkpoint resumes the last automatic checkpoint.
+
+Saves stay with this browser, profile and game location. Avoid private
+browsing. Before changing computers, browsers or folders, choose
+Save & load, then Save Slot, then Save to disk. Keep the file.
+Choose Load Save Slot and Load from disk to bring it back.
+
+REMOVING THE DESKTOP COPY
+Save your adventure to disk first. Delete the desktop shortcut and
+the folder %LOCALAPPDATA%\Programs\Lanterns of Briar Crown.

@@ -1,4 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
+import { followStoryPages } from "./helpers/chapter5Rooms";
+test.beforeEach(async ({page}) => followStoryPages(page));
 import { readFileSync } from "node:fs";
 import { CH5_APPROACH_MAP, CH5_HUB_MAP, CH5_RESCUE_MAP } from "../src/data/chapter5Maps";
 import { buildChapter5SaveState, type Chapter5SaveState } from "../src/game/chapter5Runtime";
@@ -110,6 +112,8 @@ test("Mara and the companion enter the chamber only after crossing the gallery",
   await checkPosition("r01");
   await page.keyboard.press("ArrowRight");
   await checkPosition("r02", 2);
+  // Left pages back while the gallery scene has focus. Return to map controls first.
+  await page.getByRole("button", { name: "Map", exact: true }).click();
   await page.keyboard.press("ArrowLeft");
   await checkPosition("r01");
 });

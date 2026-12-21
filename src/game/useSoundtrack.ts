@@ -76,7 +76,7 @@ export function useSoundtrack(cue: Cue, moment: Moment) {
     let active = true;
     if (cue) {
       if (!bank.has(cue)) {
-        const track = new Audio("/music/" + cue + ".mp3");
+        const track = new Audio("./music/" + cue + ".mp3");
         track.volume = 0;
         track.loop = true;
         bank.set(cue, track);

@@ -23,3 +23,11 @@ export async function continueToChapter5Room(page: Page, room: string) {
     await clickRoom();
   }
 }
+// Route tests select story choices. Finish each intervening reading page
+// through the live controls before looking for the next action.
+export async function followStoryPages(page: Page) {
+  const next = page.getByTestId("ch5-next").and(page.locator(":enabled"));
+  await page.addLocatorHandler(next, async () => {
+    while (await next.isVisible()) await next.click();
+  });
+}

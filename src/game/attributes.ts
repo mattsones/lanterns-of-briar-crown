@@ -3,7 +3,7 @@ export const attributeHelp: Record<string, string> = {
   Guard: "Absorb blows and reduce incoming damage.",
   Agility: "Move quietly, slip past danger and dodge attacks.",
   Precision: "Work with a steady hand and make attacks harder to dodge.",
-  Vitality: "Gain 2 extra maximum HP when you raise Vitality at level up.",
+  Vitality: "Each point adds 2 to your maximum HP, including points from worn gear.",
   Will: "Resist magical influence and keep your focus.",
   Wit: "Connect clues and see how a puzzle fits together.",
   Instinct: "Sense hidden danger and land critical hits.",

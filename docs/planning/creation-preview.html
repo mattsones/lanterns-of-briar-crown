@@ -1,0 +1,155 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Create your hero · Lanterns of Briar Crown</title>
+<style>
+*{box-sizing:border-box}body{margin:0;--forest:url('../../assets/scenes/high-fir-trail-v02.webp');--line:#e7c98b40;--gold:#f1c786;--mint:#a5e5c2;color:#f5ecd8;font:clamp(14px,1.05vw,18px)/1.4 "Segoe UI",sans-serif;background:#0c171c}
+body:before{content:"";position:fixed;inset:-12px;background:linear-gradient(#09191db0,#08151bee),var(--forest) center/cover;filter:blur(8px);z-index:-1}
+button,input,select{font:inherit;color:inherit;cursor:pointer;background:#ffffff08;border:1px solid #e5e5d32b;padding:9px 13px;border-radius:10px}
+input,select{background:#0e1e25;font-weight:500;width:100%;margin-top:4px}input{cursor:text}button:hover{border-color:var(--gold);background-color:#c9955120}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #acebf4;outline-offset:1px}
+button[aria-checked=true]{background:linear-gradient(115deg,#57432d,#302d26);border-color:#efbf74;box-shadow:inset 0 0 0 1px #c3904f45;color:#ffe7b3}
+main{max-width:1660px;margin:auto;width:95%;height:min(100dvh,1140px);padding:clamp(14px,3vh,40px) 0;display:grid;grid-template-rows:auto minmax(0,1fr);gap:clamp(13px,2.4vh,32px)}
+header,.row,.title,.pair,.race,.heritages,.foot{display:flex;align-items:center;gap:12px}
+header{justify-content:space-between;padding:0 4px}
+header img{width:clamp(54px,5vw,85px);filter:drop-shadow(0 3px 5px #0009)}
+small,label>span{display:block;color:var(--gold);font-size:.76em;letter-spacing:.15em;text-transform:uppercase;font-weight:650}
+h1,h2,h3,p{margin:0}h1,h2,h3{font:normal 1.48em/1.13 Georgia,serif;color:#fff0cf}
+h1{font-size:clamp(30px,2.75vw,48px)}h2{font-size:clamp(27px,2.26vw,43px)}
+p{color:#d2ddda}.row,.foot{justify-content:space-between}
+.board{display:grid;grid-template-columns:1.12fr .9fr 1fr;gap:clamp(12px,1.25vw,24px);min-height:0}
+.panel,figure,dialog{margin:0;border:1px solid var(--line);border-radius:22px;background:linear-gradient(145deg,#1b2e36f7,#0d1c26fa);box-shadow:0 10px 40px #0003}
+.panel{display:flex;flex-direction:column;gap:clamp(12px,2.2vh,26px);padding:clamp(18px,1.65vw,32px);min-width:0;min-height:0}
+.pair label:first-child{flex:1;min-width:0}.pair label+label{width:36%}
+#races{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));gap:clamp(7px,1vh,14px);flex:1}
+.race{text-align:left;gap:clamp(6px,.74vw,14px);padding:6px 8px;min-width:0;overflow:hidden;border-radius:14px;position:relative}
+.race b{font:600 clamp(16px,1.25vw,22px) Georgia,serif;display:block}
+.race em{font-size:.86em;color:#b7c9ca;font-style:normal;display:block;margin-top:3px}
+.race[aria-checked=true] em{color:#f2c98d}
+.avatar{width:clamp(44px,4.15vw,74px);aspect-ratio:1;flex:none;overflow:hidden;border-radius:50%;background:radial-gradient(#b68a56,#32302a);border:1px solid #d8b67a85;position:relative}
+.avatar img{position:absolute;height:320%;left:50%;top:-10%;transform:translateX(-50%)}
+.heritages{gap:6px;margin:9px 0}.heritages button{padding:8px 3px;flex:1;font-weight:600;font-size:.87em}
+#origin,#tip{border-top:1px solid var(--line);padding-top:1.5vh}
+#origin p,#tip p{font-size:.91em;min-height:2.8em;color:#c8d2cf}
+figure{position:relative;isolation:isolate;overflow:hidden;background:#17261f;border-color:#d7b57188}
+figure:before{content:"";position:absolute;inset:-5px;background:linear-gradient(#09101433,transparent 55%,#10202ac9 85%,#091720 99%),var(--forest) 39% center/cover;filter:blur(1.5px);z-index:-2}
+figure:after{content:"";position:absolute;inset:6px;border:1px solid #edd9a359;border-radius:16px;box-shadow:0 0 40px #10202299;pointer-events:none}
+#hero{height:85%;width:100%;position:absolute;left:0;bottom:13%;object-fit:contain;filter:drop-shadow(0 4px 7px #181106b3)}
+figcaption{position:absolute;bottom:0;width:100%;text-align:center;padding:3.4vh 12px 3vh;background:linear-gradient(transparent,#09171edb 40%,#09171eff)}
+figcaption h2{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-shadow:0 2px 8px #101315}
+figcaption p{color:#f5d69e;margin-top:5px;letter-spacing:.045em}
+#sheet{gap:clamp(10px,1.8vh,22px)}
+#sheet section{border-top:1px solid var(--line);padding-top:clamp(10px,1.75vh,24px)}
+#trait{color:var(--gold);font-family:Georgia,serif;font-size:1.15em}
+#flavor{margin-top:6px;min-height:2.8em}
+#health{color:var(--mint);white-space:nowrap;font-weight:600}
+#stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 12px;margin-top:10px}
+#stats button{padding:clamp(5px,.85vh,11px) 9px;display:flex;align-items:center;gap:6px;font-size:.95em;border-color:transparent;background:#050f163d;border-radius:7px}
+#stats button:hover,#stats button:focus-visible{border-color:#d8b16d}
+#stats button.boost{background:#30594c80;color:#a8ebc7}
+#stats b{margin-left:auto;font-variant-numeric:tabular-nums}
+#stats span{font-size:.85em;color:#ffe1a7}
+#help{color:#b8c9cb;margin-top:8px;min-height:2.8em;font-size:.89em}
+#move{font-size:1.31em}#moveEffect{font-size:.94em;margin-top:5px}
+#damage{color:var(--gold);font-weight:600}.moves small{margin-bottom:6px}
+.foot{margin-top:auto}.primary{font-weight:650;color:#302512;background:linear-gradient(#ffe2a6,#d8ab61);border:1px solid #ffe0a3;box-shadow:0 3px 14px #0003;width:100%;padding:clamp(10px,1.7vh,20px) 12px;font-size:1.08em}
+.primary:hover{background:linear-gradient(#fff0c2,#efbe77)}
+dialog{color:#f5ecd8;margin:auto;width:min(92vw,560px);padding:28px}dialog::backdrop{background:#020d14cc;backdrop-filter:blur(7px)}dialog p{margin:18px 0}dialog .primary{margin-top:8px}
+@media(max-height:770px) and (min-width:1100px){
+ main{padding:13px 0;gap:12px}.panel{padding:16px;gap:11px}#sheet{gap:10px}#sheet section{padding-top:10px}#stats{gap:4px 10px;margin-top:7px}#stats button{padding:4px 8px}#help{margin-top:6px}#origin{padding-top:10px}#flavor{margin-top:3px}.heritages{margin:7px 0}.heritages button{padding:6px 3px}.primary{padding:10px}
+}
+@media(max-width:1099px),(max-height:669px){main{height:auto}.board{grid-template-columns:1.3fr 1fr}#sheet{grid-column:1/-1}.race{min-height:72px}#stats{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:730px){main{padding:12px 0}header img,header small{display:none}h1{font-size:25px}.board{grid-template-columns:100%}.panel{padding:13px}.race{min-height:64px}.race b{font-size:15px}.avatar{width:38px}figure{height:58vh}#stats{grid-template-columns:repeat(2,minmax(0,1fr))}.heritages{display:grid;grid-template-columns:1fr 1fr}.row{gap:6px}.race em{font-size:11px}}
+#tip p{margin-top:10px;font-size:1em}
+@media(min-width:1100px) and (min-height:670px){#origin,#tip{height:calc(6.4em + 24px);flex:none}}
+</style>
+<main>
+<header><div class="title"><img src="../../assets/icons/ui/briar-crown-primary-mark-v01.png" alt=""><div><small>Lanterns of Briar Crown</small><h1>Create your hero</h1></div></div><button id="reset">Reset hero</button></header>
+<div class="board">
+<div class="panel">
+<div class="pair"><label><span>Name</span><input id="name" value="Liam" autocomplete="off"></label><label><span>Gender</span><select id="gender"><option>Male</option><option>Female</option></select></label></div>
+<h3>Choose your race</h3>
+<div id="races" role="radiogroup" aria-label="Race"></div>
+<div id="origin"><div class="row"><small>Human heritage</small><span style="font-size:.84em;color:#b8c9cb">Appearance only</span></div><div class="heritages" id="heritages" role="radiogroup" aria-label="Human heritage"></div><p id="story"></p></div><div id="tip" hidden><small>On the road</small><p id="tipText"></p></div>
+</div>
+<figure><img id="hero" alt=""><figcaption><h2 id="heroName"></h2><p id="identity"></p></figcaption></figure>
+<div class="panel" id="sheet">
+<div aria-live="polite"><div class="row"><h2 id="race"></h2><span id="trait"></span></div><p id="flavor"></p></div>
+<section><div class="row"><h3>Starting attributes</h3><span id="health"></span></div><div id="stats"></div><p id="help" aria-live="polite"></p></section>
+<section class="moves"><small id="scaling"></small><div class="row"><h3 id="move"></h3><span id="damage"></span></div><p id="moveEffect"></p></section>
+<div class="foot"><button class="primary" id="start">Begin Chapter 1 &nbsp; ›</button></div>
+</div>
+</div>
+</main>
+<dialog><small>Chapter 1 · Hearthhollow, Dawn</small><h2 id="intro"></h2><p id="narration"></p><small>Preview only · No progress saved</small><button class="primary" id="return">Back to your hero</button></dialog>
+<script>
+const {races,heritages,attributes,files}={"races":[{"id":"human","name":"Human","trait":"Versatile","description":"Balanced and adaptable. Comfortable almost anywhere.","bonuses":{"Charm":1,"Wit":1},"stats":{"Might":3,"Guard":3,"Agility":3,"Precision":3,"Vitality":3,"Will":3,"Wit":4,"Charm":4,"Grit":3,"Instinct":3,"Craft":3,"Heart":3},"strike":"1d6+3","move":"Focus Step","info":"1d4+3 • Precision + Wit • Accurate • Harder to dodge.","health":30},{"id":"stonekin","name":"Stonekin","trait":"Unshaken","description":"Sturdy mountain folk who respect craft and resilience.","bonuses":{"Guard":2,"Grit":1},"stats":{"Might":3,"Guard":5,"Agility":3,"Precision":3,"Vitality":3,"Will":3,"Wit":3,"Charm":3,"Grit":4,"Instinct":3,"Craft":3,"Heart":3},"strike":"1d6+3","move":"Stonewall Bash","info":"1d4+3 • Guard + Grit • Gain 1 Guard on contact.","health":30},{"id":"sylvan","name":"Sylvan","trait":"Leafstep","description":"Woodland wanderers with sharp eyes and quiet feet.","bonuses":{"Agility":1,"Instinct":2},"stats":{"Might":3,"Guard":3,"Agility":4,"Precision":3,"Vitality":3,"Will":3,"Wit":3,"Charm":3,"Grit":3,"Instinct":5,"Craft":3,"Heart":3},"strike":"1d6+3","move":"Leafstep Strike","info":"1d4+3 • Agility + Instinct • Slip past basic defense. Temporary Guard still absorbs damage.","health":30},{"id":"emberling","name":"Emberling","trait":"Kindled","description":"Bright, warm, and just a little too confident near open flame.","bonuses":{"Might":1,"Craft":1,"Will":1},"stats":{"Might":4,"Guard":3,"Agility":3,"Precision":3,"Vitality":3,"Will":4,"Wit":3,"Charm":3,"Grit":3,"Instinct":3,"Craft":4,"Heart":3},"strike":"1d6+4","move":"Kindled Blow","info":"1d4+2 • Might + Will • Leave embers for +3 damage on the next hit against this foe.","health":30},{"id":"tideborn","name":"Tideborn","trait":"Current Sense","description":"Calm traders and riverfolk with patient instincts.","bonuses":{"Heart":1,"Instinct":1,"Charm":1},"stats":{"Might":3,"Guard":3,"Agility":3,"Precision":3,"Vitality":3,"Will":3,"Wit":3,"Charm":4,"Grit":3,"Instinct":4,"Craft":3,"Heart":4},"strike":"1d6+3","move":"Turning Tide","info":"1d4+2 • Instinct + Heart • Heal a conscious companion for 2 HP, or yourself if fighting alone.","health":30},{"id":"cloudling","name":"Cloudling","trait":"Featherfall","description":"Quick, cheerful folk from windy heights.","bonuses":{"Agility":2,"Precision":1},"stats":{"Might":3,"Guard":3,"Agility":5,"Precision":4,"Vitality":3,"Will":3,"Wit":3,"Charm":3,"Grit":3,"Instinct":3,"Craft":3,"Heart":3},"strike":"1d6+3","move":"Guststep","info":"2d3+2 • Agility + Precision • Sweeping • Cannot be fully dodged. Keep ¾ power on a partial dodge.","health":30},{"id":"mossback","name":"Mossback","trait":"Rooted","description":"Gentle, earthy guardians of gardens and old stones.","bonuses":{"Vitality":1,"Guard":1,"Heart":1},"stats":{"Might":3,"Guard":4,"Agility":3,"Precision":3,"Vitality":4,"Will":3,"Wit":3,"Charm":3,"Grit":3,"Instinct":3,"Craft":3,"Heart":4},"strike":"1d6+3","move":"Rootbound Slam","info":"1d4+2 • Vitality + Guard • Weaken this foe’s next attack by 2.","health":32},{"id":"moonmark","name":"Moonmark","trait":"Glimmer Sense","description":"Rare wanderers touched by secrets and intuition.","bonuses":{"Wit":1,"Instinct":1,"Will":1},"stats":{"Might":3,"Guard":3,"Agility":3,"Precision":3,"Vitality":3,"Will":4,"Wit":4,"Charm":3,"Grit":3,"Instinct":4,"Craft":3,"Heart":3},"strike":"1d6+3","move":"Glimmer Strike","info":"1d4+2 • Wit + Will • Keen • More critical hits. Expose this foe for +2 on the next hit.","health":30}],"heritages":[{"id":"hearthvale","name":"Hearthvale","description":"Lantern-lit farm roads, market villages, and steady old hearths."},{"id":"sunreach","name":"Sunreach","description":"Bright upland roads, warm trade towns, and open courtyards."},{"id":"rainroot","name":"Rainroot","description":"Green river valleys, forest edges, and old root-road settlements."},{"id":"dawnmere","name":"Dawnmere","description":"Misty lakes, hill paths, careful craft, and quiet morning villages."}],"attributes":{"Might":"Apply force to lift obstacles and power your strikes.","Guard":"Absorb blows and reduce incoming damage.","Agility":"Move quietly, slip past danger and dodge attacks.","Precision":"Work with a steady hand and make attacks harder to dodge.","Vitality":"Each point adds 2 to your maximum HP, including points from worn gear.","Will":"Resist magical influence and keep your focus.","Wit":"Connect clues and see how a puzzle fits together.","Instinct":"Sense hidden danger and land critical hits.","Charm":"Influence people or draw an animal’s attention.","Heart":"Earn trust, calm frightened animals and protect friends.","Craft":"Prepare remedies and work with ingredients.","Grit":"Endure strain and reduce the penalty from being Shaken."},"files":["cloudling-female-v02.png","cloudling-male-v02.png","emberling-female-v06.png","emberling-male-v06.png","human-dawnmere-female-v01.png","human-dawnmere-male-v01.png","human-hearthvale-female-v01.png","human-hearthvale-male-v01.png","human-rainroot-female-v01.png","human-rainroot-male-v01.png","human-sunreach-female-v01.png","human-sunreach-male-v01.png","moonmark-female-v04.png","moonmark-male-v02.png","mossback-female-v02.png","mossback-male-v02.png","stonekin-female-v06.png","stonekin-male-v04.png","sylvan-female-v04.png","sylvan-male-v03.png","tideborn-female-v02.png","tideborn-male-v01.png"]};
+const $=id=>document.getElementById(id);
+let race=0,origin=2;
+const portrait=i=>{
+ const key=(i===0?'human-'+heritages[origin].id:races[i].id)+'-'+$('gender').value.toLowerCase()+'-';
+ return '../../assets/portraits/player/'+files.find(f=>f.startsWith(key));
+};
+const heroName=()=>$('name').value.trim()||'Liam';
+function group(id,items){
+ const root=$(id);
+ items.forEach((v,i)=>{
+  const button=document.createElement('button');
+  button.setAttribute('role','radio');
+  button.innerHTML=id==='races'?'<span class="avatar"><img alt=""></span><span><b>'+v.name+'</b><em>'+v.trait+'</em></span>':v.name;
+  button.onclick=()=>{if(id==='races')race=i;else origin=i;update()};
+  button.onkeydown=e=>{
+   const shift={ArrowLeft:-1,ArrowRight:1,ArrowUp:id==='races'?-2:-1,ArrowDown:id==='races'?2:1}[e.key];
+   if(!shift)return;
+   e.preventDefault();const next=root.children[(i+shift+items.length)%items.length];next.click();next.focus();
+  };
+  if(id==='races')button.className='race';
+  root.append(button);
+ });
+}
+group('races',races);group('heritages',heritages);
+const hint='Each attribute starts at 3. Choose one to see how it helps.';
+for(const k of Object.keys(races[0].stats)){
+ const button=document.createElement('button');
+ button.onfocus=button.onmouseenter=button.onclick=()=>{$('help').textContent=k+' · '+attributes[k]};
+ button.onmouseleave=()=>{if(document.activeElement!==button)$('help').textContent=hint};
+ button.onblur=()=>{$('help').textContent=hint};
+ $('stats').append(button);
+}
+function update(){
+ const r=races[race],h=heritages[origin];
+ for(const id of ['races','heritages']){
+  [...$(id).children].forEach((b,i)=>{
+   const checked=(id==='races'?race:origin)===i;
+   b.tabIndex=checked?0:-1;b.setAttribute('aria-checked',String(checked));
+   if(id==='races')b.querySelector('img').src=portrait(i);
+  });
+ }
+ $('origin').hidden=race!==0;
+ $('tip').hidden=race===0;$('tipText').textContent=["","Grit helps you push through rough ground and steadies your next attack when you’re Shaken.","Quiet feet come in handy around patrols. Agility helps you get into cover before a fight begins.","An extra point in Craft gives you a better chance of brewing a remedy with the ingredients you find.","A little Charm goes a long way with people and animals. Even a frightened boar might follow your lead.","Agility helps you slip past danger. Precision pays off when you’re gathering delicate ingredients.","Heart helps you earn trust. Look for chances to calm frightened creatures and lend a hand.","Wit helps you spot connections in old markings. A little time spent studying them may pay off later."][race];
+ $('story').textContent=h.description;
+ $('hero').src=portrait(race);
+ $('hero').alt=(race?r.name:h.name+' Human')+' hero';
+ $('heroName').textContent=heroName();
+ $('identity').textContent=(race?r.name:h.name+' Human')+' · Level 1';
+ $('race').textContent=r.name;$('trait').textContent=r.trait;
+ $('flavor').textContent=r.description;
+ $('health').textContent=r.health+' HP';
+ Object.entries(r.stats).forEach(([k,value],i)=>{
+  const b=$('stats').children[i],bonus=r.bonuses[k];
+  b.className=bonus?'boost':'';
+  b.innerHTML=k+'<b>'+value+'</b>'+(bonus?'<span>(+'+bonus+')</span>':'');
+ });
+ $('help').textContent=hint;
+ const [dice,stats,...effects]=r.info.split(' • ');
+ $('scaling').textContent='Signature move · '+stats;
+ $('move').textContent=r.move;$('damage').textContent=dice;$('moveEffect').textContent=effects.join(' · ');
+}
+$('name').oninput=()=>{$('heroName').textContent=heroName()};
+$('gender').onchange=update;
+$('reset').onclick=()=>{race=0;origin=2;$('name').value='Liam';$('gender').selectedIndex=0;update()};
+const modal=document.querySelector('dialog');
+$('start').onclick=()=>{
+ $('intro').textContent=heroName()+' · '+$('identity').textContent;
+ $('narration').textContent=heroName()+" has always known Hearthhollow as a place of ordinary sounds: Nella's oven door clapping shut, Toma arguing with turnips, Pibble inventing uses for tools nobody requested. This morning, those sounds are missing.";
+ modal.showModal();
+};
+$('return').onclick=()=>modal.close();update();
+</script></html>

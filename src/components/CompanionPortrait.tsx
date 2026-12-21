@@ -2,11 +2,12 @@ import { useEffect, useState } from "react";
 import { COMPANION_OPTIONS } from "../data/companions";
 
 export function CompanionPortrait({
-  companion,
+  companion, children,
   className = "h-24 w-24",
 }: {
   companion?: { id?: string | null; name?: string | null; icon?: string | null } | null;
   className?: string;
+  children?: React.ReactNode;
 }) {
   const option = companion?.id ? COMPANION_OPTIONS[companion.id] : null;
   const portraitSrc = option?.portraitSrc;
@@ -32,6 +33,7 @@ export function CompanionPortrait({
           onError={() => setImageFailed(true)}
         />
       ) : null}
+      {children && <div className="ally-caption">{children}</div>}
     </div>
   );
 }

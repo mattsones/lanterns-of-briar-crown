@@ -34,8 +34,10 @@ test("the first listening hood offers a one-time party rest after the ambush", a
   await page.getByTestId("move-left").click();
   await page.getByTestId("move-right").click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.getByRole("button", {name: "Save & load"}).click();
   await page.getByRole("button", {name: "Save Slot", exact: true}).click();
-  await page.getByRole("button", {name: "Save Here"}).first().click();
+  await page.locator("[data-save-slot=\"1\"]").click();
+  await page.getByTestId("slot-confirm").click();
   const saved = await page.evaluate(key => JSON.parse(localStorage.getItem(key)!)[0].payload, SAVE_SLOTS_KEY);
   expect(saved.flags.listeningMileFirstHoodHeard).toBe(true);
   expect(saved.player.hp).toBe(9);
@@ -59,8 +61,10 @@ for (const success of [true, false]) {
     await page.getByRole("button", { name: /Study the hidden route pattern/ }).click();
     await expect(page.getByRole("dialog")).toContainText(success ? "Success" : "Complication");
     await page.getByRole("button", { name: "Step back from the mural." }).click();
+    await page.getByRole("button", {name: "Save & load"}).click();
     await page.getByRole("button", {name: "Save Slot", exact: true}).click();
-    await page.getByRole("button", {name: "Save Here"}).first().click();
+    await page.locator("[data-save-slot=\"1\"]").click();
+    await page.getByTestId("slot-confirm").click();
     const { flags, player } = await page.evaluate(key => JSON.parse(localStorage.getItem(key)!)[0].payload, SAVE_SLOTS_KEY);
     expect(player.xp).toBe(cellar.player.xp + 6);
     expect(flags.cellarMuralUnderstood).toBe(success);
@@ -72,6 +76,7 @@ for (const success of [true, false]) {
       underwayEntered: true, surveyStationReached: true,
       readCellarMural: flags.readCellarMural, cellarMuralUnderstood: flags.cellarMuralUnderstood };
     await page.evaluate(([key, value]) => localStorage.setItem(key, value), [STORAGE_KEY, JSON.stringify(station)]);
+    await page.getByRole("button", {name: "Save & load"}).click();
     await page.getByRole("button", {name: "Title", exact: true}).click();
     await page.getByRole("button", {name: "Continue Checkpoint"}).click();
     await page.getByRole("button", {name: "Inspect", exact: true}).click();

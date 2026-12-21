@@ -2,7 +2,8 @@
 // weapon is an alternative purchase. Start at the cellar after recruitment.
 // Chapter 3 has only the cargo battle, so compare its two genuine openings.
 import { HERO_GROWTH_OPTIONS, RACES } from "../../src/data/character";
-import { COMPANION_OPTIONS } from "../../src/data/companions";
+import { COMPANION_OPTIONS, COMPANION_XP_THRESHOLDS } from "../../src/data/companions";
+import { awardCompanionXp } from "../../src/game/companionGrowth";
 import { ENCOUNTERS, buildEncounterEnemies } from "../../src/data/enemies";
 import { ITEM_DB } from "../../src/data/items";
 import { prepareBattleEnemies } from "../../src/game/battle";
@@ -36,9 +37,11 @@ export const scenarios = [
   ...group(5, "tuskers", 5, false, [...late, "brackens_sabre"]),
 ];
 
+export const quietBoss = { ...group(5, "boss", 4, true, ["gatewright_hookblade"])[0], name: "bossQuiet" };
+
 export function buildScenario(s: typeof scenarios[number], raceId: string, companionId: string) {
   if (!RACES.some(race => race.id === raceId)) throw Error("Unknown race " + raceId);
-  const option = COMPANION_OPTIONS[companionId as CompanionId];
+  const option = COMPANION_OPTIONS[(companionId === "solo" ? "rowan" : companionId) as CompanionId];
   if (!option || !ITEM_DB[s.weapon]) throw Error("Unknown companion or weapon");
   let player = buildPlayer({ name: "Liam", gender: "Male", raceId, humanHeritageId: "rainroot", appearanceId: "default" });
   // Use current HP and level rules, not legacy HP totals. Keep the growth
@@ -54,19 +57,17 @@ export function buildScenario(s: typeof scenarios[number], raceId: string, compa
   });
   for (const item of Object.values(player.equipment)) if (item) player.inventory[item] = 1;
 
-  // Normalize all companions to the checked-in Rowan progression (18 → 22).
-  // The same +4 is a modeling assumption for Tilda and Moss, not an XP replay.
-  const maxHp = option.maxHp + (s.chapter === 1 ? 0 : 4);
-  const companion: Companion = {
+  // Fixed snapshots, not a full XP replay. Training and HP use the live thresholds.
+  const companion: Companion = companionId === "solo" ? { ...buildDefaultCompanion(), hp: 0 } : awardCompanionXp({
     ...buildDefaultCompanion(), id: option.id, name: option.name, role: option.role, style: option.style,
-    icon: option.icon, recruited: true, level: s.chapter === 1 ? 1 : 2, hp: maxHp, maxHp,
+    icon: option.icon, recruited: true, hp: option.maxHp, maxHp: option.maxHp,
     command: option.id === "rowan" ? "Defend Me" : "Use Support Skills",
-  };
+  }, COMPANION_XP_THRESHOLDS[Math.min(s.chapter - 1, 3)]);
   const state = buildChapter5SaveState();
   if (s.chapter === 5) state.pendingBattle = s.encounter as Chapter5BattleKind;
   if (s.isBoss) {
     // Same four enemies. Only the lamp and workshop preparation change.
-    state.briarhold = { ...state.briarhold, alert: "alerted", investigatorRemoved: "none",
+    state.briarhold = { ...state.briarhold, alert: s.name === "bossQuiet" ? "quiet" : "alerted", investigatorRemoved: "none",
       lanternsRestored: s.prepared, workshopDisabled: s.prepared };
     state.bossProfile = getBriarholdBossProfile(state.briarhold);
   }

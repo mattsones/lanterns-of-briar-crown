@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Training and field checks · Lanterns of Briar Crown</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:clamp(14px,1.07vw,18px)/1.4 "Segoe UI",sans-serif;background:#091821;color:#f6eee1;--forest:url(../../assets/scenes/high-fir-trail-v02.webp);--gold:#f6ce88;--mint:#a3e4c1;--line:#e9c98a38;--dim:#bacbd0;--g:clamp(14px,1.45vw,26px)}
+body:before{content:"";position:fixed;inset:-20px;z-index:-1;background:linear-gradient(#13242386,#07141be8),var(--forest) center/cover;filter:blur(11px)}
+main{margin:auto;position:absolute;inset:0;height:min(94dvh,930px);width:min(94vw,1370px);display:grid;grid-template-rows:auto 1fr;box-shadow:0 18px 80px #0008;background:linear-gradient(130deg,#1b3038,#0e1c25);border:1px solid #f2d39452;border-radius:24px;overflow:hidden}
+header,.row,.between,.order,.actions,.slot,.tabs,.choice,.sigil,.meterlabel,.badge,.seal, .tools{display:flex;gap:.78em;align-items:center}
+.between,.meterlabel{justify-content:space-between}
+header{min-height:clamp(82px,12vh,125px);padding:.82em var(--g);gap:1em;background:linear-gradient(90deg,#0e2028 12%,#0c1c24d9 30%,#11232a44 50%,#0c1b23e8 73%,#0d1b24 98%),var(--banner) center 22%/cover;border-bottom:1px solid var(--line)}
+header img{height:clamp(50px,7.6vh,85px);filter:drop-shadow(0 2px 4px #0008)}
+.end{margin-left:auto}
+h1,h2,h3,p,figure{margin:0}
+h1,h2,h3{font:normal 2.24em/1.14 Georgia,serif;color:#fff0d1}
+h2{font-size:1.65em}h3{font-size:1.31em}
+p,.dim{color:var(--dim)}
+small{display:block;text-transform:uppercase;font-size:.75em;font-weight:650;letter-spacing:.145em;color:var(--gold)}
+button,select,input{border:1px solid #ebd6af40;border-radius:11px;color:inherit;background:#fff1d509;font:inherit;font-weight:550;padding:.64em .98em;cursor:pointer}
+select,input{background:#10242e}input{cursor:text;width:100%;margin:.4em 0 .8em}
+button:hover:enabled,select:hover{border-color:var(--gold);background-color:#55442d60}
+button:disabled{opacity:.48;cursor:default}
+:focus-visible{outline:3px solid #a6e3f9;outline-offset:-3px}
+button[aria-pressed=true]{background:linear-gradient(115deg,#57432c,#332f27);border-color:#eec17a;color:#ffe8bb}
+.primary{background:linear-gradient(#ffe4ad,#dda958);color:#302312;border:1px solid #ffe6b1;font-weight:650}
+.primary:hover:enabled{background:linear-gradient(#fff2c4,#e9b968)}
+.mint{color:var(--mint)}.gold{color:var(--gold)}
+svg{flex:none;width:1.32em;height:1.32em;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.pane{min-width:0;background:linear-gradient(140deg,#20353e,#10232d);border:1px solid var(--line);border-radius:17px;padding:1.28em}
+.party{min-height:0;display:grid;grid-template-columns:.96fr 1.08fr 1fr;gap:var(--g);padding:var(--g)}
+figure{overflow:hidden;min-width:0;position:relative;border-radius:18px;border:1px solid #e7c7929c;background:#10232b;isolation:isolate}
+figure img{height:78%;width:100%;object-position:50% 16%;object-fit:cover;position:absolute;z-index:-2}
+figure:after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 28%,#09202c38 42%,#0c2029f9 68%,#0c1b26);z-index:-1}
+figcaption{position:absolute;bottom:0;left:0;right:0;padding:1.45em}
+figcaption h2{font-size:1.94em;margin:.16em 0 .25em}
+figcaption p{font-size:.95em;color:#e2e4df;margin-bottom:1em}
+.meterlabel{font-size:.91em;margin:.85em 0 .37em;color:#e2ecea}
+.bar{height:.55em;background:#060f16;border-radius:7px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#389477,#8be5b6);border-radius:7px}
+.bar.xp i{background:linear-gradient(90deg,#407e9e,#8fcbe6)}
+.stack{display:flex;flex-direction:column;gap:clamp(10px,1.6vh,19px);min-height:0}
+.order{width:100%;text-align:left;flex:1;gap:.9em;min-height:0;background:#091b2570;padding:.88em;font-weight:400;border-radius:14px}
+.sigil{width:2.85em;aspect-ratio:1;justify-content:center;background:#eac7830d;border-radius:50%;border:1px solid #efc5894a;color:var(--gold);flex:none}
+.sigil svg{width:1.65em;height:1.65em}
+.order>div{flex:1}
+.order h3{margin:.19em 0}
+.order p,.training p{font-size:.92em;line-height:1.38}
+.order[aria-pressed=true] p{color:#e9e3d1}
+.order[aria-pressed=true] .sigil{background:#f4cd8d;color:#49381f}
+.order small{font-size:.7em}
+.hint{font-size:.86em;line-height:1.4;color:var(--dim)}
+.training{justify-content:space-between}
+.step{display:flex;gap:.8em;align-items:flex-start}
+.badge{flex:none;justify-content:center;width:2.05em;height:2.05em;border:1px solid #d4e2e73b;border-radius:50%;color:var(--dim);font-size:.92em}
+.done .badge{background:#2451478c;border-color:#82d0b867;color:var(--mint)}
+.step b{display:block;margin-bottom:.18em;color:#ffedca;font-weight:600}
+.lesson{display:block;text-align:left;padding:0;border-radius:12px;background:#09172066;overflow:hidden;width:100%}
+.lesson img{width:100%;height:clamp(70px,11.5vh,133px);object-fit:cover;object-position:50% 46%;display:block}
+.lesson .between{padding:.64em .8em}
+.lesson small{font-size:.68em;margin-bottom:.2em;color:var(--mint)}
+.lesson .gold{font-size:1.3em}
+.training>button:not(.lesson){width:100%}
+dialog{border-radius:20px;border:1px solid #efcf955e;box-shadow:0 14px 65px #0008;background:linear-gradient(145deg,#203841,#0e2029);color:inherit;width:min(95vw,530px);padding:1.65em;max-height:94vh}
+dialog::backdrop{background:#031016c9;backdrop-filter:blur(6px)}
+dialog h2{margin:.22em 0 .6em}
+dialog p{margin:.65em 0 1em}
+dialog img{width:100%;max-height:32vh;object-fit:cover;border-radius:12px}
+dialog button{margin-top:.5em}
+dialog .actions{margin-top:1em;justify-content:flex-end}
+.choice{display:block;width:100%;text-align:left;padding:1em}
+.choice p{font-weight:400;margin:.33em 0 0}
+.wide{grid-column:1/-1}
+@media(max-width:1099px),(max-height:674px){main{position:relative;margin:2vh auto;height:auto}.party,.slots,.candidates{grid-template-columns:1fr;grid-template-rows:auto}.slot{min-height:104px}.thumb{height:86px}.order{min-height:100px}figure{min-height:520px}.lesson img{height:160px}header,.tools,.between{flex-wrap:wrap}.tools{margin-left:0}}
+@media(max-width:640px){main{width:97vw}.party,.saves{padding:10px}.slot{gap:.55em}.thumb{width:17%}.summary p{font-size:.8em}.summary h3{font-size:1.08em}.slot .go{font-size:.8em}header img{display:none}h1{font-size:1.8em}.row{flex-wrap:wrap}.end{margin-left:0}.tabs button{padding:.4em .7em}header select{max-width:52vw}}
+
+.training{justify-content:flex-start;overflow:hidden;gap:1em}
+.training .step{align-items:center}
+.training .step>div{flex:1}
+.training .step:not(.done) b{color:#d2dddd}
+.training .step:not(.done){opacity:.92}
+.training .lesson{flex-shrink:0}
+.training .lesson img{height:clamp(56px,9.3vh,114px)}
+.training .lesson .between{padding:.55em .72em}
+.training .steps{display:flex;flex:1;min-height:0;flex-direction:column;justify-content:space-evenly;gap:1em}
+.mist{margin-bottom:-1.28em;padding:1em .25em 0;min-height:3.9em;overflow:hidden;mask-image:linear-gradient(#000a,transparent 90%);border-top:1px solid var(--line)}
+.mist .ghost{width:58%;height:.62em;border-radius:1em;background:#afc4c785;filter:blur(3px)}
+.steplink{width:100%;text-align:left;background:#122933}
+.done .steplink{border-color:#9cd8bc80}
+.steplink p{font-weight:400}
+table{border-spacing:0;width:100%;margin:.8em 0}
+th,td{text-align:left;padding:.67em .35em;border-bottom:1px solid var(--line)}
+th:last-child,td:last-child{text-align:right}
+#config label{display:grid;gap:.36em;flex:1}
+#config{margin:1em 0}
+#config select{padding:.56em}
+dialog{width:min(95vw,590px)}
+dialog p{margin:.6em 0}
+@media(max-height:780px){.training .steps,.training{gap:.65em}.training .lesson img{height:58px}}
+@media(max-width:1099px),(max-height:674px){.training .steps{gap:1em}.training .lesson img{height:120px}}
+</style>
+<main><header id="head"></header><div id="screen"></div></main>
+<dialog id="modal"></dialog>
+<script>
+const $=id=>document.getElementById(id);
+const modal=$("modal");
+const crest='<img src="../../assets/icons/ui/briar-crown-primary-mark-v01.png" alt="">';
+const button=(action,label,cls="")=>'<button class="'+cls+'" data-do="'+action+'">'+label+'</button>';
+const icon=path=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+path+'"/></svg>';
+const icons=[icon("M4 3l3 1 12 12-3 3L4 7zM13 20l7-7M18 18l3 3M14 7l3-3 3-1-1 4-3 3M4 14l6 6M3 21l5-5"),icon("M12 2l8 3v6c0 5-4 9-8 11-4-2-8-6-8-11V5zM12 6v11M8 10h8"),icon("M12 2l3 7 7 3-7 3-3 7-3-7-7-3 7-3zM4 3v4M2 5h4M20 17v4M18 19h4")];
+function popup(html){modal.innerHTML=html;if(!modal.open)modal.showModal()}
+const cancel=button("cancel","Cancel");
+const esc=s=>s.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
+const friends=[
+ {name:"Tilda Quickstep",role:"Skirmisher",hp:16,portrait:"../../assets/portraits/characters/tilda-portrait-v02.webp",lesson:"../../assets/scenes/tilda-clasp-lesson-v01.webp",
+ story:"Fast-talking, quick-moving, and good at being where trouble is not.",orders:[["Quick Feint","Strike the selected enemy for 1d6 + 1 damage."],["Spoil the Timing","Reduce the enemy’s next attack by 2."],["Pocket Tricks","Deal 1d4 damage and grant you 2 Guard."]],
+ first:"The first Spoil the Timing each battle reduces damage by 3.",four:"The first time Tilda switches targets with Quick Feint each battle, she deals 2 extra damage.",
+ clasp:"The Second Thought",effect:"Turn your first partial dodge each battle into a full dodge.",quote:"“See? No snagging on fences. That took three attempts.”",materials:"Seal-Cloth, Thorn Scraps and Treated Root Fiber",
+ paths:[["Duelist","The first Quick Feint against a wounded foe each battle deals 2 extra damage."],["Trickrunner","The first Pocket Tricks each battle also reduces the target’s next attack by 2."]]},
+ {name:"Rowan Reedshield",role:"Guardian",hp:20,portrait:"../../assets/portraits/characters/rowan-portrait-v03.webp",lesson:"../../assets/scenes/rowan-clasp-lesson-v01.webp",
+ story:"Steady, protective, and serious about keeping ordinary people safe.",orders:[["Linebreaker","Strike the selected enemy for 1d4 + 2 damage."],["Shielding Step","Grant you 4 Guard for the next enemy turn."],["Steadying Support","Restore 2 HP each to you and Rowan."]],
+ first:"The first Shielding Step each battle gives you 5 Guard.",four:"Linebreaker strips 1 extra Guard on contact.",
+ clasp:"Guardian’s Knot",effect:"Grant 4 temporary Guard when your conscious companion first falls below half HP each battle.",quote:"“Leave a little iron for the one walking beside you.”",materials:"2 Treated Root Fiber, Boar Bristles and a Sentry Plate",
+ paths:[["Bulwark","The first Shielding Step each battle also grants Rowan 2 Guard."],["Banner Guard","The first Steadying Support each battle restores 2 extra HP to both travelers."]]},
+ {name:"Moss Fenmere",role:"Sage",hp:17,portrait:"../../assets/portraits/characters/moss-portrait-v02.webp",lesson:"../../assets/scenes/moss-clasp-lesson-v01.webp",
+ story:"Quiet, observant, and calm around old magic.",orders:[["Subtle Pressure","Strike the selected enemy for 1d4 + 1 damage."],["Quiet Ward","Grant you 3 Guard for the next enemy turn."],["Field Mending","Restore 4 HP to you and 2 HP to Moss."]],
+ first:"The first Quiet Ward each battle gives you 4 Guard.",four:"The first Field Mending each battle clears Shaken and prevents it on the following enemy turn.",
+ clasp:"The Last Light",effect:"Survive a lethal blow with 1 HP once per rest.",quote:"“A stone holds a little warmth long after sunset.”",materials:"2 Moonmint, a Bubblecap Mushroom and Seal-Cloth",
+ paths:[["Wayhealer","The first Field Mending each battle restores 3 extra HP to whoever is missing more."],["Veilseer","The first Subtle Pressure each battle also reduces the target’s next attack by 2."]]}
+];
+const params=new URLSearchParams(location.search);
+let who=[1,2].includes(+params.get("who"))?+params.get("who"):0,level=5,order=[2,1,2],paths=[1,0,0],pick=null;
+const xp=[0,8,31,69,94,120,171,231],next=[0,20,45,75,120,170,230,300];
+const option=(value,label,active)=>'<option value="'+value+'" '+(active===value?'selected':'')+'>'+label+'</option>';
+const head=(kicker,title,extras)=>crest+'<div><small>'+kicker+'</small><h1>'+title+'</h1></div><div class="row end">'+extras+button("odds","Compare dice","primary")+'</div>';
+function portrait(f,counters){
+ const hp=f.hp+(level>=6?2:0),now=hp-3;
+ return '<figure><img alt="" src="'+f.portrait+'"><figcaption><small>'+f.role+(counters?' · Level '+level:'')+'</small><h2>'+f.name+'</h2><p>'+f.story+'</p>'+(counters?'<div class="meterlabel">Health <b>'+now+' / '+hp+' HP</b></div><div class="bar"><i style="width:'+100*now/hp+'%"></i></div><div class="meterlabel">'+(next[level]?(next[level]-xp[level])+' XP to level '+(level+1):'Maximum level')+'<b>'+xp[level]+(next[level]?' / '+next[level]:'')+' XP</b></div><div class="bar xp"><i style="width:'+100*xp[level]/(next[level]||120)+'%"></i></div>':'')+'</figcaption></figure>';
+}
+function party(){
+ const f=friends[who],path=f.paths[paths[who]];
+ document.body.style.setProperty("--banner",'url(../../assets/scenes/dawn-departure-v02.webp)');
+ $("head").innerHTML=head("Training study","Companion",'<label><small>View example</small><select id="who" aria-label="Example companion">'+friends.map((o,i)=>option(i,o.name,level?who:-1)).join("")+'</select></label>'+(level?'<label><small>Level</small><select id="level" aria-label="Example level">'+[3,4,5,6,7].map(n=>option(n,"Level "+n,level)).join("")+'</select></label>':''));
+ $("screen").className="party";
+ const step=(n,title,detail)=>'<div class="step '+(n<=level?'done':'')+'"><span class="badge">'+n+'</span><div><b>'+title+'</b><p>'+detail+'</p></div></div>';
+ const artcard=(key,n,image,name,info)=>button(key,'<img src="'+image+'" alt=""><div class="between"><div><small>Level '+n+' · '+name+'</small>'+info+'</div><span class="gold">›</span></div>','lesson');
+ const method=help[who],name=f.name.split(" ")[0];
+ const entries={
+ 3:artcard("lesson",3,f.lesson,"Clasp learned",f.clasp),
+ 4:step(4,f.orders[who===2?2:0][0],f.four),
+ 5:artcard("paths",5,"../../assets/scenes/high-fir-trail-v02.webp","Specialization",level>=5?path[0]:"Preview paths"),
+ 6:step(6,"Road endurance","+2 maximum HP for "+name+"."),
+ 7:'<div class="step '+(level>=7?'done':'')+'"><span class="badge">7</span>'+button('odds','<b>'+method[0]+' &nbsp;›</b><p>'+name+' helps with '+method[1]+' and '+method[2]+' checks.</p>','steplink')+'</div>',
+ 8:step(8,"Choose a technique","Develop one of two techniques on the "+path[0]+" path."),
+ 9:step(9,"Camp lesson","Learn a new trick together at your next rest.")
+ };
+ $("screen").innerHTML=portrait(f,true)+'<section class="stack pane"><h2>Battle orders</h2>'+f.orders.map(([name,desc],i)=>'<button data-do="order'+i+'" aria-pressed="'+(order[who]===i)+'" class="order"><span class="sigil">'+icons[i]+'</span><div><small>'+["Attack","Defend","Support"][i]+(i===order[who]?" · Active":"")+'</small><h3>'+name+'</h3><p>'+desc+'</p></div></button>').join("")+'<p class="hint">You can change orders during your turn in battle without spending an action.</p></section><section class="stack pane training"><div class="between"><h2>Training</h2>'+button('history','Earlier levels')+'</div><div class="steps">'+[0,1,2].map(i=>entries[level+i]).join("")+'</div><div class="step mist" aria-hidden="true"><span class="badge">'+(level+3)+'</span><div><div class="ghost"></div></div></div></section>';
+}
+const help=[["Quick hands","Agility","Precision","slipping past the workshop press"],["Shoulder to shoulder","Might","Grit","lifting the culvert grate"],["A second reading","Wit","Will","studying the cellar markings"]];
+let score=Math.min(8,Math.max(3,+params.get("score")||3)),dc=Math.min(15,Math.max(8,+params.get("dc")||11));
+function odds(){
+ const h=help[who];
+ popup('<small>Level 7 · '+friends[who].name+'</small><h2>'+h[0]+'</h2><p>Compare success rates for '+h[3]+'. Ties succeed. Add the hero’s attribute once.</p><div id="config" class="row"><label>'+h[1]+'<select id="score">'+[3,4,5,6,7,8].map(n=>option(n,n,score)).join("")+'</select></label><label>Target<select id="dc">'+[8,9,10,11,12,13,14,15].map(n=>option(n,n,dc)).join("")+'</select></label></div><div id="numbers"></div><div class="actions">'+'<a id="roll-demo" href="companion-roll.html" class="primary">Try a roll</a>'+button("cancel","Back to training")+'</div>');
+ drawOdds();
+}
+function drawOdds(){
+ $("roll-demo").href="companion-roll.html?"+new URLSearchParams({who,score,dc});
+ const need=dc-score,d=n=>Array.from({length:n},(_,i)=>i+1);
+ const pair=d(6).flatMap(a=>d(6).map(b=>[a,b]));
+ const trio=d(4).flatMap(a=>d(4).flatMap(b=>d(4).map(c=>a+b+c)));
+ const normal=pair.map(([a,b])=>a+b);
+ const rescue=pair.flatMap(([a,b])=>d(4).map(c=>Math.max(a+b,a+c,b+c)));
+ const pct=results=>(100*results.filter(t=>t>=need).length/results.length).toFixed(1)+'%';
+ const rows=[['Hero alone','2d6',normal],['Flat bonus','2d6 + 1',normal.map(x=>x+1)],['Three small dice','3d4',trio],['Companion die','2d6 + d4, keep best two',rescue]];
+ $("numbers").innerHTML='<table><thead><tr><th>Method</th><th>Roll</th><th>Success</th></tr></thead><tbody>'+rows.map(([method,roll,values],i)=>'<tr class="'+(i===3?'mint':'')+'"><td>'+method+'</td><td>'+roll+'</td><td><b>'+pct(values)+'</b></td></tr>').join("")+'</tbody></table><p>The companion’s d4 only replaces a lower die. For example, if the hero rolls 2 and 5 and the companion rolls 4, use 4 + 5.</p>';
+}
+document.onchange=e=>{
+ const el=e.target;
+ if(el.id==="dc"){dc=+el.value;drawOdds();return}
+ if(el.id==="score"){score=+el.value;drawOdds();return}
+ if(el.id==="who")who=+el.value;
+ if(el.id==="level")level=+el.value;
+ party();$(el.id).focus();
+};
+document.onclick=e=>{
+ const a=e.target.closest("button")?.dataset.do;if(!a)return;
+ const f=friends[who];
+ if(a==="cancel")modal.close();
+ else if(a==="odds")odds();
+ else if(a.startsWith('order')){order[who]=+a.at(-1);party();document.querySelector('[data-do="'+a+'"]').focus()}
+ else if(a==="history")popup('<small>Earlier training</small><h2>'+f.name+'</h2>'+['Battle orders unlocked.','+2 maximum HP. '+f.first,f.clasp+' · '+f.effect,f.four,f.paths[paths[who]][0]+' · '+f.paths[paths[who]][1],'+2 maximum HP.'].slice(0,level-1).map((s,i)=>'<p><strong class="gold">Level '+(i+1)+'</strong> · '+s+'</p>').join("")+button("cancel","Back"));
+ else if(a==="lesson")popup('<small>Clasp lesson</small><h2>'+f.clasp+'</h2><img alt="" src="'+f.lesson+'"><p>'+f.effect+'</p>'+button("cancel","Back"));
+ else if(a==="paths")popup('<small>Level 5 · Example paths</small><h2>Specialization</h2>'+f.paths.map(([name,desc],i)=>'<button class="choice" data-do="pick'+i+'" aria-pressed="'+(paths[who]===i)+'"><h3>'+name+'</h3><p>'+desc+'</p></button>').join("")+'<p>Change the sample path here. The choice stays permanent in the game.</p>'+button("cancel","Back"));
+ else if(a.startsWith("pick")){paths[who]=+a.at(-1);modal.close();party()}
+};
+party();if(location.hash==="#odds")odds();
+</script></html>

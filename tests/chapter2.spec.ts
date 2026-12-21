@@ -1,3 +1,5 @@
+import { readScene } from "./helpers/readScene";
+import { desktopReview } from "./helpers/desktopReview";
 import { expect, test } from "@playwright/test";
 import { MAPS } from "../src/data/maps";
 import { buildVisitedMap } from "../src/game/map";
@@ -126,17 +128,101 @@ test("Bramblecross shows optional entrance dots that use normal adjacent interac
   await expect(page.getByRole("dialog", { name: "Watchhouse", exact: true })).toBeVisible();
 });
 
+test("smithy compares gear before charging and keeps the price visible at 720p", async ({page}, info) => {
+  await page.setViewportSize({width:1280,height:720});
+  await loadChapter2BriefingCheckpoint(page, ({player,position}) => {
+    Object.assign(position,{x:3,y:7});
+    player.gold = 20;
+    player.inventory.old_hatchet = 1;
+    player.equipment.weapon = "old_hatchet";
+  });
+  await page.locator('[data-map-marker="bramble_smith_door"]').click();
+  await page.getByRole("button", {name:"Enter",exact:true}).click();
+  const shop = page.getByTestId("shop-modal");
+  const trade = shop.getByTestId("shop-transaction");
+  await expect(shop).toContainText("Rootcut Lunge");
+  await expect(shop).toContainText("Scrappy Chop");
+  await shop.screenshot({path:info.outputPath("smithy.png")});
+  await shop.locator('[data-shop-buy-item="briar_vest"]').click();
+  await expect(shop).toContainText("Max HP30 → 32");
+  await expect(shop).toContainText("Gold: 20");
+  await expect(trade).toBeInViewport({ratio:1});
+  await trade.click();
+  await expect(shop).toContainText("Gold: 4");
+  await expect(trade).toBeDisabled();
+  await page.setViewportSize({width:390,height:844});
+  await expect(shop.getByRole("button", {name:"Close"})).toBeInViewport();
+  await expect(shop.locator(".trade-shop")).toHaveJSProperty("scrollLeft",0);
+  expect(await shop.evaluate(e=>e.scrollWidth<=e.clientWidth)).toBe(true);
+});
+
+test("smithy portrait selects a packed copy without equipping it", async ({ page }) => {
+  await page.setViewportSize({width: 1440, height: 900});
+  await loadChapter2BriefingCheckpoint(page, ({player, position}) => {
+    Object.assign(position, {x:3,y:7});
+    Object.assign(player.inventory, {old_hatchet:1, turnipwood_blade:1, pebbleknock_hammer:2,
+      briar_vest:1, giggleleaf_cloak:1, kettle_helm:1, treated_root_fiber:2, boar_bristles:1});
+    player.equipment.weapon = "pebbleknock_hammer";
+    player.gold = 38;
+  });
+  await page.locator('[data-map-marker="bramble_smith_door"]').click();
+  await page.getByRole("button", {name:"Enter", exact:true}).click();
+  const shop = page.getByTestId("shop-modal");
+  await shop.getByRole("tab", {name:"Enhance"}).click();
+  const portrait = shop.getByRole("button", {name:/Change item/});
+  const picker = shop.getByRole("dialog", {name:"Choose an item"});
+  await expect(portrait).toContainText("Equipped");
+  await desktopReview(page,"smithy");
+  await portrait.locator("img").click();
+  await expect(picker).toBeVisible();
+  await desktopReview(page,"picker");
+  await page.keyboard.press("Escape");
+  await expect(portrait).toBeFocused();
+  await portrait.click();
+  await picker.getByRole("button", {name:/In pack.*Pebbleknock/}).click();
+  await expect(portrait).toContainText("In pack");
+  await desktopReview(page,"pack");
+  await shop.getByText("Ask the smith", {exact:false}).first().click();
+  await shop.getByRole("button", {name:"Fit Rootbound Grip"}).click();
+  await expect(shop).toContainText("Gold: 33");
+  await portrait.click();
+  await picker.getByRole("button", {name:/Equipped.*Pebbleknock/}).click();
+  await expect(shop.getByText("Craft myself")).toBeDisabled();
+  await page.setViewportSize({width:390,height:844});
+  if (process.env.SMITHY_SHOTS) await page.screenshot({path:"review-output/mobile.png"});
+  await portrait.click();
+  await picker.getByRole("button", {name:/In pack.*Rootbound Grip/}).click();
+  await expect(shop.getByText("Salvage myself")).toBeVisible();
+  await shop.getByText("Ask the smith", {exact:false}).first().click();
+  await shop.getByRole("button", {name:"Salvage Rootbound Grip"}).click();
+  await expect(shop).toContainText("Gold: 30");
+  await expect(shop.getByText("Craft myself")).toBeEnabled();
+  expect(await shop.evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0);
+  await shop.getByText("Craft myself").click();
+  await shop.getByRole("button", {name:"Fit Rootbound Grip"}).click();
+  await expect(shop.getByRole("status")).toContainText("Craft");
+});
+
 test("the Bramblecross smithy dot stays usable from the side lane after Chapter 2", async ({ page }) => {
   await loadChapter2BriefingCheckpoint(page, payload => {
     payload.position = { x: 3, y: 7 };
+    payload.player.gold = 12;
+    payload.player.inventory.old_hatchet = 1;
     payload.chapterId = 3;
     payload.flags.chapterTwoClear = true;
   });
+  await page.getByRole("button", {name: "Settings"}).click();
   await expect(page.getByRole("checkbox", { name: "Show map markers" })).toBeChecked();
+  await page.keyboard.press("Escape");
   await page.locator('[data-map-marker="bramble_smith_door"]').click();
   await expect(page.getByRole("dialog", { name: "Bramblecross Smithy" })).toBeVisible();
   await page.getByRole("button", { name: "Enter", exact: true }).click();
   await expect(page.getByTestId("shop-modal")).toHaveAttribute("data-shop-mode", "brambleSmith");
+  const shop = page.getByTestId("shop-modal");
+  await shop.getByRole("tab", {name:"Enhance"}).click();
+  await shop.getByText("Buy missing ingredients").first().click();
+  await shop.getByRole("button", {name:"Buy for 12g"}).click();
+  await expect(shop.getByText("Craft myself")).toBeEnabled();
 });
 
 test("Anwen's Westroot send-off displays the em dash", async ({ page }) => {
@@ -166,6 +252,36 @@ test("Mossgirl's completed Three-Door save can open the No-Handle Door", async (
   await expect(page.getByRole("dialog", { name: "The No-Handle Door Opens" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Step to the First Westroot Gate." })).toBeVisible();
 });
+
+for (const region of ["westrootTrail", "crownDoorDen"] as const) {
+  test(`${region} briefly lights visible steps on arrival and respects marker and motion preferences`, async ({ page }) => {
+    const position = MAPS[region].start;
+    const payload = buildChapter2Checkpoint({ crownDoorDungeonEntered: region === "crownDoorDen" }, position);
+    payload.region = region;
+    payload.visited[region] = buildVisitedMap(region, position.x, position.y, 1);
+    await page.addInitScript(({ key, payload }) => localStorage.setItem(key, JSON.stringify(payload)), { key: STORAGE_KEY, payload });
+    await page.goto("/");
+    const resume = () => page.getByRole("button", { name: "Continue Checkpoint" }).click();
+    await resume();
+    const hero = page.getByTestId("hero-token");
+    const steps = page.locator("[data-trail-step]");
+    await expect(hero).toHaveCSS("animation-name", "trail-lantern");
+    const expected = region === "westrootTrail" ? ["0,5"] : ["2,1", "1,2"];
+    expect(await steps.evaluateAll(nodes => nodes.map(e => e.getAttribute("data-map-node")))).toEqual(expected);
+    await expect(page.locator('[data-trail-step][data-reachable="false"]')).toHaveCount(0);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(hero).toHaveCSS("animation-name", "none");
+    expect(await steps.first().evaluate(e => getComputedStyle(e, "::after").animationName)).toBe("none");
+    await steps.first().click();
+    await expect(steps).toHaveCount(0);
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.evaluate(() => localStorage.setItem("liams-game-show-map-markers", "false"));
+    await page.reload();
+    await resume();
+    await expect(hero).toHaveCSS("animation-name", "none");
+    await expect(steps).toHaveCount(0);
+  });
+}
 
 test("visible Westroot and Crown Den encounters use enemy markers instead of clue markers", async ({ page, context }) => {
   await loadChapter2Checkpoint(
@@ -454,8 +570,10 @@ for (const [job, label, flag] of [
     await page.getByRole("button", { name: label }).click();
     await expect(ask).toHaveCount(0);
     await page.getByRole("button", { name: "Step back.", exact: true }).click();
+    await page.getByRole("button", {name: "Save & load"}).click();
     await page.getByRole("button", { name: "Save Slot", exact: true }).click();
-    await page.getByRole("button", { name: "Save Here" }).first().click();
+    await page.locator("[data-save-slot=\"1\"]").click();
+    await page.getByTestId("slot-confirm").click();
     const after = await page.evaluate(key => JSON.parse(localStorage.getItem(key)!)[0].payload, SAVE_SLOTS_KEY);
     expect(after.flags.maraConsultedAtThreshold).toBe(true);
     expect(after.flags.maraJob).toBe(job);
@@ -866,7 +984,8 @@ test("chapter two clearing the Crown Door den lets the no-handle door open", asy
   await expect(
     page.getByText("Chapter 2 Complete: The Westroot Trail", { exact: true }),
   ).toBeVisible();
-  await expect(page.getByText("He hoped someone would. That is different.")).toBeVisible();
+  const ending = await readScene(page);
+  expect(ending).toContain("He hoped someone would. That is different.");
   await expect(page.getByText("Not a threat. Not a welcome. A question.")).toBeVisible();
   await expect(page.getByText("Lio came this way.")).toBeVisible();
   await expect(page.getByTestId("dialogue-scene-image")).toHaveAttribute(
@@ -874,6 +993,56 @@ test("chapter two clearing the Crown Door den lets the no-handle door open", asy
     /westroot-threshold-opening-v02/,
   );
 });
+
+for (const outcome of ["ambush", "fight", "retreat"] as const) {
+  test(`Crown Den patrol hide leads to ${outcome} without clearing the patrol`, async ({ page }) => {
+    const payload = buildChapter2Checkpoint({
+      roadwatcherDefeated: true, crownDoorKeyFound: true, crownDoorDungeonEntered: true,
+      crownDenAlertLevel: 3,
+    }, { x: 1, y: 1 });
+    payload.region = "crownDoorDen";
+    payload.visited = { ...payload.visited, crownDoorDen: buildVisitedMap("crownDoorDen", 1, 1, 3) };
+    await page.addInitScript(({ key, value, success }) => {
+      window.localStorage.setItem(key, JSON.stringify(value));
+      Math.random = () => success ? 0.99 : 0.01;
+    }, { key: STORAGE_KEY, value: payload, success: outcome === "ambush" });
+    await page.goto("/");
+    await page.getByRole("button", { name: "Continue Checkpoint" }).click();
+    await page.getByTestId("move-right").click();
+    const hide = page.getByRole("button", { name: /Hide behind the sign rack/ });
+    await hide.click();
+    await expect(hide).toHaveCount(0);
+    const attack = page.getByRole("button", { name: outcome === "ambush" ? "Ambush the patrol." : "Stand and fight." });
+    await expect(attack).toBeVisible();
+    const retreat = page.getByRole("button", { name: "Run back to the threshold." });
+    await expect(retreat).toBeVisible();
+    if (outcome === "retreat") {
+      await retreat.click();
+      await expect(page.getByRole("heading", { name: "Westroot Trail" })).toBeVisible();
+      await page.getByRole("button", {name: "Save & load"}).click();
+      await page.getByRole("button", { name: "Save Slot", exact: true }).click();
+      await page.locator("[data-save-slot=\"1\"]").click();
+      await page.getByTestId("slot-confirm").click();
+    } else {
+      await attack.click();
+      await expect(page.getByRole("button", { name: /False Sign Scratcher.*HP/ })).toHaveCount(2);
+      const opening = page.getByText(/You catch the patrol from behind/);
+      if (outcome === "ambush") {
+        await page.getByRole("heading", { name: "Recent Events" }).click();
+        await expect(opening).toBeVisible();
+        await expect(page.getByRole("button", { name: "Items", exact: true })).toBeEnabled();
+      } else await expect(opening).toHaveCount(0);
+    }
+    const saved = outcome === "retreat"
+      ? await page.evaluate(key => JSON.parse(localStorage.getItem(key)!)[0].payload, SAVE_SLOTS_KEY)
+      : await page.evaluate(key => JSON.parse(localStorage.getItem(key)!), STORAGE_KEY);
+    expect(saved.flags).toMatchObject({
+      crownDenPatrolHide: { success: outcome === "ambush" },
+      crownDenPatrolDefeated: false,
+      crownDoorDungeonCleared: false,
+    });
+  });
+}
 
 test("chapter two false map room clears the Crown Door den", async ({ page }) => {
   const payload = buildChapter2Checkpoint(

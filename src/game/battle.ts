@@ -80,6 +80,19 @@ export function signatureOpening(enemy: BattleEnemy | null, skill: { id: string;
     enemy.lastHeroMove && enemy.lastHeroMove !== skill.id);
 }
 
+// An anticipated Guard breaker removes one point before normal absorption.
+// A stronger installed fitting can still strip Guard, but the two never add.
+export function attackGuard(enemy: BattleEnemy, skill: {id:string; guardBreak?:boolean; signature?:boolean},
+  fittingStrip = 0, predictedStrip: number | null = 1) {
+  const anticipated = !!(enemy.readsAttacks && enemy.anticipatedMove === skill.id);
+  const predictedBreaker = anticipated && !!skill.guardBreak && predictedStrip !== null;
+  const opening = signatureOpening(enemy, skill);
+  const breaksGuard = (!!skill.guardBreak && !predictedBreaker) || opening;
+  const strip = breaksGuard ? 0 : Math.min(enemy.guard || 0,
+    Math.max(fittingStrip, predictedBreaker ? predictedStrip : 0));
+  return { anticipated, predictedBreaker, opening, breaksGuard, strip };
+}
+
 export function damageBattleEnemy(
   enemies: BattleEnemy[],
   battleId: string,

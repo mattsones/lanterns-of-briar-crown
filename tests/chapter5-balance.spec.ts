@@ -1,4 +1,6 @@
 import { expect, test, type Locator } from "@playwright/test";
+import { followStoryPages } from "./helpers/chapter5Rooms";
+test.beforeEach(async ({page}) => followStoryPages(page));
 import { readFileSync } from "node:fs";
 import { parseDiskSaveText, STORAGE_KEY } from "../src/game/save";
 import { COMPANION_OPTIONS } from "../src/data/companions";

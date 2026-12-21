@@ -17,6 +17,21 @@ Use this register to resume work. **Fixed** means the owner chose the direction.
 | D09 | Development | Keep the playable milestones and focused saves. Codex reviews continuity, ordinary play, art and failure cases first. Reserve owner attention for creative judgment. Use parallel agents for independent tasks with clear file ownership, then integrate and verify together. | [Retrospective](../playtest-notes/chapter-5-development-retrospective.md), [self-review](chapter-self-review.md) |
 | D10 | Combat decisions | Exercise every race with each of the three companions in each chapter. Compare single attacks with changing tactics. Teaching fights can remain forgiving. | [Combat review](combat-tactics.md) |
 | D11 | Player build | Keep the ordinary adventure free of developer controls and prototype language. Keep shortcuts separate for internal testing. | [Review workflow](chapter-self-review.md) |
+| D12 | Equipment crafting | Give major equipment two modification slots. At a smithy, players can craft upgrades or salvage their ingredients. For either action, roll 2d6 + Craft yourself or pay the smith for a guaranteed result. | [Material ideas](../playtest-notes/chapters-1-5-player-feedback.md) |
+| D13 | Companion progression | Use lifetime XP thresholds of 0, 20, 45, 75 and 120. Advance automatically through level 4. At level 5 the player chooses one of the companion’s two specializations. | [Tideborn playthrough](../playtest-notes/chapters-1-5-player-feedback.md) |
+| D14 | Stealth and protection | Hiding in the Crown Den prepares an ambush and still requires defeating the patrol. Surprising the signal officer improves the first hit. Briarproof Weave also protects against thorn-based enemies. | [Stealth and hazards](../playtest-notes/stealth-and-hazards-review.md) |
+
+See the [four-objective development plan](equipment-and-progression-plan.md) for proposed values, dependencies and tests.
+
+### Approved equipment slots · D12
+
+The [smithy preview](smithy-preview.html) layout is approved with one revision. Click the large item portrait or its upper-right Change item control to choose among equipped and packed copies in one list. Enhancing or salvaging a packed item leaves it in the pack and does not alter the equipped copy.
+
+Show only learned recipes in the crafting menu. Cloak clasps are exclusively companion-taught. Rowan, Tilda and Moss each teach a unique clasp recipe. Moss’s Last Light prevents a lethal hit once per rest. The timing of the lessons and which recovery stops count as a rest are still open.
+
+Weapons take a grip and a blade or head. Armor takes plating and lining. Helmets take reinforcement and padding. Cloaks take fabric and a clasp. Leave trinkets unchanged. Show an illustrated icon for each fitted modification when inspecting equipment.
+
+Exceptional Craft results give full material recovery. A fitted modification has the same effect regardless of the roll. Before implementing, settle how to prevent a refunded craft followed by salvage from duplicating ingredients.
 
 ### Approved growth pairs
 
@@ -34,10 +49,17 @@ These are the first pass. Follow the linked code for exact values and branch beh
 | D06 | Instinct drives critical chance on normal hits. Test the 10% critical cap, 5% full dodge ceiling, protection against consecutive full dodges and the six attack properties Accurate, Unerring, Heavy, Sweeping, Keen and Devastating. Grit reduces Shaken. | Compare early encounters, normal and low resources, companion survival, temporary Guard and multi-die moves. A few repeatable wins do not establish a win rate. |
 | D01, D08 | Test the revised opening at phone and desktop sizes. | Compare actions and visible text with the [pilot](../playtest-notes/chapters-1-5-review-pilot.md). Verify reload at each new beat and unchanged choices after reaching shelter. |
 
+### Equipment balance and salvage proposals · D12
+
+Test Moonmint Cushioning at 2 HP per defeated enemy with a 4 HP battle cap, including companion finishes. Compare complete loadouts for healing, damage prevention and repetitive strategies. Test Silentweave on concealment and Briarproof Weave on both thorn hazards and combat hits from thorn-based enemies.
+
+Salvage one slot at a time, keeping the item and the other modification intact. Show the fee and expected returns before confirmation. Consider always returning rare ingredients, with the Craft roll determining common material recovery. The smith could guarantee full recovery. Fees, quantities and thresholds remain open. Test repeated crafting and salvage for material or XP exploits. Review [skill-check balance](../playtest-notes/skill-check-balance-review.md) before adding attribute bonuses.
+
 ## Art queue
 
 | Trigger | Next work | State |
 | --- | --- | --- |
+| Equipment modifications | After recipe selection, check the inspection layout at phone size and illustrate one distinguishable icon per modification. | Icon direction approved. Recipes and artwork pending. |
 | Growth card set | Retain paintings when the new pairing still fits. | All five retained after comparison at actual size. |
 | Finesse | Large feather, smaller upright thorn, curved motion trail. | Owner approved [v04](../art/character-combat-art-catalog.md). Bound to the game and checked with image loading disabled. |
 | A scene changes viewpoint, cast, prop, lighting or knowledge | Compare the previous and next images, map, portraits and actual game crop. Check the revised Briarhold opening against the existing approach image at its reveal. Record identified gaps before commissioning a replacement. | Ongoing. See [scene art selection](../../src/story/chapter5SceneArt.ts) and [comparison groups](../../scripts/review/sequences.json). |

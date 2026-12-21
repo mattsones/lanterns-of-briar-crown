@@ -1,0 +1,30 @@
+@media (prefers-reduced-motion: no-preference) {
+  /* Westroot's first two steps fall inside the portrait's radius. */
+  .trail-arrival .map-node-layer {
+    animation: trail-above-portrait 1.85s;
+  }
+  @keyframes trail-above-portrait {
+    from, to { z-index: 13; }
+  }
+  .trail-arrival .map-hero-token {
+    animation: trail-lantern 1.85s ease-out;
+  }
+  .trail-arrival [data-trail-step]::after {
+    content: "";
+    position: absolute;
+    inset: 33%;
+    border-radius: 50%;
+    background: #fff1b3;
+    box-shadow: 0 0 0 2px #4d341bc9, 0 0 8px 4px #ffd273aa;
+    pointer-events: none;
+    opacity: 0;
+    animation: trail-footstep 1.85s ease-out;
+  }
+  @keyframes trail-lantern {
+    22%, 48% { box-shadow: 0 0 0 3px #241909cc, 0 0 17px 7px #ffc968aa; }
+  }
+  @keyframes trail-footstep {
+    0%, 15%, 100% { opacity: 0; }
+    25%, 70% { opacity: 1; }
+  }
+}

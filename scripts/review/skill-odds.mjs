@@ -2,8 +2,9 @@
 import { report } from './browser.mjs'
 
 const checks = [
-  ['—',6,'Ch 1 · Minty Trail Mix or Bubbleburst Tonic'],
-  ['—',7,'Ch 1 · Healing Fizzpop'],
+  ['—',6,'Ch 1 · Bubbleburst Tonic'],
+  ['—',7,'Ch 1 · Minty Trail Mix (Trail Snack)'],
+  ['—',8,'Ch 1 · Healing Fizzpop'],
   ['—',9,'Ch 1 · Lure the boar'],
   ['—',10,'Ch 1 · Glowcaps and the route mural'],
   [10,10,'Ch 1 · Cart follow-up, shrine, watchhouse evidence and companion introductions'],

@@ -1,7 +1,7 @@
 import { BATTLE_CONSUMABLES, ITEM_DB, SHOP_PRICES } from "../data/items";
 import { SKILL_DB } from "../data/skills";
 import { getSkillNotation } from "./skills";
-import { formatBonuses } from "./stats";
+import { formatBonuses, getDerivedStats } from "./stats";
 import type { Inventory, Player } from "./types";
 
 export function getDefaultBattlePouch(inventory: Inventory = {}) {
@@ -47,13 +47,20 @@ export function getSellPrice(itemId: string) {
   return Math.max(1, Math.floor((getBuyPrice(itemId) || 4) / 2));
 }
 
-export function getItemHighlights(item) {
+export function skillEffect(skill) {
+  if (!skill.guardBreak) return skill.description;
+  const heavy = skill.property === "Heavy" ? "Heavy · Easier to dodge. " : "";
+  return heavy + "Breaks temporary Guard before damage. If anticipated, it hits at half power and strips only 1 Guard unless a fitting strips more.";
+}
+
+export function getItemHighlights(item, player?: Player, slot = item.slot) {
+  const stats = player && slot ? getDerivedStats({...player,equipment:{...player.equipment,[slot]:item.id}}) : undefined;
   const out: string[] = [];
   if (item?.bonuses) out.push(`Bonuses: ${formatBonuses(item.bonuses)}`);
   if (item?.skills?.length) {
     item.skills.forEach((id: string) => {
       const skill = SKILL_DB[id];
-      if (skill) out.push(`Skill: ${skill.name} — ${getSkillNotation(skill)} • ${skill.description}`);
+      if (skill) out.push(`Skill: ${skill.name} — ${getSkillNotation(skill, stats)} • ${skillEffect(skill)}`);
       else out.push(`Skill: ${id}`);
     });
   }

@@ -1,3 +1,5 @@
+import { readScene } from "./readScene";
+import { desktopReview } from "./desktopReview";
 import { expect, type Page } from "@playwright/test";
 
 export function journeyActions(page: Page) {
@@ -13,6 +15,7 @@ export function journeyActions(page: Page) {
   async function grow() {
     if (await page.locator('[role="status"].fixed.inset-0').count()) await page.clock.runFor(3500);
     if (await button("Confirm growth").isVisible()) {
+      await desktopReview(page,"growth");
       await button(/^Power/).click();
       await button("Confirm growth").click();
       await tick();
@@ -33,6 +36,8 @@ export function journeyActions(page: Page) {
       if (typeof step === "string" && /^[udlr]+$/.test(step)) {
         await walk(step);
       } else {
+        await readScene(page);
+        if (step === "Buy • 15g") await desktopReview(page,"shop");
         await button(step).click();
         if (step === "Continue") await settleRewards();
       }
@@ -44,6 +49,7 @@ export function journeyActions(page: Page) {
       await page.clock.runFor(2000);
       if (await button("Claim Victory").isVisible()) {
         await button("Claim Victory").click();
+        await desktopReview(page,"satchel");
         await settleRewards();
         await tick();
         await grow();
@@ -51,6 +57,7 @@ export function journeyActions(page: Page) {
       }
       await expect(button(/You Died/)).toHaveCount(0);
       const hammer = button(/^Pebbleknock Slam/);
+      await desktopReview(page,"combat");
       if (/anticipated/i.test(await hammer.innerText())) await button(/^Strike/).click();
       else await hammer.click();
     }

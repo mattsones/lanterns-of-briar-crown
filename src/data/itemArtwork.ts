@@ -184,6 +184,18 @@ export const ITEM_ARTWORK: Record<string, ItemArtwork> = {
     src: new URL("../../assets/icons/items/silverleaf-icon-v01.png", import.meta.url).href,
     alt: "Bundle of Silverleaf with one leaf turned to show its silvery underside",
   },
+  // Temporary material art for the first smithy lesson.
+  treated_root_fiber: {
+    src: new URL("../../assets/icons/items/treated-root-fiber-v01.webp", import.meta.url).href,
+    alt: "Treated root fiber tied in a loop",
+  },
+  boar_bristles: {
+    src: new URL("../../assets/icons/items/boar-bristles-v01.webp", import.meta.url).href,
+    alt: "Pale boar bristles bound with red thread",
+  },
+  seal_cloth: { src: new URL("../../assets/icons/items/seal-cloth-v01.webp", import.meta.url).href, alt: "A roll of frayed linen" },
+  thorn_scraps: { src: new URL("../../assets/icons/items/thorn-scraps-v02.webp", import.meta.url).href, alt: "Cut bramble with hooked thorns and a leaf" },
+  sentry_plate: { src: new URL("../../assets/icons/items/sentry-plate-v02.webp", import.meta.url).href, alt: "Broken steel plate with two rivets" },
   tusker_bristles: {
     src: new URL("../../assets/icons/items/rainroot-tusker-bristles-icon-v01.png", import.meta.url).href,
     alt: "Coarse Rainroot tusker bristles tied with flax thread",

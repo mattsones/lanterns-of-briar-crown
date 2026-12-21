@@ -1,7 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { resolveRoll, resolveSkillCheck } from "../src/game/dice";
+import { craftPlan } from "../src/game/crafting";
+import { RECIPE_DB } from "../src/data/recipes";
+import { resolveRoll, resolveSkillCheck, successPercent } from "../src/game/dice";
 import { DEFAULT_HUMAN_HERITAGE_ID, GENDERS, HUMAN_HERITAGES, RACES } from "../src/data/character";
 import { COMPANION_OPTIONS } from "../src/data/companions";
 import { buildEncounterEnemies, buildEnemy, ENCOUNTERS, ENEMY_DB } from "../src/data/enemies";
@@ -132,6 +134,35 @@ import {
   UNDERWAY_CONTRACT,
 } from "../src/story/chapter4";
 import type { SavePayload } from "../src/game/types";
+
+test("basic crafting odds match all 36 outcomes at each starting and improved Craft score", () => {
+  const cases = [
+    ["bubbleburst_tonic", 6, [35, 36, 36, 36]],
+    ["trail_snack", 7, [33, 35, 36, 36]],
+    ["healing_fizzpop", 8, [30, 33, 35, 36]],
+  ] as const;
+  const originalRandom = Math.random;
+  try {
+    const rolls: number[] = [];
+    Math.random = () => rolls.shift()!;
+    for (const [id, target, counts] of cases) {
+      const { dc } = craftPlan(RECIPE_DB[id]);
+      expect(dc).toBe(target);
+      for (const [index, expected] of counts.entries()) {
+        const Craft = 3 + index;
+        let wins = 0;
+        for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) {
+          rolls.push((a - 0.5) / 6, (b - 0.5) / 6);
+          if (resolveSkillCheck({ Craft }, "Craft", dc).success) wins++;
+        }
+        expect(wins).toBe(expected);
+        expect(successPercent(Craft, dc)).toBe(Math.round(100 * expected / 36));
+      }
+    }
+  } finally {
+    Math.random = originalRandom;
+  }
+});
 
 test("dice helpers format notation and skill checks", () => {
   const originalRandom = Math.random;

@@ -1,84 +1,33 @@
-import { reviewTools } from "../game/reviewTools";
+import { StoryReader, storyPages } from "./StoryReader";
+import { VictoryRewards } from "./VictoryRewards";
+import { useModalAccessibility } from "./useModalAccessibility";
+export { ShopModal } from "./ShopModal";
 import { useEffect, useRef, useState } from "react";
 import { HERO_GROWTH_OPTIONS, STAT_ORDER } from "../data/character";
 import { applyHeroGrowth, customGrowth } from "../game/growth";
-import { contactOdds } from "../game/contact";
-import { signatureOpening } from "../game/battle";
 import { buildHeroMoves } from "../game/heroMoves";
 import { COMPANION_OPTIONS } from "../data/companions";
 import { getDialogueSceneArt } from "../data/dialogueArt";
 import { getHeroGrowthArtwork } from "../data/growthArtwork";
-import { BATTLE_CONSUMABLES, ITEM_DB } from "../data/items";
+import { ITEM_DB } from "../data/items";
 import { MAPS } from "../data/maps";
 import { getDialoguePortrait } from "../data/portraits";
-import { RECIPE_DB, SILVER_FIZZPOP_RECIPES } from "../data/recipes";
 import {
-  getCompanionCommandHint,
   isCompanionConscious,
 } from "../game/companions";
-import { describeEnemyIntentEffect } from "../game/battle";
-import { getBriarholdCompanionAbility, getBriarholdCompanionGuard } from "../game/chapter5Combat";
-import { checkSummary, resolveSkillCheck } from "../game/dice";
-import { canCraftRecipe, gainItem, getBuyPrice, getEquippedCount, getItemHighlights, getSellPrice } from "../game/inventory";
-import { formatSaveTimestamp } from "../game/save";
+import { rollWithDice } from "./SkillDice";
+import { checkSummary } from "../game/dice";
+import { awardCompanionXp } from "../game/companionGrowth";
+import { gainItem } from "../game/inventory";
 import { formatBonuses, getDerivedStats } from "../game/stats";
 import { appendChapter1CompanionReaction } from "../story/chapter1";
-import { RecipeDetails } from "./RecipeDetails";
 import { Button, CheckHint, ChoiceButton, ItemIcon, Meter } from "./ui";
 import { HeroArtwork } from "./HeroArtwork";
-import { CompanionPortrait } from "./CompanionPortrait";
 
 const willowmarkSeal = new URL(
   "../../assets/icons/ui/willowmark-seal-v02.png",
   import.meta.url,
 ).href;
-
-function useModalAccessibility(close?: () => void) {
-  const modalRef = useRef<HTMLDivElement>(null);
-  const closeRef = useRef(close);
-  closeRef.current = close;
-
-  useEffect(() => {
-    const previousFocus = document.activeElement as HTMLElement | null;
-    const modal = modalRef.current;
-    const focusableSelector =
-      'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
-    const firstFocusable = modal?.querySelector<HTMLElement>(focusableSelector);
-    (firstFocusable || modal)?.focus();
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && closeRef.current) {
-        event.preventDefault();
-        closeRef.current();
-        return;
-      }
-      if (event.key !== "Tab" || !modal) return;
-      const focusable = Array.from(modal.querySelectorAll<HTMLElement>(focusableSelector));
-      if (!focusable.length) {
-        event.preventDefault();
-        modal.focus();
-        return;
-      }
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("keydown", handleKeyDown);
-      previousFocus?.focus();
-    };
-  }, []);
-
-  return modalRef;
-}
 
 const threeDoorsThresholdScene = new URL(
   "../../assets/scenes/three-doors-threshold-v01.webp",
@@ -590,6 +539,7 @@ export function DialogueModal({ dialogue, close, stats }) {
               <ChoiceButton
                 key={choice.id || `${choice.label}-${i}`}
                 stats={stats}
+                check={choice.check}
                 choice={choice}
                 onChoose={(selected) => selected.effect?.()}
               />
@@ -599,6 +549,36 @@ export function DialogueModal({ dialogue, close, stats }) {
       })}
     </div>
   );
+
+  if (dialogue.victory) {
+    const receipt = dialogue.victory;
+    return <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/65 p-3 backdrop-blur-sm">
+      <div className={sceneImage ? "victory-panel with-art" : "victory-panel"} ref={modalRef}
+        role="dialog" aria-modal="true" aria-labelledby="dialogue-title" tabIndex={-1}>
+        <div ref={scrollRef} data-testid="dialogue-scroll-region" className="min-h-0 overflow-y-auto">
+          <header style={{backgroundImage: receipt.backdrop ? `linear-gradient(90deg,#0d1f28f5,#10232ccc),url("${receipt.backdrop}")` : undefined}}>
+            <small>Victory · {receipt.location}</small>
+            <h2 id="dialogue-title">{dialogue.name}</h2>
+            {sceneImage ? <div className="victory-story mt-3 grid gap-4 md:grid-cols-2">
+              <div>
+                <DialogueSceneImage image={sceneImage} compact />
+                <VictoryRewards receipt={receipt} />
+              </div>
+              {dialogueCopy}
+            </div> : dialogueCopy}
+          </header>
+          {!sceneImage && <VictoryRewards receipt={receipt} />}
+        </div>
+        {dialogueChoices}
+      </div>
+    </div>;
+  }
+
+  if (usesStackedScene && !dialogue.messages && !dialogue.feedback) {
+    const pages = storyPages(dialogue.text, dialogue.pageBreaks);
+    if (pages.length > 1) return <StoryReader key={dialogue.text} pages={pages} name={dialogue.name}
+      sceneId={dialogue.sceneId} image={sceneImage} choices={dialogueChoices} modalRef={modalRef} />;
+  }
 
   return <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/60 p-4 sm:items-center">
     <div
@@ -737,7 +717,7 @@ function EvidenceCard({ title, description, image = null, placeholder = null, ac
   );
 }
 
-export function InteriorModal({ scene, close, flags, setFlags, player, setPlayer, companion, setCompanion, setActiveCompanion, saveGame, announce, setShopOpen, setCraftOpen, setDialogue, openClerkDialogue, openCaptainDialogue, openChapter2Briefing, openMaraChapter2Dialogue, openEddenRecoveryDialogue }) {
+export function InteriorModal({ scene, close, flags, setFlags, player, setPlayer, companion, setCompanion, setActiveCompanion, openCompanionMenu, restInTown, announce, setShopOpen, setCraftOpen, setDialogue, openClerkDialogue, openCaptainDialogue, openChapter2Briefing, openMaraChapter2Dialogue, openEddenRecoveryDialogue }) {
   const modalRef = useModalAccessibility(close);
   const knowsEdden = Boolean(
     flags.heardAboutEdden ||
@@ -775,19 +755,26 @@ export function InteriorModal({ scene, close, flags, setFlags, player, setPlayer
     const checkCfg = option.id === "rowan" ? { stat: "Heart", dc: 10 } : option.id === "tilda" ? { stat: "Wit", dc: 10 } : { stat: "Will", dc: 10 };
     const recruitmentCheckAttempted = !!flags[`${option.id}RecruitmentCheckAttempted`];
     const join = (check = null) => {
+      const firstRecruit = !flags.companionChosen && !companion.recruited;
       const bonusXp = check?.success ? 5 : 0;
       setActiveCompanion(option.id);
-      if (bonusXp) setCompanion((c) => ({ ...c, xp: (c.xp || 0) + bonusXp }));
+      if (bonusXp) setCompanion((c) => awardCompanionXp(c, bonusXp));
       close();
       setDialogue({ portrait: option.icon, name: option.name, text: `${check ? `${checkSummary(check)}
 
 ` : ""}${scene.goodReply}${bonusXp ? `
 
-${option.name} starts with +${bonusXp} companion XP because your approach earned immediate trust.` : ""}`, choices: [{ label: "Welcome to the party.", effect: () => setDialogue(null) }] });
+${option.name} starts with +${bonusXp} companion XP because your approach earned immediate trust.` : ""}`, choices: [{
+        label: firstRecruit ? `Welcome ${option.name.split(" ")[0]} to the Team` : "Welcome to the party.",
+        effect: () => {
+          setDialogue(null);
+          if (firstRecruit) openCompanionMenu();
+        },
+      }] });
     };
     const attemptRecruit = () => {
       setFlags((prev) => ({ ...prev, [`${option.id}RecruitmentCheckAttempted`]: true }));
-      const check = resolveSkillCheck(stats, checkCfg.stat, checkCfg.dc);
+      const check = rollWithDice(stats, checkCfg.stat, checkCfg.dc, undefined, undefined, companion);
       if (check.success) return join(check);
       setDialogue({ portrait: option.icon, name: option.name, text: `${checkSummary(check)}
 
@@ -819,7 +806,7 @@ ${scene.ask}`, choices: [
     companionBeat = null,
   }) => {
     const alreadyRead = !!flags[readFlag];
-    const check = alreadyRead ? null : resolveSkillCheck(getDerivedStats(player), stat, 10);
+    const check = alreadyRead ? null : rollWithDice(getDerivedStats(player), stat, 10, undefined, undefined, companion);
     const success = alreadyRead ? !!flags[successFlag] : !!check?.success;
     if (!alreadyRead) {
       setFlags((current) => ({
@@ -853,8 +840,8 @@ ${success ? successText : failureText}`;
   };
 
   return <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/50 p-4 sm:items-center"><div ref={modalRef} role="dialog" aria-modal="true" aria-labelledby="interior-title" tabIndex={-1} className="max-h-[88vh] w-full max-w-5xl overflow-y-auto rounded-[2rem] border border-white/10 bg-slate-900 p-5 shadow-2xl"><div className="mb-4 flex items-center justify-between gap-3"><div><div id="interior-title" className="text-2xl font-semibold">{scene === "home" ? "Inside Your Home" : scene === "bramInn" ? "Inside the Bramblecross Inn" : scene === "watchhouse" ? "Inside the Watchhouse" : "Interior"}</div>{scene === "watchhouse" && !flags.ennaBriefed ? <div className="text-sm text-white/70">An incomplete case wall waits for your road report.</div> : null}</div><Button onClick={close}>Leave</Button></div>
-    {scene === "home" ? <div className="space-y-4"><div className="rounded-3xl border border-white/10 bg-white/5 p-5 text-sm text-white/80">A warm, familiar room. Your own things suddenly feel more important now that the road has gone dangerous.</div><div className="flex flex-wrap gap-2"><Button onClick={() => { setPlayer((p) => ({ ...p, hp: p.maxHp })); }}>Rest</Button><span role="status" className="self-center text-sm text-emerald-200">{player.hp === player.maxHp ? "Full health" : "Rest restores " + (player.maxHp - player.hp) + " HP"}</span>{!flags.homeStashClaimed ? <Button onClick={() => { gainItem(setPlayer, "old_hatchet", 1); setFlags((f) => ({ ...f, homeStashClaimed: true })); announce("You gather your old village hatchet from home.", [{ id: "old_hatchet", qty: 1 }]); }}>Take your old hatchet</Button> : null}</div></div> : null}
-    {scene === "bramInn" ? <div className="space-y-4"><div className="rounded-3xl border border-white/10 bg-white/5 p-5 text-sm text-white/80">The Bramblecross Inn is trying very hard to feel ordinary. Mugs clink, someone laughs too loudly, and every traveler in the room seems to be listening for news from the road. Three capable strangers stand out—not because they are waiting to be hired, but because each of them is already responding to the crisis in their own way. Recruitment is conversation-driven: the way you speak to them matters.</div><div className="flex flex-wrap gap-2"><Button onClick={() => { setPlayer((p) => ({ ...p, hp: p.maxHp })); setCompanion((c) => c.recruited ? { ...c, hp: c.maxHp } : c); saveGame("Bramblecross Inn"); }}>Rest for the night</Button></div><div className="grid gap-3 md:grid-cols-3">{Object.values(COMPANION_OPTIONS).map((o) => <div key={o.id} className="rounded-3xl border border-white/10 bg-white/5 p-4"><div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-2xl bg-white/10 text-4xl"><span>{o.icon}</span>{o.portraitSrc ? <img src={o.portraitSrc} alt={`Portrait of ${o.name}`} onError={(event) => { event.currentTarget.style.display = "none"; }} className="absolute inset-0 h-full w-full object-cover" /> : null}</div><div className="mt-2 text-lg font-semibold">{o.name}</div><div className="text-sm text-emerald-300">{o.role}</div><div className="mt-2 text-sm text-white/75">{o.description}</div><div className="mt-2 text-xs text-white/55">{o.id === "rowan" ? "Polishing a dented shield while watching the door." : o.id === "tilda" ? "Making apple seeds land where apple seeds should not." : "Listening to the fire as if it is telling the truth slowly."}</div><div className="mt-4"><Button onClick={() => recruitConversation(o)} disabled={companion.id === o.id}>{companion.id === o.id ? "Traveling" : flags[`${o.id}Status`] === "joined" ? "Travel together" : "Talk"}</Button></div></div>)}</div></div> : null}
+    {scene === "home" ? <div className="space-y-4"><div className="rounded-3xl border border-white/10 bg-white/5 p-5 text-sm text-white/80">A warm, familiar room. Your own things suddenly feel more important now that the road has gone dangerous.</div><div className="flex flex-wrap gap-2"><Button onClick={() => restInTown(false)}>Rest</Button><span role="status" className="self-center text-sm text-emerald-200">{player.hp === player.maxHp ? "Full health" : "Rest restores " + (player.maxHp - player.hp) + " HP"}</span>{!flags.homeStashClaimed ? <Button onClick={() => { gainItem(setPlayer, "old_hatchet", 1); setFlags((f) => ({ ...f, homeStashClaimed: true })); announce("You gather your old village hatchet from home.", [{ id: "old_hatchet", qty: 1 }]); }}>Take your old hatchet</Button> : null}</div></div> : null}
+    {scene === "bramInn" ? <div className="space-y-4"><div className="rounded-3xl border border-white/10 bg-white/5 p-5 text-sm text-white/80">The Bramblecross Inn is trying very hard to feel ordinary. Mugs clink, someone laughs too loudly, and every traveler in the room seems to be listening for news from the road. Three capable strangers stand out—not because they are waiting to be hired, but because each of them is already responding to the crisis in their own way. Recruitment is conversation-driven: the way you speak to them matters.</div><div className="flex flex-wrap gap-2"><Button onClick={() => restInTown(true)}>Rest for the night</Button></div><div className="grid gap-3 md:grid-cols-3">{Object.values(COMPANION_OPTIONS).map((o) => <div key={o.id} className="rounded-3xl border border-white/10 bg-white/5 p-4"><div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-2xl bg-white/10 text-4xl"><span>{o.icon}</span>{o.portraitSrc ? <img src={o.portraitSrc} alt={`Portrait of ${o.name}`} onError={(event) => { event.currentTarget.style.display = "none"; }} className="absolute inset-0 h-full w-full object-cover" /> : null}</div><div className="mt-2 text-lg font-semibold">{o.name}</div><div className="text-sm text-emerald-300">{o.role}</div><div className="mt-2 text-sm text-white/75">{o.description}</div><div className="mt-2 text-xs text-white/55">{o.id === "rowan" ? "Polishing a dented shield while watching the door." : o.id === "tilda" ? "Making apple seeds land where apple seeds should not." : "Listening to the fire as if it is telling the truth slowly."}</div><div className="mt-4"><Button onClick={() => recruitConversation(o)} disabled={companion.id === o.id}>{companion.id === o.id ? "Traveling" : flags[`${o.id}Status`] === "joined" ? "Travel together" : "Talk"}</Button></div></div>)}</div></div> : null}
     {scene === "watchhouse" ? <div className="space-y-4">
       <div className="rounded-3xl border border-white/10 bg-white/5 p-5">
         <div className="text-sm uppercase tracking-wide text-white/50">People Inside</div>
@@ -919,490 +906,7 @@ ${success ? successText : failureText}`;
       </>}
     </div> : null}</div></div>;
 }
-function ShopkeeperPortrait({ shopMode, flags }) {
-  const portraitName =
-    shopMode === "smith"
-      ? "Smith Orin"
-      : shopMode === "gatewright"
-        ? "Tasmine Rootbrace"
-      : shopMode === "market"
-        ? flags?.adaSealLessonComplete
-          ? "Ada Willowmarket No Lens"
-          : "Ada Willowmarket"
-        : null;
-  const portrait = portraitName ? getDialoguePortrait(portraitName) : null;
-  const fallback =
-    shopMode === "smith"
-      ? "O"
-      : shopMode === "gatewright"
-        ? "T"
-        : shopMode === "market"
-          ? "A"
-          : shopMode === "brambleSmith"
-            ? "⚒️"
-            : "🧺";
-  return (
-    <div className="relative flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-black/20 text-3xl">
-      <span aria-hidden="true">{fallback}</span>
-      {portrait ? <img
-          src={portrait.src}
-          alt={portrait.alt}
-          className="absolute inset-0 h-full w-full object-cover object-top"
-          onError={(event) => {
-            event.currentTarget.style.display = "none";
-          }}
-        /> : null}
-    </div>
-  );
-}
+export { CraftModal } from "./CraftModal";
+export { BattleModal } from "./BattleModal";
 
-export function ShopModal({
-  shop,
-  player,
-  close,
-  buyItem,
-  sellItem,
-  unequipItemForSale,
-  shopMode,
-  flags,
-}) {
-  const [activeTab, setActiveTab] = useState<"buy" | "sell">("buy");
-  const [transactionFeedback, setTransactionFeedback] = useState("");
-  const sellableInventory = (Object.entries(player.inventory) as [string, number][])
-    .filter(([id, count]) => count > 0 && ITEM_DB[id]?.type !== "story");
-
-  return (
-    <div
-      data-testid="shop-modal"
-      data-shop-mode={shopMode}
-      className="fixed inset-0 z-30 overflow-y-auto bg-black/50 p-4"
-    >
-      <div className="mx-auto my-8 max-w-3xl rounded-[2rem] border border-white/10 bg-slate-900 p-5">
-        <div className="mb-4 flex justify-between gap-4">
-          <div className="flex min-w-0 items-center gap-4">
-            <ShopkeeperPortrait shopMode={shopMode} flags={flags} />
-            <div>
-              <div className="text-2xl font-semibold">{shop.title}</div>
-              <div className="text-sm text-yellow-300">Gold: {player.gold}</div>
-              {shopMode === "smith" && flags.elderGavePurse && !flags.smithStarterDiscountUsed ? (
-                <div className="text-sm text-emerald-300">Starter discount available.</div>
-              ) : null}
-            </div>
-          </div>
-          <Button onClick={close}>Close</Button>
-        </div>
-
-        <div className="mb-4 grid grid-cols-2 gap-2" role="tablist" aria-label="Shop actions">
-          <Button
-            role="tab"
-            aria-selected={activeTab === "buy"}
-            className={activeTab === "buy" ? "border-emerald-200/45 bg-emerald-500/25 text-emerald-50" : ""}
-            onClick={() => setActiveTab("buy")}
-          >
-            Buy
-          </Button>
-          <Button
-            role="tab"
-            aria-selected={activeTab === "sell"}
-            className={activeTab === "sell" ? "border-amber-200/45 bg-amber-500/25 text-amber-50" : ""}
-            onClick={() => setActiveTab("sell")}
-          >
-            Sell
-          </Button>
-        </div>
-
-        {transactionFeedback ? (
-          <div
-            data-testid="shop-feedback"
-            role="status"
-            aria-live="polite"
-            className="mb-4 rounded-2xl border border-emerald-200/25 bg-emerald-400/10 px-4 py-3 text-sm font-medium text-emerald-100"
-          >
-            {transactionFeedback}
-          </div>
-        ) : null}
-
-        {activeTab === "buy" ? (
-          <div role="tabpanel" aria-label="Buy">
-            <div className="grid gap-3">
-              {shop.inventory.map((id) => {
-                const item = ITEM_DB[id];
-                const discount = shopMode === "smith" && item?.slot && flags.elderGavePurse && !flags.smithStarterDiscountUsed
-                  ? 4
-                  : shopMode === "market" && flags.marketDiscount
-                    ? 2
-                    : 0;
-                const cost = Math.max(1, getBuyPrice(id) - discount);
-                const ownedCount = player.inventory[id] || 0;
-                return (
-                  <div key={id} data-shop-buy-item={id} className="rounded-2xl border border-white/10 bg-white/5 p-3">
-                    <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
-                      <div className="flex min-w-0 items-start gap-3">
-                        <ItemIcon item={item} size="sm" />
-                        <div className="min-w-0">
-                          <div className="font-medium">
-                            {item.name}
-                            {ownedCount > 0 ? <span className="ml-2 text-xs font-normal text-white/55">Owned ×{ownedCount}</span> : null}
-                          </div>
-                          <div className="mt-1 text-xs text-white/70">{item.description}</div>
-                          {getItemHighlights(item).slice(0, 2).map((line) => (
-                            <div key={line} className="mt-1 text-[11px] text-emerald-300/90">{line}</div>
-                          ))}
-                        </div>
-                      </div>
-                      <Button
-                        onClick={() => {
-                          buyItem(id);
-                          setTransactionFeedback(`Purchased ${item.name} for ${cost} gold. Owned: ${ownedCount + 1}.`);
-                        }}
-                        disabled={player.gold < cost}
-                      >
-                        Buy • {cost}g
-                      </Button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        ) : (
-          <div role="tabpanel" aria-label="Sell">
-            <div className="grid gap-3">
-              {sellableInventory.map(([id, count]) => {
-                const item = ITEM_DB[id];
-                const equippedCount = getEquippedCount(player, id);
-                const sellableCount = count - equippedCount;
-                const sellPrice = getSellPrice(id);
-                return (
-                  <div key={id} data-shop-sell-item={id} className="rounded-2xl border border-white/10 bg-white/5 p-3">
-                    <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-                      <div className="flex min-w-0 items-center gap-2">
-                        <ItemIcon item={item} size="sm" />
-                        <span>
-                          {item?.name} <span className="text-xs text-white/60">×{count}</span>
-                          {equippedCount > 0 ? (
-                            <span className="mt-1 block text-xs text-amber-200">
-                              {sellableCount > 0
-                                ? `${equippedCount} equipped • ${sellableCount} available to sell`
-                                : "Equipped — you can remove it here before selling"}
-                            </span>
-                          ) : null}
-                        </span>
-                      </div>
-                      {sellableCount > 0 ? (
-                        <Button
-                          onClick={() => {
-                            sellItem(id);
-                            setTransactionFeedback(`Sold ${item.name} for ${sellPrice} gold. Remaining: ${count - 1}.`);
-                          }}
-                        >
-                          Sell • {sellPrice}g
-                        </Button>
-                      ) : (
-                        <Button
-                          onClick={() => {
-                            unequipItemForSale(id);
-                            setTransactionFeedback(`${item.name} is unequipped and ready to sell.`);
-                          }}
-                        >
-                          Unequip here
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-export function CraftModal({ player, close, craftRecipe, context = "potionShed", feedback = "", firstSilver = false }) {
-  const [lastBrew, setLastBrew] = useState({ id: "", message: "" });
-  const withHesta = context === "hestaCamp";
-  const isCamp = context === "roadCamp" || withHesta;
-  const recipes = withHesta ? SILVER_FIZZPOP_RECIPES : RECIPE_DB;
-  const title = withHesta ? "Craft with Hesta" : isCamp ? "Camp Crafting" : "Potion Shed";
-  return (
-    <div role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-30 overflow-y-auto bg-black/50 p-4">
-      <div className="mx-auto my-8 max-w-2xl rounded-[2rem] border border-white/10 bg-slate-900 p-5">
-        <div className="mb-4 flex justify-between gap-4">
-          <div>
-            <div className="text-2xl font-semibold">{title}</div>
-            <div className="text-sm text-white/70">
-              {withHesta
-                ? "Hesta helps you steep Silverleaf without spoiling the brew."
-                : "Craft helps you get the proportions right. Roll two dice and add Craft to reach the target."}
-            </div>
-          </div>
-          <Button onClick={close}>Close</Button>
-        </div>
-        {feedback && !lastBrew.id ? <p className="mb-4 text-sm text-amber-100" role="status">{feedback}</p> : null}
-        <div className="space-y-3">
-          {Object.values(recipes).map((recipe) => {
-            const item = ITEM_DB[recipe.resultId];
-            const effectText = item.effectText?.replace(
-              /^Use: Restore /,
-              "Restores ",
-            );
-
-            return (
-              <div
-                key={recipe.id}
-                data-recipe-id={recipe.id}
-                className="rounded-2xl border border-white/10 bg-white/5 p-4"
-              >
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                  <div className="flex min-w-0 items-start gap-3">
-                    <ItemIcon item={item} />
-                    <div className="min-w-0">
-                      <div className="font-medium">{recipe.name}</div>
-                      <div className="mt-1 text-sm text-white/75">
-                        {recipe.note}
-                      </div>
-                      {effectText ? (
-                        <div className="mt-2 text-sm font-medium text-emerald-300">
-                          {effectText}
-                        </div>
-                      ) : null}
-                      <RecipeDetails player={player} recipe={recipe} firstSilver={firstSilver} />
-                      {lastBrew.id === recipe.id && (lastBrew.message || feedback) &&
-                        <p className="mt-2 text-sm text-amber-100" role="status">{lastBrew.message || feedback}</p>}
-                    </div>
-                  </div>
-                  <Button
-                    className="w-full sm:w-auto"
-                    onClick={() => setLastBrew({ id: recipe.id, message: craftRecipe(recipe.id) || "" })}
-                    disabled={!canCraftRecipe(player, recipe)}
-                  >
-                    Craft
-                  </Button>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-    </div>
-  );
-}
-function EnemyPortrait({ enemy, className = "ml-auto aspect-[4/3] w-full max-w-64" }) {
-  const [artFailed, setArtFailed] = useState(false);
-
-  useEffect(() => {
-    setArtFailed(false);
-  }, [enemy?.name, enemy?.artwork?.src]);
-
-  const showArtwork = !!enemy?.artwork?.src && !artFailed;
-
-  return (
-    <div className={`relative flex items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-slate-950/70 text-5xl ${className}`}>
-      {!showArtwork ? <span>{enemy?.icon}</span> : null}
-      {showArtwork ? (
-        <img
-          src={enemy.artwork.src}
-          alt={enemy.artwork.alt || `Portrait of ${enemy.name}`}
-          className="absolute inset-0 h-full w-full object-contain p-1"
-          onError={(event) => {
-            event.currentTarget.style.display = "none";
-            setArtFailed(true);
-          }}
-        />
-      ) : null}
-    </div>
-  );
-}
-
-export function BattleModal({ battle, player, companion, heroSkills, heroAttack, finishBattle, battleItemsOpen, setBattleItemsOpen, useBattleConsumable, selectTarget }) {
-  const stats = getDerivedStats(player);
-  const chapter5Battle = battle.rewardKey?.startsWith("ch5-");
-  const bossAbility = battle.chapter5Profile ? getBriarholdCompanionAbility(companion, stats.Heart) : null;
-  const commandGuard = bossAbility?.effect.heroGuard;
-  const commandHint = bossAbility && ["Pocket Tricks", "Field Mending", "Shielding Step"].includes(bossAbility.name) && isCompanionConscious(companion)
-    ? `${bossAbility.name}: ${bossAbility.description}` : getCompanionCommandHint(companion);
-  const modalRef = useModalAccessibility();
-  const livingEnemies = battle.enemies.filter((enemy) => enemy.hp > 0);
-  const selectedEnemy =
-    livingEnemies.find((enemy) => enemy.battleId === battle.selectedTargetId) ||
-    livingEnemies[0] ||
-    battle.enemies[0];
-  const victory = battle.turn === "victory" || livingEnemies.length === 0;
-  const turnText =
-    battle.turn === "hero"
-      ? `Choose ${player.name}'s action and target.`
-      : battle.turn === "companion"
-        ? `${companion.name} is acting.`
-        : battle.turn === "enemy"
-          ? `${livingEnemies.length === 1 ? livingEnemies[0].name : "The enemy side"} is acting…`
-          : victory
-            ? "Victory!"
-            : "Defeat…";
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-stretch justify-center overflow-y-auto bg-slate-950/90 p-2 sm:items-center sm:p-4">
-      <div ref={modalRef} role="dialog" aria-modal="true" aria-labelledby="battle-title" tabIndex={-1} className="max-h-[calc(100vh-1rem)] w-full max-w-7xl overflow-y-auto rounded-[2rem] border border-amber-100/15 bg-slate-900 p-4 shadow-2xl sm:p-5">
-        <header className="sticky top-0 z-20 mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-slate-900/95 p-3 backdrop-blur">
-          <div>
-            <h2 id="battle-title" className="text-2xl font-bold">Battle • {selectedEnemy?.name || "Enemy side"}</h2>
-            <div className="text-sm text-white/70">{livingEnemies.length} of {battle.totalEnemies} enemies standing • {turnText}</div>
-            {battle.rewardKey === "ch5-signalOfficer" && !battle.finished ? (
-              <p role="status" className="mt-1 text-sm text-amber-200">
-                {battle.signalOfficerAlarmStep === 2 ? "The inner post has been alerted."
-                  : battle.signalOfficerAlarmStep === 1 ? "Stop him now. He’ll call for help on his next turn."
-                    : "Stop him before his second turn to keep the post unaware."}
-              </p>
-            ) : null}
-          </div>
-          <Button onClick={finishBattle} disabled={!battle.finished}>
-            {battle.finished ? (victory ? "Claim Victory" : "You Died • Return") : "Battle in Progress"}
-          </Button>
-        </header>
-
-        <div className="battlefield-grid flex flex-col gap-3">
-          <section aria-labelledby="party-side-title" className="order-2 rounded-3xl border border-emerald-200/15 bg-emerald-950/20 p-3">
-            <h3 id="party-side-title" className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-emerald-200/80">Your party</h3>
-            <div className={`grid gap-2 ${companion.recruited ? "sm:grid-cols-2" : ""}`}>
-              <article className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-3 rounded-2xl border border-white/10 bg-black/20 p-3">
-                <HeroArtwork player={player} variant="portrait" className="h-24 w-[4.5rem]" />
-                <div className="min-w-0">
-                  <div className="truncate text-lg font-semibold">{player.name}</div>
-                  <div className="mt-2"><Meter value={player.hp} max={player.maxHp} label="Hero HP" /></div>
-                  <div className="mt-2 flex flex-wrap gap-2 text-xs">
-                    {battle.heroGuard > 0 ? <span className="rounded-full bg-sky-300/15 px-2 py-1 text-sky-100">Guard {battle.heroGuard}</span> : null}
-                    {battle.heroAttackPenalty > 0 ? <span className="rounded-full bg-violet-300/15 px-2 py-1 text-violet-100">Shaken −{battle.heroAttackPenalty} next attack</span> : null}
-                  </div>
-                </div>
-              </article>
-              {companion.recruited ? (
-                <article className={`grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-3 rounded-2xl border border-white/10 bg-black/20 p-3 ${companion.hp <= 0 ? "opacity-50 grayscale" : ""}`}>
-                  <CompanionPortrait companion={companion} className="h-24 w-[4.5rem]" />
-                  <div className="min-w-0">
-                    <div className="truncate text-lg font-semibold">{companion.name}</div>
-                    <div className="text-xs text-white/55">{companion.role}</div>
-                    <div className="mt-2"><Meter value={companion.hp} max={companion.maxHp} label="Companion HP" colorClass="bg-rose-400" /></div>
-                    {getBriarholdCompanionGuard(companion, battle.heroGuard || 0, !!battle.chapter5Profile) > 0 ? <div className="mt-2 text-xs text-sky-100">Guard 4 · Shielding Step</div> : null}
-                  </div>
-                </article>
-              ) : null}
-            </div>
-          </section>
-
-          <section aria-labelledby="enemy-side-title" className="order-1 rounded-3xl border border-orange-200/15 bg-orange-950/15 p-3">
-            <h3 id="enemy-side-title" className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-orange-200/80">Enemy side • select a target</h3>
-            <div className={chapter5Battle ? "grid grid-cols-2 gap-2 lg:grid-cols-4" : "grid gap-2 sm:grid-cols-2"}>
-              {battle.enemies.map((enemy) => {
-                const selected = enemy.battleId === selectedEnemy?.battleId && enemy.hp > 0;
-                const defeated = enemy.hp <= 0;
-                return (
-                  <button key={enemy.battleId} type="button" onClick={() => selectTarget(enemy.battleId)} disabled={defeated || battle.finished} aria-pressed={selected} className={`relative rounded-2xl border p-3 text-left transition ${selected ? "border-amber-300 bg-amber-400/10 ring-2 ring-amber-300/30" : "border-white/10 bg-black/20 hover:border-orange-200/35"} ${defeated ? "opacity-45 grayscale" : ""}`}>
-                    <EnemyPortrait enemy={enemy} className={chapter5Battle ? "h-16 w-full sm:h-20" : "aspect-[4/3] w-full"} />
-                    <div className="mt-2 flex items-start justify-between gap-2">
-                      <div className="font-semibold">{enemy.name}</div>
-                      {selected ? <span className="rounded-full bg-amber-300/20 px-2 py-1 text-[10px] uppercase tracking-wide text-amber-100">Target</span> : null}
-                      {defeated ? <span className="text-xs text-white/50">Defeated</span> : null}
-                    </div>
-                    <div className="mt-2"><Meter value={enemy.hp} max={enemy.maxHp} label="HP" colorClass="bg-orange-400" /></div>
-                    {enemy.followUp > 0 && <div className="text-xs text-amber-200">Next hit +{enemy.followUp}</div>}
-                    {enemy.traits.Agility >= 5 && <div className="text-xs text-sky-200">Nimble • Try an accurate attack</div>}
-                    {enemy.guard > 0 ? <div className="mt-2 rounded-xl bg-sky-300/10 px-3 py-2 text-xs text-sky-100">Guard: {enemy.guard}{battle.chapter5Profile ? " · this round" : ""}</div> : null}
-                    <div className="mt-2 rounded-xl bg-white/5 px-3 py-2 text-xs text-white/65">Intent: <span className="text-orange-100">{enemy.intent}</span></div>
-                    {describeEnemyIntentEffect(enemy) ? <div className="mt-1 px-3 text-xs text-amber-100/75">{describeEnemyIntentEffect(enemy)}</div> : null}
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-        </div>
-
-        <div className="mt-4 space-y-3">
-          <section data-testid="battle-action-dock" aria-label="Battle actions" className="rounded-3xl border border-sky-200/20 bg-black/20 p-3 sm:p-4">
-            <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
-              <h3 className="text-lg font-semibold">Actions</h3>
-              <div className="text-xs text-white/65 sm:text-sm">{turnText}</div>
-            </div>
-            {!battle.finished && selectedEnemy && (
-              <details className="mb-2 rounded-xl bg-black/15 px-3 py-2 text-xs text-white/80">
-                <summary className="cursor-pointer font-semibold text-amber-100">Attack guide · {selectedEnemy.name}</summary>
-                <p className="my-2">Precision counters Agility. A partial dodge leaves half power before Guard, or ¾ for Sweeping. Instinct gives a chance for extra damage on a clean hit.</p>
-                {selectedEnemy.readsAttacks && <p className="mb-2 text-amber-100">This foe learns your moves. After two of the same attack, a third has half power. Switch to a different attack to reset the pattern. When this foe has Guard, follow a different attack with your racial move to break it.</p>}
-                {heroSkills.filter(skill => skill.kind === "attack").map(skill => {
-                  const odds = contactOdds(selectedEnemy.traits.Agility, stats.Precision, stats.Instinct, skill.property, selectedEnemy.lastDodge);
-                  return <div key={skill.id} className="border-t border-white/10 py-1.5">
-                    <strong>{skill.name}</strong> · {skill.description}
-                    <div className="text-sky-200">{odds.partial}% partial dodge · {odds.full}% full dodge · {odds.critical}% critical on clean hit</div>
-                  </div>;
-                })}
-              </details>
-            )}
-            <div className="grid grid-cols-2 gap-2 lg:grid-cols-5 2xl:grid-cols-2">
-              {heroSkills.map((skill) => {
-                const cooldownRemaining = battle.cooldowns?.[skill.id] || 0;
-                return (
-                  <button key={skill.name} onClick={() => heroAttack(skill)} disabled={battle.turn !== "hero" || battle.finished || cooldownRemaining > 0} className="min-h-14 rounded-2xl border border-white/10 bg-white/10 px-3 py-2 text-left hover:bg-white/20 disabled:opacity-40 sm:py-3">
-                    <div className="flex items-center justify-between gap-2"><span className="font-medium">{skill.name}</span>{cooldownRemaining > 0 ? <span className="text-[10px] text-sky-200">Ready in {cooldownRemaining}</span> : null}</div>
-                    {signatureOpening(selectedEnemy, skill) && (
-                      <div className="mt-1 text-xs font-semibold text-emerald-200">Opening · break Guard now</div>
-                    )}
-                    {selectedEnemy?.anticipatedMove === skill.id && (
-                      <div className="mt-1 text-xs font-semibold text-amber-200">Anticipated · half power. Switch attacks to surprise this foe.</div>
-                    )}
-                    <div className="mt-1 hidden text-xs text-white/70 lg:block">{skill.description}</div>
-                    <div className="mt-1 text-xs text-white/75 lg:hidden">{skill.description.split(" • ")[0]}</div>
-                  </button>
-                );
-              })}
-              <Button className="min-h-14" onClick={() => setBattleItemsOpen((open) => !open)} disabled={battle.turn !== "hero" || battle.finished}>{battleItemsOpen ? "Hide Items" : "Items"}</Button>
-            </div>
-            {battleItemsOpen ? (
-              <div className="mt-4 rounded-2xl border border-white/10 bg-white/5 p-3">
-                <div className="mb-2 text-xs uppercase tracking-wide text-white/50">Battle Pouch</div>
-                {["slot1", "slot2"].map((slot, index) => {
-                  const id = player.battlePouch?.[slot];
-                  if (!id || !BATTLE_CONSUMABLES[id]) return <div key={slot} className="mb-2 text-sm text-white/55">Slot {index + 1} is empty.</div>;
-                  const config = BATTLE_CONSUMABLES[id];
-                  const quantity = player.inventory?.[id] || 0;
-                  return <div key={slot} className="mb-2 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-black/20 p-3"><span>{config.name} ×{quantity}</span><div className="flex gap-2"><Button onClick={() => useBattleConsumable(id, "hero")} disabled={quantity <= 0 || player.hp >= player.maxHp}>Use on {player.name}</Button>{companion.recruited ? <Button onClick={() => useBattleConsumable(id, "companion")} disabled={quantity <= 0 || companion.hp >= companion.maxHp}>Give to {companion.name}</Button> : null}</div></div>;
-                })}
-              </div>
-            ) : null}
-            {companion.recruited ? <div className="mt-4 text-xs text-white/60">Companion command: <span className="text-white">{companion.command}</span> • {commandHint}{commandGuard && bossAbility?.name !== "Pocket Tricks" ? ` In this fight, the same ${commandGuard} Guard also protects ${companion.name}.` : ""}</div> : null}
-            {battle.chapter5Profile ? <p className="mt-2 text-xs text-amber-100/70">Enemy Guard lasts until the next enemy turn. A new defensive action can renew it.</p> : null}
-          </section>
-
-          <details className="rounded-3xl border border-white/10 bg-black/20 p-4">
-            <summary className="cursor-pointer list-none">
-              <div className="flex items-center justify-between gap-4">
-                <h3 className="text-lg font-semibold">Recent Events</h3>
-                <span className="max-w-[70%] truncate text-right text-xs text-white/55">{battle.log[battle.log.length - 1]}</span>
-              </div>
-            </summary>
-            <div aria-live="polite" className="mt-3 space-y-2 text-sm text-white/75">{[...battle.log].reverse().map((entry, index) => <div key={`${entry}-${index}`} className="rounded-2xl bg-white/5 px-3 py-2">{entry}</div>)}</div>
-          </details>
-        </div>
-      </div>
-    </div>
-  );
-}
-export function SaveModal({
-  mode,
-  slots,
-  drafts,
-  setDrafts,
-  close,
-  save,
-  load,
-  loadCheckpoint,
-  exportToDisk,
-  importFromDisk,
-  loadChapter2PlaytestSave,
-  loadChapter2CompleteSave,
-  loadChapter3CompleteSave,
-}) {
-  const isSave = mode === "save";
-  const fileButtonClass =
-    "inline-flex cursor-pointer items-center rounded-2xl border border-white/10 bg-white/10 px-4 py-2 text-sm font-medium text-white transition hover:bg-white/20";
-
-  return <div className="fixed inset-0 z-[70] overflow-y-auto bg-black/60 p-4"><div className="mx-auto my-8 max-w-4xl rounded-[2rem] border border-white/10 bg-slate-900 p-5"><div className="mb-4 flex justify-between"><div><div className="text-2xl font-semibold">{isSave ? "Save Slots" : "Load Save Slot"}</div><div className="text-sm text-white/70">Give each adventure a name so you can find your way back.</div></div><Button onClick={close}>Close</Button></div><div className="mb-3 grid gap-3 md:grid-cols-2">{isSave ? <div className="rounded-3xl border border-emerald-300/20 bg-emerald-400/10 p-4"><div className="mb-3 text-sm uppercase tracking-wide text-emerald-200/80">Disk Save</div><Button onClick={exportToDisk} disabled={!exportToDisk}>Save Current to Disk</Button></div> : null}<div className="rounded-3xl border border-sky-300/20 bg-sky-400/10 p-4"><div className="mb-3 text-sm uppercase tracking-wide text-sky-200/80">Disk Load</div><div className="flex flex-wrap gap-2"><label className={fileButtonClass}>Load From Disk<input type="file" accept="application/json,.json" className="sr-only" onChange={importFromDisk} /></label>{reviewTools && <><Button onClick={loadChapter2PlaytestSave}>Begin Chapter 2 Playtest</Button><Button onClick={loadChapter2CompleteSave}>Begin Chapter 3 Playtest</Button><Button onClick={loadChapter3CompleteSave}>Begin Chapter 4 Playtest</Button></>}{!isSave ? <Button onClick={loadCheckpoint}>Load Latest Checkpoint</Button> : null}</div></div></div><div className="grid gap-3">{slots.map((slot) => <div key={slot.id} className="rounded-3xl border border-white/10 bg-white/5 p-4"><div className="flex flex-wrap justify-between gap-3"><div><div className="text-sm uppercase tracking-wide text-white/50">Slot {slot.id}</div><div className="mt-1 text-lg font-semibold">{slot.name || `Empty Slot ${slot.id}`}</div><div className="mt-1 text-xs text-white/50">{formatSaveTimestamp(slot.updatedAt)}</div></div>{isSave ? <Button onClick={() => save(slot.id)}>{slot.payload ? "Overwrite" : "Save Here"}</Button> : <Button onClick={() => load(slot.id)} disabled={!slot.payload}>Load</Button>}</div>{isSave ? <input className="mt-3 w-full rounded-2xl border border-white/10 bg-black/20 px-3 py-2 text-white outline-none" value={drafts[slot.id] || ""} placeholder="Save name" onChange={(e) => setDrafts((p) => ({ ...p, [slot.id]: e.target.value }))} /> : null}</div>)}</div></div></div>;
-}
+export { SaveModal } from "./SaveModal";

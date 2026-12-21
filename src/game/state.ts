@@ -1,7 +1,8 @@
 import { BASE_STATS, DEFAULT_APPEARANCE_ID, DEFAULT_HUMAN_HERITAGE_ID, RACES, normalizeHumanHeritageId } from "../data/character";
-import { addBonuses } from "./stats";
+import { addBonuses, syncEquipmentHp } from "./stats";
 import { buildDefaultVisited } from "./map";
 import { getDefaultBattlePouch } from "./inventory";
+import { normalizeCompanionGrowth } from "./companionGrowth";
 import type { Companion, GameFlags, Inventory, Player } from "./types";
 
 export { buildDefaultVisited };
@@ -303,15 +304,15 @@ export function normalizePlayerData(player: Player | null) {
     armor: null,
     ...(player.equipment || {}),
   };
-  return {
+  return syncEquipmentHp({
     ...player,
     humanHeritageId: normalizeHumanHeritageId(player.humanHeritageId as string | null),
     inventory: player.inventory || {},
     equipment,
     battlePouch: { ...getDefaultBattlePouch(player.inventory || {}), ...(player.battlePouch || {}) },
-  };
+  });
 }
 
 export function normalizeCompanionData(companion: Companion | null) {
-  return { ...buildDefaultCompanion(), ...(companion || {}) };
+  return normalizeCompanionGrowth({ ...buildDefaultCompanion(), ...(companion || {}) });
 }

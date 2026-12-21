@@ -1,3 +1,5 @@
+import { readScene } from "./readScene";
+import { desktopReview } from "./desktopReview";
 import { expect, type Page } from "@playwright/test";
 import { CHAPTER_4_CHOICE_IDS as ids } from "../../src/story/chapter4";
 import { journeyActions } from "./journeyActions";
@@ -24,6 +26,7 @@ export async function journey4(page: Page) {
     for (const step of steps) {
       await tick();
       await grow();
+      await readScene(page);
       await choice(page, step).click();
     }
   };
@@ -32,6 +35,7 @@ export async function journey4(page: Page) {
     for (let i = 0; i < 20; i++) {
       await tick();
       await grow();
+      await readScene(page);
       if (await choice(page, target).isVisible()) return;
       await walk("r");
     }
@@ -46,17 +50,25 @@ export async function journey4(page: Page) {
     await page.getByTestId("open-adventure-menu").click();
     await page.removeLocatorHandler(levelUp);
     await act("Companion");
-    await page.getByLabel("Companion battle order").selectOption("Defend Me");
+    await page.getByLabel("Companion battle order").getByRole("button",{name:/^Defend/}).click();
+    await desktopReview(page,"ally");
     await act("Inventory");
     await expect(page.getByTestId("inventory-item-card").first()).toBeVisible();
+    await desktopReview(page,"full-pack");
     for (const name of ["Warden Chain", "Rootbread Charm", "Old Waykeeper Helm"]) {
-      const equip = page.getByTestId("inventory-item-card").filter({hasText:name})
-        .getByRole("button", {name:"Equip", exact:true, disabled:false});
-      if (await equip.isVisible()) await equip.click();
+      const card=page.getByTestId("inventory-item-card").filter({hasText:name}).first();
+      if (!await card.isVisible()) continue;
+      await card.click();
+      const equip=page.getByRole("button",{name:"Equip",exact:true});
+      if(await equip.isEnabled()) await equip.click();
     }
     for (const target of [/^Give (Healing Fizzpop|Trail Snack|Fizzberry Handpie) to Rowan/, /^Use (Healing Fizzpop|Trail Snack|Fizzberry Handpie) on /]) {
-      const dose = page.getByRole("button", { name: target, disabled: false }).first();
-      for (let uses = 0; uses < 6 && await dose.isVisible(); uses++) {
+      for (let uses = 0; uses < 6; uses++) {
+        const card=page.getByTestId("inventory-item-card").filter({hasText:/Healing Fizzpop|Trail Snack|Fizzberry Handpie/}).first();
+        if (!await card.isVisible()) break;
+        await card.click();
+        const dose=page.getByRole("button",{name:target,disabled:false}).first();
+        if (!await dose.isVisible()) break;
         await dose.click();
         await tick();
       }
@@ -88,8 +100,11 @@ export async function journey4(page: Page) {
   };
   await choose(ids.beginChapter, ids.meetGatewright, ids.continueToMap, ids.enterUnderway);
   await prepareParty();
+  await desktopReview(page,"underway");
   await act("drdddruurddruuu", "Search the keeper’s table with Mara.");
   await choose(ids.openFoldedMap);
+  if (process.env.DESKTOP_REVIEW) await page.getByTestId("folded-map-sheet").waitFor();
+  await desktopReview(page,"fold");
   await fold(page, "left");
   await fold(page, "bottom");
   await choose(ids.traceRoute, ids.continueFromSurvey, ids.approachRootwater);

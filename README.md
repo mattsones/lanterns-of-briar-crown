@@ -2,6 +2,17 @@
 
 A storybook fantasy adventure about Hearthhollow, Lantern Road, Bramblecross, and the mystery of the Briar Crown.
 
+## Windows edition
+
+Chapters 1–5 are complete through the Bramblecross homecoming. On Windows, run `npm.cmd run build:windows` after installing dependencies. This uses the Windows .NET Framework compiler and tar.exe. The two standalone deliverables in `review-output` are:
+
+- **Lanterns of Briar Crown Setup.exe** installs per user under LocalAppData, creates a desktop shortcut and opens in an Edge app window when available. The installer is unsigned. It leaves any existing installation alone.
+- **Lanterns of Briar Crown - Chapters 1-5.zip** can be extracted and played directly via Play.html. Keep the entire folder together.
+
+Use one location and browser profile for saves. Copy progress with Save to disk before moving. No web server, network connection or developer tools are needed for play. The portable folder contains the game, six music tracks, artwork, icon and instructions. Developer saves and design previews are excluded.
+
+To check a packaged build, set `LIAMS_PORTABLE_URL` to the absolute file URL of the extracted Play.html and run `npx.cmd playwright test tests/journey.spec.ts --workers=1`. Clear that variable to return to the web build.
+
 ## Current Status
 
 The illustrated adventure runs from Hearthhollow through the return to Bramblecross. Choose **New Adventure** to play from the beginning. **Continue Checkpoint** resumes the most recent checkpoint. Save your current adventure in a named slot before starting another one.

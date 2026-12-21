@@ -1,3 +1,4 @@
+import { desktopReview } from "./desktopReview";
 import type { Page } from "@playwright/test";
 import { getMapVisualConfig } from "../../src/data/mapVisuals";
 import { journeyActions } from "./journeyActions";
@@ -53,12 +54,14 @@ export async function journey3(page: Page) {
   await tick();
   await grow();
   await navigateWestroot(page, { x: 1, y: 3 }, { x: 3, y: 3 });
+  await desktopReview(page,"westroot");
   await tick();
   await grow();
   await navigateWestroot(page, { x: 3, y: 3 }, { x: 3, y: 6 });
   await act("Listen to the argument.");
   await act("Return to Rootmarket.", "Browse the provision stalls.");
-  const pie = page.locator('[data-shop-buy-item="fizzberry_handpie"]').getByRole("button");
+  await page.locator('[data-shop-buy-item="fizzberry_handpie"]').click();
+  const pie = page.getByTestId("shop-transaction");
   for (let i = 0; i < 7 && (await pie.isEnabled()); i++) await pie.click();
   await act("Close");
   await act("Talk to the Stonekin repairing the shutter.");

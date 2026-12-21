@@ -19,8 +19,11 @@ export function getCompanionPronouns(companionId?: string | null) {
   return COMPANION_OPTIONS[companionId as keyof typeof COMPANION_OPTIONS].pronouns;
 }
 
+// Lifetime XP needed to reach levels 1–5. XP is never spent.
+export const COMPANION_XP_THRESHOLDS = [0, 20, 45, 75, 120] as const;
+
 export const COMPANION_PROGRESSION = {
-  rowan: { xpCurve: [0, 40, 90], futurePaths: [{ id: "bulwark", name: "Bulwark", preview: "Leans into protection and holding the line." }, { id: "bannerguard", name: "Banner Guard", preview: "Adds stronger support and party recovery." }] },
-  tilda: { xpCurve: [0, 40, 90], futurePaths: [{ id: "duelist", name: "Duelist", preview: "Pushes sharper damage and tempo." }, { id: "trickrunner", name: "Trickrunner", preview: "Leans into disruption and clever utility." }] },
-  moss: { xpCurve: [0, 40, 90], futurePaths: [{ id: "wayhealer", name: "Wayhealer", preview: "Focuses on stronger healing." }, { id: "veilseer", name: "Veilseer", preview: "Leans into wards and subtle control." }] },
+  rowan: { xpCurve: COMPANION_XP_THRESHOLDS, futurePaths: [{ id: "bulwark", name: "Bulwark", preview: "Your first Shielding Step each battle also grants Rowan 2 Guard." }, { id: "bannerguard", name: "Banner Guard", preview: "Your first Steadying Support each battle heals both travelers for 2 extra HP." }] },
+  tilda: { xpCurve: COMPANION_XP_THRESHOLDS, futurePaths: [{ id: "duelist", name: "Duelist", preview: "The first Quick Feint against a wounded foe each battle deals 2 extra damage." }, { id: "trickrunner", name: "Trickrunner", preview: "The first Pocket Tricks each battle also weakens the target, reducing its next attack by 2." }] },
+  moss: { xpCurve: COMPANION_XP_THRESHOLDS, futurePaths: [{ id: "wayhealer", name: "Wayhealer", preview: "The first Field Mending each battle restores 3 extra HP to whoever is missing more." }, { id: "veilseer", name: "Veilseer", preview: "The first Subtle Pressure each battle also weakens the target, reducing its next attack by 2." }] },
 };

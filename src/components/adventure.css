@@ -1,0 +1,100 @@
+.travel-footer, .travel-painting { display: contents; }
+@media (min-width:64rem) {
+  .adventure-play-shell:has(.travel-map) { padding:2vh 1.5vw; }
+  .travel-root {
+    --travel-gold:#f4ce8d;
+    --travel-line:#e1c3853b;
+    position:relative; isolation:isolate;
+    font:clamp(14px,1.07vw,18px)/1.4 "Segoe UI",sans-serif;
+    color:#f6efdf;
+  }
+  .travel-root::before {
+    content:""; position:fixed; inset:0; z-index:-1;
+    background:linear-gradient(110deg,#09181991,#0a191df0 85%),linear-gradient(transparent,#08151bed),var(--travel-scene) center/cover;
+    filter:blur(9px); transform:scale(1.04); pointer-events:none;
+  }
+  .travel-map { max-width:1840px; display:flex; flex-direction:column; height:min(96dvh,1210px); min-height:640px; }
+  .travel-map .travel-board { flex:1; min-height:0; grid-template-columns:minmax(0,1fr) clamp(326px,25vw,460px); gap:1.2vw; }
+  .travel-header,.travel-header nav,.travel-person,.travel-footer,.travel-menu,.travel-header nav button {
+    display:flex; align-items:center; gap:.65em;
+  }
+  .travel-header { position:relative; z-index:24; margin-bottom:1.8vh; }
+  .travel-header img { height:clamp(56px,7.7vh,96px); filter:drop-shadow(0 4px 6px #100a03); }
+  .travel-root :is(button,summary) { cursor:pointer; }
+  .travel-root button:focus-visible { outline:2px solid #ffdfa5; outline-offset:2px; }
+  .travel-header h1,.travel-rail h2,.travel-rail h3,.travel-goal { font:normal 1.55em/1.1 Georgia,serif; color:#fff0cd; }
+  .travel-header h1 { font-size:clamp(31px,2.65vw,50px); text-shadow:0 2px 10px #121111; }
+  .travel-brand > button,.travel-root small { display:block; text-transform:uppercase; color:var(--travel-gold); letter-spacing:.14em; font-size:.76em; font-weight:700; }
+  .travel-header nav { margin-left:auto; }
+  .travel-header nav > div { position:relative; }
+  .travel-header nav button,.travel-menu {
+    font-weight:550; border-radius:11px; border:1px solid #f8e0aa38;
+    background:#12242ae6; padding:.65em .95em; justify-content:center;
+  }
+  .travel-header nav button:hover,.travel-menu:hover { border-color:var(--travel-gold); color:var(--travel-gold); }
+  .travel-header svg { width:1.25em; height:1.25em; stroke:var(--travel-gold); stroke-width:1.6; }
+  .travel-pop {
+    position:absolute; right:0; top:calc(100% + 8px); min-width:13rem; padding:.75rem;
+    display:grid; gap:.5rem; background:#12242a; border-radius:14px; border:1px solid var(--travel-line);
+    box-shadow:0 12px 30px #020d1480;
+  }
+  .travel-pop label { padding:.5em; }
+  .chapter-hint { right:auto; width:min(40vw,32rem); padding:1rem; }
+  .travel-board > section > div:first-child { display:none; }
+  .travel-map .travel-board > section { display:contents; }
+  .travel-map .map-stage-shell { display:flex; flex-direction:column; gap:1.5vh; min-width:0; min-height:0; }
+  .travel-painting {
+    position:relative; display:grid; place-items:center; overflow:hidden; container-type:size; flex:1;
+    background:#102027; border:1px solid #e7c789a6; border-radius:20px;
+  }
+  .travel-painting::before { content:""; position:absolute; inset:-16px; background:var(--travel-scene) center/cover; filter:blur(16px); opacity:.4; }
+  .travel-painting .painted-map-stage {
+    width:min(100cqw,calc(100cqh * var(--map-ratio))); border-radius:0; border:none;
+  }
+  .travel-rail > section,.travel-footer {
+    box-shadow:0 12px 30px #020d1440; border-radius:20px; border:1px solid var(--travel-line);
+    background:linear-gradient(145deg,#1b3036fa,#0e1c25fc);
+  }
+  .travel-footer { justify-content:space-between; padding:.6em 1.15em; min-height:11vh; }
+  .travel-footer .map-status-overlay,.travel-footer .map-movement-overlay,.travel-footer .map-movement-controls {
+    position:static; margin:0; padding:0; border:0; box-shadow:none; background:none; backdrop-filter:none;
+  }
+  .travel-footer .map-status-overlay { display:block; border-radius:0; max-height:6em; overflow:auto; pointer-events:auto; min-width:0; }
+  .travel-footer .map-status-label { display:block; margin-bottom:.2em; color:var(--travel-gold); }
+  .travel-footer .map-status-message { font-size:1em; }
+  .travel-footer .map-movement-controls button { min-height:2.8em; border-radius:11px; }
+  .travel-footer .map-movement-controls .map-inspect-button { background:linear-gradient(#ffe4ac,#d9aa62); color:#332510; }
+  .travel-rail { min-height:0; }
+  .travel-rail > section {
+    display:flex; flex-direction:column; justify-content:space-between;
+    padding:clamp(14px,1.3vw,26px); gap:1vh; height:100%;
+  }
+  .travel-late .travel-rail > section { position:sticky; top:2vh; height:clamp(610px,94vh,920px); }
+  .travel-rail hr { border-color:var(--travel-line); }
+  .travel-person,.travel-objective { text-align:left; }
+  .travel-objective { background:linear-gradient(120deg,#23554b9e,#16353a); border:1px solid #99d8b63b; border-radius:14px; padding:.9em; }
+  .travel-objective small { color:#a6e7c5; }
+  .travel-objective .travel-goal { margin:.3em 0; font-size:1.38em; }
+  .travel-rail p { color:#c5d4d3; font-size:.9em; }
+  .travel-objective p { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:4; overflow:hidden; }
+  .travel-person:hover p,.travel-objective:hover p { color:#fff0cd; }
+  .travel-face {
+    position:relative; display:flex; justify-content:center; align-items:center;
+    width:5em; aspect-ratio:1; overflow:hidden; flex:none; border-radius:50%;
+    border:1px solid #dcb77695; background:radial-gradient(#73604b,#172634);
+  }
+  .travel-face img { height:315%; width:auto; max-width:none; position:absolute; top:-9%; }
+  .travel-rail h3 { font-size:1.24em; }
+  .travel-person .h-3 { height:.47em; margin:4px 0; }
+  .travel-stats button { display:flex; justify-content:space-between; align-items:center; gap:3px; padding:.42em .46em; border-radius:6px; font-size:.85em; }
+  .travel-stats button span { font-size:inherit; }
+  .travel-menu { background:linear-gradient(120deg,#554730,#453826); color:#ffe0a5; border-color:#efbc7366; justify-content:space-between; }
+  .travel-menu kbd { font-size:.8em; border:1px solid #fff3; padding:1px 6px; border-radius:5px; }
+}
+@media(min-width:64rem) and (max-height:800px) {
+  .travel-rail > section { padding:13px; gap:5px; }
+  .travel-stats button { padding:.3em .4em; }
+  .travel-objective { padding:.7em; }
+  .travel-objective p { -webkit-line-clamp:3; }
+  .travel-root { font-size:14px; }
+}

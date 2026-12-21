@@ -1,4 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
+import { followStoryPages } from "./helpers/chapter5Rooms";
+test.beforeEach(async ({page}) => followStoryPages(page));
 import { readFileSync } from "node:fs";
 import { buildChapter5SaveState, type Chapter5SaveState } from "../src/game/chapter5Runtime";
 import { CHAPTER_5_EVIDENCE_ITEMS } from "../src/game/chapter5Progress";
@@ -37,12 +39,12 @@ async function collectEvidence(page: Page, action: string, name: string) {
   await expect(banner).toBeVisible();
   await banner.click();
 }
-async function win(page: Page, ordinary = false) {
+async function win(page: Page, ordinary = false, beforeClaim?: () => Promise<void>) {
   for (let turn = 0; turn < 32; turn++) {
     const claim = page.getByRole("button", { name: "Claim Victory", exact: true });
     const attack = page.getByRole("button", { name: ordinary ? /^Pebbleknock Slam/ : /^Strike/ });
     await expect.poll(async () => await claim.isVisible() || await attack.isEnabled()).toBe(true);
-    if (await claim.isVisible()) { await claim.click(); return; }
+    if (await claim.isVisible()) { await beforeClaim?.(); await claim.click(); return; }
     const resolve = page.getByRole("button", { name: /^Roadwarden's Resolve/ });
     if (ordinary && await resolve.isEnabled()) await resolve.click();
     else if (ordinary && await attack.filter({ hasText: "Anticipated" }).isVisible())
@@ -86,13 +88,19 @@ async function finishCleanup(page: Page, expectGrowth = false) {
   if (await a(page, "free-porter").isVisible()) await a(page, "free-porter").click();
   await a(page, "free-warden").click();
   await back(page); await go(page, "crown", "grille", "door", "hub", "ledger"); await inspect(page);
-  if (await a(page, "officer-surrender").isVisible()) await a(page, "officer-surrender").click();
-  for (const id of ["free-clerk", "take-ledger", "take-instruction"]) if (await a(page, id).isVisible()) await a(page, id).click();
+  const finishPages = () => expect(page.getByTestId("ch5-next").and(page.locator(":enabled"))).toBeHidden();
+  // isVisible() alone does not advance a paged scene before testing optional choices.
+  for (const id of ["officer-surrender", "free-clerk", "take-ledger", "take-instruction"]) {
+    await finishPages();
+    if (await a(page, id).isVisible()) await a(page, id).click();
+  }
   await back(page); await go(page, "hub");
   await expect(page.locator('[data-scene-id="ch5-briarhold-hub"]')).toHaveCount(0);
   await go(page, "workshop"); await inspect(page);
+  await finishPages();
   if (await a(page, "workshop-surrender").isVisible()) await a(page, "workshop-surrender").click();
-  if (await a(page, "free-workshop-porter").isVisible()) await a(page, "free-workshop-porter").click();
+  if (!(await saved(page)).chapter5.porterFreed) await a(page, "free-workshop-porter").click();
+  await finishPages();
   if (await a(page, "take-seals").isVisible()) await a(page, "take-seals").click();
   await back(page); await go(page, "hub", "landing", "gathering"); await inspect(page);
   await expect(a(page, "depart")).toBeDisabled();
@@ -146,11 +154,13 @@ async function walkHighTrail(page: Page, camp: () => Promise<void>) {
 async function brewWithHesta(page: Page, recipe: "upgrade" | "direct") {
   await a(page, "craft-with-hesta").click();
   const modal = page.getByRole("dialog", { name: "Craft with Hesta" });
+  await modal.locator(`[data-recipe-choice="${recipe}"]`).click();
   const card = modal.locator(`[data-recipe-id="${recipe}"]`);
   await expect(card).toContainText("100% chance");
+  await page.screenshot({path:test.info().outputPath("hesta-" + recipe + ".png")});
   await expect(card).toContainText("Hesta makes sure your first brew works.");
   await expect(card).toContainText(/Silverleaf · \d+ held \/ 1 needed/);
-  await card.getByRole("button", { name: "Craft", exact: true }).click();
+  await card.getByRole("button", { name: /Brew Silver Fizzpop|Upgrade Healing Fizzpop/ }).click();
   await expect(card).not.toContainText("Hesta makes sure your first brew works.");
   await expect(modal.getByRole("status")).toContainText("You bottle one Silver Fizzpop");
   await expect(modal.getByRole("status")).toContainText("from Hesta");
@@ -172,12 +182,19 @@ async function finishTown(page: Page) {
   await expect(a(page, "review-homecoming")).toHaveCount(0);
   await expect(a(page, "sell-tusker-bristles")).toHaveCount(0);
   const bristles = await saved(page);
+  await page.getByRole("button", {name:"Visit Bramblecross Smithy"}).click();
+  const forge = page.getByTestId("shop-modal");
+  await forge.getByRole("tab", {name:"Enhance"}).click();
+  await expect(forge.getByRole("tabpanel", {name:"Enhance"})).toBeVisible();
+  await forge.getByRole("button", {name:"Close",exact:true}).click();
+  expect((await saved(page)).player.equipmentCrafting.learned).toContain("rootbound_grip");
   if (bristles.player.inventory.tusker_bristles) {
     await page.getByRole("button", { name: "Visit Willow Market" }).click();
     const market = page.getByTestId("shop-modal");
     await expect(market).toHaveAttribute("data-shop-mode", "market");
     await market.getByRole("tab", { name: "Sell" }).click();
-    await market.locator('[data-shop-sell-item="tusker_bristles"]').getByRole("button", { name: /Sell.*4g/ }).click();
+    await market.locator('[data-shop-sell-item="tusker_bristles"]').click();
+    await market.getByRole("button", { name: /Sell.*4g/ }).click();
     expect((await saved(page)).player).toMatchObject({ gold: bristles.player.gold + 4, inventory: { tusker_bristles: 0 } });
     await expect(market.locator('[data-shop-sell-item="tusker_bristles"]')).toHaveCount(0);
     await market.getByRole("button", { name: "Close", exact: true }).click();
@@ -220,7 +237,7 @@ test("full chapter from the title: ordinary quiet puzzle route, rescue, safe ret
   await page.goto("/?tools=1"); await page.getByRole("button", { name: "Begin Chapter 5 Playtest", exact: true }).click();
   await page.getByTestId("open-adventure-menu").click();
   await page.getByRole("button", { name: "Companion", exact: true }).click();
-  await page.getByLabel("Companion battle order").selectOption("Defend Me");
+  await page.getByLabel("Companion battle order").getByRole("button",{name:/^Defend/}).click();
   await page.getByRole("button", { name: "Close Adventure Menu", exact: true }).click();
   await a(page, "follow-bearings").click();
   await a(page, "hero-watch").click();
@@ -417,11 +434,13 @@ test("optional tuskers use ordinary combat and can be followed by a reverse high
   await page.getByText("Recent Events", { exact: true }).click();
   await expect(battle).toContainText("Lio leads Mara and the rescued party behind the fallen trunk");
   await page.screenshot({ path: "test-results/ch5-tuskers-phone.png", fullPage: true });
-  await reload(page); await a(page, "resume-battle").click(); await win(page, true);
-  const bristleLoot = page.getByRole("button", { name: /Loot found.*Rainroot Tusker Bristles.*\+1/ });
-  await expect(bristleLoot).toBeVisible();
-  await expect(bristleLoot.getByRole("img")).toHaveAttribute("src", /rainroot-tusker-bristles-icon-v01/);
-  await bristleLoot.click();
+  await reload(page); await a(page, "resume-battle").click(); await win(page, true, async () => {
+    const receipt = page.getByTestId("victory-rewards");
+    await expect(receipt).toContainText(/Rainroot Tusker Bristles.*× 1/);
+    await expect(receipt).toContainText(before.player.name + " +8 XP");
+    await expect(receipt.getByRole("img")).toHaveAttribute("src", /rainroot-tusker-bristles-icon-v01/);
+  });
+  await expect(page.getByRole("button", { name: /Loot found.*Rainroot Tusker Bristles/ })).toHaveCount(0);
   const won = await saved(page);
   expect(won.player.xp).toBe(before.player.xp + 8);
   expect(won.player.inventory.tusker_bristles).toBe(1);

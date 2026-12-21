@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Westroot · Adventure screen study</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0c1b20;color:#f6efdf;font:clamp(14px,1.07vw,18px)/1.4 "Segoe UI",sans-serif;--gold:#f4ce8d;--line:#e1c3853b;--mint:#a6e7c5}
+body:before{content:"";position:fixed;inset:-14px;z-index:-1;background:linear-gradient(110deg,#09181972,#0a191dec 85%),linear-gradient(transparent,#08151bed),url(../../assets/scenes/westroot-arrival-scene-v01.webp) center/cover;filter:blur(8px)}
+main{margin:auto;width:97%;max-width:1840px;height:min(100dvh,1210px);padding:2.1vh 0;display:grid;grid-template-rows:auto 1fr;gap:1.8vh}
+header,.row,nav,.portrait,.buttons,.info,footer,button,.brand{display:flex;align-items:center;gap:.65em}
+header,.row,footer{justify-content:space-between}
+.brand img{height:clamp(56px,7.7vh,96px);filter:drop-shadow(0 4px 6px #100a03)}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{font:normal 1.55em/1.1 Georgia,serif;color:#fff0cd}
+h1{font-size:clamp(31px,2.65vw,50px);text-shadow:0 2px 10px #121111}
+small{display:block;text-transform:uppercase;color:var(--gold);letter-spacing:.155em;font-size:.76em;font-weight:700}
+button{cursor:pointer;font:inherit;font-weight:550;color:inherit;border-radius:11px;border:1px solid #f8e0aa38;background:#12242aca;padding:.65em .95em;justify-content:center}
+button:hover,button:focus-visible{border-color:var(--gold);color:var(--gold);background-color:#36423b}
+button:focus-visible{outline:2px solid #ffdfa5;outline-offset:2px}
+svg{width:1.25em;height:1.25em;stroke:var(--gold);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.board{display:grid;grid-template-columns:minmax(0,1fr) clamp(326px,25vw,460px);gap:1.2vw;min-height:0}
+aside,footer,dialog,.painting{box-shadow:0 12px 30px #020d1440;border-radius:20px;border:1px solid var(--line);background:linear-gradient(145deg,#1b3036fa,#0e1c25fc)}
+.travel{display:flex;flex-direction:column;gap:1.5vh;min-width:0;min-height:0}
+.painting{min-height:0;flex:1;display:grid;place-items:center;overflow:hidden;container-type:size;position:relative;background:#102027;border-color:#e7c789a6}
+.painting:before{content:'';position:absolute;inset:-16px;background:url(../../assets/maps/westroot-hub-map-v01.webp) center/cover;filter:blur(12px);opacity:.45}
+#map{width:min(100cqw,177.7778cqh);aspect-ratio:16/9;position:relative;background:url(../../assets/maps/westroot-hub-map-v01.webp) center/100% 100%;box-shadow:0 0 36px #0009}
+.pin,.dot{position:absolute;transform:translate(-50%,-50%);border-radius:50%;padding:0;aspect-ratio:1}
+.pin{width:5%;border:2px solid #e6d9b9;box-shadow:0 2px 8px #000b;overflow:hidden;background:#2b2117}
+.pin:not(#hero) img{transform:scale(1.55);transform-origin:50% 20%}
+.pin img,.face img{width:100%;height:100%;object-fit:cover}
+#hero{width:6%;border:3px solid #ffdf63;box-shadow:0 0 0 4px #172026b5,0 0 20px #ffd15b99;transition:left .18s,top .18s;background:#163844;pointer-events:none}
+#hero img,.human img{height:315%;width:auto;position:absolute;top:-9%}
+.dot{width:2.85%;background:none;border:0}
+.dot:after{content:"";width:26%;aspect-ratio:1;border:2px solid #20160cbd;border-radius:50%;background:#fff0cbcc}
+.dot.near:after{background:#fff1b9;width:42%;box-shadow:0 0 8px #ffe099}
+.dot:hover:after{width:58%}
+.hidden .dot:not(.near):after{opacity:0}
+footer{padding:clamp(12px,1.8vh,24px) 1.25em;min-height:11vh}
+footer small{margin-bottom:4px}
+#update{color:#e0e7e0}
+.buttons{gap:.38em}
+.buttons button{padding:0;min-width:2.85em;height:2.85em;background:#ffffff0c;font-size:1em}
+.buttons button:disabled{opacity:.42;cursor:default}
+.buttons button:not(:disabled):hover{border-color:var(--gold)}
+.buttons #inspect,.primary{background:linear-gradient(#ffe4ac,#d9aa62);color:#332510;border-color:#ffe4af;min-width:6.2em}
+aside{display:flex;flex-direction:column;justify-content:space-between;padding:clamp(14px,1.3vw,26px);gap:1vh}
+aside button{width:100%;text-align:left}
+.plain{background:none;border:none;padding:0;display:block;font-weight:400}
+.objective{background:linear-gradient(120deg,#23554b9e,#16353a);border:1px solid #99d8b63b;border-radius:14px;padding:1em}
+.objective small{color:var(--mint)}
+.objective h2{margin:.32em 0;font-size:1.38em}
+.objective p,.muted{color:#c5d4d3;font-size:.9em}
+.face{position:relative;display:flex;justify-content:center;align-items:center;width:4.3em;aspect-ratio:1;overflow:hidden;flex:none;border-radius:50%;border:1px solid #dcb77695;background:radial-gradient(#73604b,#172634)}
+.human{width:5.2em}
+.details{flex:1}
+.info{font-size:.85em;color:#bacdcd}
+.gold{color:var(--gold)}
+.bar{border-radius:8px;height:.47em;background:#050f17;margin:4px 0;overflow:hidden}
+.bar:after{content:"";display:block;height:100%;width:var(--value);background:linear-gradient(90deg,#328f77,#80d9b4);border-radius:8px}
+.xp:after{background:linear-gradient(90deg,#467b9c,#93c7e1)}
+h3{font-size:1.24em}
+hr{margin:0;border:0;border-top:1px solid var(--line)}
+#stats{display:grid;grid-template-columns:repeat(3,1fr);gap:.36em .5em;margin-top:.65em}
+#stats div{display:flex;justify-content:space-between;align-items:center;gap:3px;color:#c6d4d5;background:#08171e87;padding:.42em .46em;border-radius:6px;font-size:.85em}
+#stats b{color:#fff0d1;font-size:1.1em}
+#menu{background:linear-gradient(120deg,#554730,#453826);color:#ffe0a5;border-color:#efbc7366;justify-content:space-between}
+kbd{font:inherit;font-size:.8em;border:1px solid #fff3;padding:1px 6px;border-radius:5px}
+dialog{color:inherit;padding:1.6em;width:min(450px,90vw)}
+dialog::backdrop{background:#040e15af;backdrop-filter:blur(5px)}
+dialog p{margin:1em 0;color:#cedcda}
+dialog button{width:100%;margin-top:.5em}
+@media(max-height:780px){aside{padding:14px}.objective{padding:.8em}#stats div{padding:.35em .5em}}
+@media(max-width:1080px),(max-height:660px){main{height:auto}.board{grid-template-columns:1fr}.painting{flex:none;aspect-ratio:16/9}aside{gap:18px}header,nav,footer{flex-wrap:wrap}nav{gap:5px}nav button{padding:.6em}.buttons{font-size:13px}}
+@media(prefers-reduced-motion:reduce){#hero{transition:none}}
+</style>
+<main>
+<header>
+<div class="brand"><img alt="" src="../../assets/icons/ui/briar-crown-primary-mark-v01.png"><div><small>Chapter 3 · The Hidden Root</small><h1>Westroot</h1></div></div>
+<nav>
+<button data-panel="Quests"><svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15"/></svg>Quests</button>
+<button data-panel="Inventory"><svg viewBox="0 0 24 24"><path d="M4 20V10a8 7 0 0 1 16 0v10q0 2-2 2H6q-2 0-2-2ZM9 4q3-6 6 0M7 21v-8h10v8M9 9h6"/></svg>Inventory</button>
+<button data-panel="Save &amp; load"><svg viewBox="0 0 24 24"><path d="M3 3h14l4 4v14H3zM7 3v6h9V3M7 21v-8h10v8"/></svg>Save &amp; load</button>
+<button data-panel="Settings"><svg viewBox="0 0 24 24"><path d="M3 6h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="6" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg>Settings</button>
+</nav>
+</header>
+<div class="board">
+<div class="travel">
+<div class="painting"><div id="map" aria-label="Westroot"></div></div>
+<footer>
+<div><small id="location">First Gate</small><div id="update" aria-live="polite">You step beneath the hill into Westroot.</div></div>
+<div class="buttons">
+<button data-dir="left" aria-label="Left">←</button>
+<button data-dir="up" aria-label="Up">↑</button>
+<button id="inspect">Inspect</button>
+<button data-dir="down" aria-label="Down">↓</button>
+<button data-dir="right" aria-label="Right">→</button>
+</div>
+</footer>
+</div>
+<aside>
+<button class="plain objective" data-panel="Quests"><div class="row"><small>Current objective</small><span class="gold">↗</span></div><h2>Listen to Westroot</h2><p>Speak with the lantern-mender in Rootmarket and the caretaker in Mossgarden.</p></button>
+<button class="plain" data-panel="Character"><div class="portrait">
+<div class="face human"><img alt="" src="../../assets/portraits/player/human-rainroot-male-v01.png"></div>
+<div class="details">
+<div class="row"><h2>Liam</h2><span class="gold">85 gold</span></div>
+<p class="muted">Level 3 · Rainroot Human</p>
+<div class="row info" style="margin-top:.55em">HP <span>21 / 38</span></div><div class="bar" style="--value:55%"></div>
+<div class="row info">XP <span>99 / 115</span></div><div class="bar xp" style="--value:86%"></div>
+</div></div></button>
+<hr>
+<button class="plain" data-panel="Companion"><div class="portrait">
+<div class="face"><img alt="" src="../../assets/portraits/characters/rowan-portrait-v03.webp"></div>
+<div class="details"><h3>Rowan Reedshield</h3><p class="muted">Level 2 · Guardian</p>
+<div class="row info">HP <span>20 / 20</span></div><div class="bar" style="--value:100%"></div></div></div></button>
+<hr>
+<div><div class="row"><small>Attributes</small><button class="plain gold" style="width:auto;font-size:.86em" data-panel="Character">Character ›</button></div><div id="stats"></div></div>
+<button id="menu" data-panel="Adventure Menu">Adventure Menu <kbd>M</kbd></button>
+</aside>
+</div>
+</main>
+<dialog><div class="row"><h2 id="heading"></h2><button style="width:auto;margin:0" onclick="this.closest('dialog').close()" aria-label="Close">×</button></div><div id="content"></div></dialog>
+<script>
+// Snapshot of the Chapter 3 entry. All state stays in this page.
+const points={"1,3":{"x":21.1,"y":90.6},"1,4":{"x":24,"y":94},"2,4":{"x":27,"y":91},"2,5":{"x":30.5,"y":84},"2,3":{"x":34,"y":77},"3,4":{"x":38,"y":72},"3,3":{"x":44.13,"y":68.42},"3,6":{"x":40.6,"y":52.7},"4,3":{"x":47.39,"y":64.54},"5,4":{"x":50.94,"y":60.97},"4,4":{"x":55.24,"y":55.46},"5,3":{"x":60,"y":48},"6,3":{"x":68,"y":50},"6,4":{"x":75,"y":55},"7,3":{"x":80,"y":52},"2,2":{"x":34,"y":66},"3,2":{"x":29,"y":62},"3,1":{"x":25,"y":59},"2,1":{"x":23,"y":54},"1,1":{"x":24,"y":47},"1,2":{"x":28,"y":40},"1,0":{"x":24.5,"y":34.5},"3,0":{"x":21.25,"y":29},"4,0":{"x":31.5,"y":32},"2,0":{"x":39,"y":31},"5,0":{"x":46.8,"y":29.5},"4,1":{"x":41.4,"y":15},"6,0":{"x":44,"y":22},"5,1":{"x":52,"y":37},"4,2":{"x":57,"y":44},"6,1":{"x":59.5,"y":36.5},"5,2":{"x":61.7,"y":29.2},"7,2":{"x":84,"y":46},"6,2":{"x":88,"y":42},"7,1":{"x":91.7,"y":35.4},"7,4":{"x":78,"y":62},"6,5":{"x":80,"y":72.5},"7,0":{"x":90.5,"y":74.5},"5,5":{"x":83.3,"y":79},"7,5":{"x":86.6,"y":84.7},"8,0":{"x":58.51,"y":58.83},"8,1":{"x":63.77,"y":63.01},"8,2":{"x":70.13,"y":68.32},"8,3":{"x":75.06,"y":73.21},"8,4":{"x":48.65,"y":74.14},"8,5":{"x":51.92,"y":80.26},"8,6":{"x":56.44,"y":84.64},"7,6":{"x":62.4,"y":87.19},"6,6":{"x":68.99,"y":83.52},"5,6":{"x":72.07,"y":78.32}};
+const links={"1,3":{"down":"1,4","right":"1,4"},"1,4":{"up":"1,3","right":"2,4","left":"1,3"},"2,4":{"left":"1,4","right":"2,5"},"2,5":{"left":"2,4","right":"2,3"},"2,3":{"left":"2,5","right":"3,4"},"3,4":{"left":"2,3","right":"3,3","up":"2,2"},"3,3":{"left":"3,4","up":"3,6","right":"4,3","down":"8,4"},"3,6":{"down":"3,3","right":"4,3"},"4,3":{"left":"3,3","right":"5,3","up":"3,6"},"8,4":{"up":"3,3","down":"8,5"},"5,4":{"left":"4,3","right":"4,4"},"4,4":{"left":"5,4","right":"5,3","up":"4,2","down":"8,0"},"5,3":{"left":"4,2","right":"6,3","down":"4,4","up":"6,1"},"6,3":{"left":"5,3","right":"6,4"},"6,4":{"left":"6,3","right":"7,3"},"7,3":{"left":"6,4","up":"7,2","down":"7,4"},"7,2":{"down":"7,3","up":"6,2","right":"6,2"},"6,2":{"down":"7,2","up":"7,1","left":"7,2","right":"7,1"},"7,1":{"down":"6,2","left":"6,2"},"2,2":{"down":"3,4","left":"3,2","up":"3,2"},"3,2":{"right":"2,2","up":"3,1","down":"2,2"},"3,1":{"down":"3,2","up":"2,1"},"2,1":{"down":"3,1","up":"1,1"},"1,1":{"down":"2,1","up":"1,2"},"1,2":{"down":"1,1","left":"1,0","up":"4,0"},"1,0":{"right":"1,2","up":"3,0","left":"3,0"},"3,0":{"down":"1,0","right":"1,0"},"4,0":{"down":"1,2","right":"2,0"},"2,0":{"left":"4,0","right":"5,0"},"5,0":{"left":"2,0","up":"6,0","down":"5,1"},"4,1":{"down":"6,0"},"6,0":{"up":"4,1","down":"5,0"},"5,1":{"up":"5,0","right":"4,2","down":"4,2"},"4,2":{"left":"5,1","up":"6,1","down":"4,4"},"6,1":{"down":"4,2","up":"5,2"},"5,2":{"down":"6,1"},"8,0":{"up":"4,4","right":"8,1","down":"8,1","left":"4,4"},"8,1":{"left":"8,0","right":"8,2","up":"8,0","down":"8,2"},"8,2":{"left":"8,1","right":"8,3","up":"8,1","down":"8,3"},"8,3":{"left":"8,2","right":"6,5","down":"5,6","up":"8,2"},"6,5":{"left":"8,3","up":"7,4","down":"5,5","right":"7,0"},"8,5":{"up":"8,4","down":"8,6"},"8,6":{"up":"8,5","right":"7,6"},"7,6":{"left":"8,6","right":"6,6"},"6,6":{"left":"7,6","up":"5,6"},"5,6":{"down":"6,6","up":"8,3"},"7,4":{"up":"7,3","down":"6,5"},"5,5":{"up":"6,5","down":"7,5"},"7,0":{"left":"6,5"},"7,5":{"up":"5,5"}};
+const people=[{"id":"bramwell","name":"Bramwell Gatehand","portraitName":"Bramwell Gatehand","x":1,"y":4},{"id":"noma","name":"Mossback caretaker","portraitName":"Noma Greenstill","x":3,"y":0},{"id":"quill","name":"Stonekin shutter-mender","portraitName":"Quill Pebbleturn","x":3,"y":6,"offsetX":-2.3,"offsetY":-2.2},{"id":"lume","name":"Mossback baker","portraitName":"Auntie Lume","x":3,"y":6,"offsetX":2.3,"offsetY":-2.2}];
+const art={bramwell:"bramwell-gatehand-portrait-v02",quill:"quill-pebbleturn-portrait-v02",lume:"auntie-lume-portrait-v03",noma:"noma-greenstill-portrait-v03"};
+const places={"1,3":"First Gate","1,4":"First Gate","3,6":"Rootmarket","3,0":"Mossgarden","4,1":"Witness Stones","5,2":"Split Hall","7,1":"Cargo Siding","7,0":"Lower Gate"};
+const $=id=>document.getElementById(id);
+const dialog=document.querySelector("dialog");
+let current="1,3";
+const details={
+"Quests":"Earn Westroot’s trust, renew the road promises, and expose the false cargo route. Start in Rootmarket and Mossgarden.",
+"Inventory":"85 gold · Open the pack to compare equipment, use a remedy or prepare the battle pouch.",
+"Companion":"Rowan Reedshield · Guardian · 20 / 20 HP",
+"Character":"Liam · Level 3 · Rainroot Human · Versatile",
+"Save & load":"Save Slot · Load Slot · Load Checkpoint · Return to title. This layout study never changes your game.",
+"Settings":"Dice, music, effects and map markers would live here.",
+"Adventure Menu":"Choose a section to preview its shortcut.",
+"Equipment":"Review worn gear and fittings.","Battle Pouch":"Prepare healing items for battle.","Recipes":"Review learned recipes and ingredients."
+};
+function openPanel(name){
+ $("heading").textContent=name;
+ $("content").innerHTML="<p>"+details[name]+"</p>";
+ if(name==="Adventure Menu")for(const key of ["Character","Quests","Inventory","Equipment","Battle Pouch","Companion","Recipes"]){
+   const b=document.createElement("button"); b.textContent=key;b.onclick=()=>openPanel(key);$("content").append(b)
+ }
+ if(name==="Settings"){
+   const b=document.createElement("button");
+   const label=()=>b.textContent=$("map").classList.contains("hidden")?"Show map markers":"Hide map markers";
+   b.onclick=()=>{$("map").classList.toggle("hidden");label()};label();$("content").append(b)
+ }
+ if(!dialog.open)dialog.showModal();
+}
+for(const b of document.querySelectorAll("[data-panel]"))b.onclick=()=>openPanel(b.dataset.panel);
+dialog.onclick=e=>{if(e.target===dialog)dialog.close()};
+$("stats").innerHTML="Might Guard Agility Precision Vitality Will Wit Instinct Charm Heart Craft Grit".split(" ").map((s,i)=>"<div>"+s+"<b>"+[7,4,3,5,3,4,4,3,4,3,3,5][i]+"</b></div>").join("");
+function position(b,key,dx=0,dy=0){
+ const {x,y}=points[key]; b.style.left=x+dx+"%";b.style.top=y+dy+"%";
+}
+function pin(key,cls,label,img,dx,dy){
+ const b=document.createElement("button");b.className=cls;
+ b.title=label;b.setAttribute("aria-label",label);b.dataset.key=key;
+ if(img)b.innerHTML='<img alt="" src="'+img+'">';
+ position(b,key,dx,dy);b.onclick=()=>walk(key,label);$("map").append(b);return b
+}
+for(const key in points)pin(key,"dot",places[key]||"Stone path");
+for(const p of people)pin(p.x+","+p.y,"pin",p.name,"../../assets/portraits/characters/"+art[p.id]+".webp",p.offsetX,p.offsetY);
+const hero=pin(current,"pin","Liam","../../assets/portraits/player/human-rainroot-male-v01.png");hero.id="hero";hero.tabIndex=-1;
+const directions=document.querySelectorAll("[data-dir]");
+function refresh(){
+ const occupied=people.some(p=>p.x+","+p.y===current);
+ position(hero,current,current==="1,3"?-2.1:occupied?3:0,current==="1,3"?-2:occupied?-6:0);
+ $("location").textContent=places[current]||"Westroot · Stone path";
+ for(const b of directions)b.disabled=!links[current][b.dataset.dir];
+ for(const d of document.querySelectorAll(".dot"))d.classList.toggle("near",Object.values(links[current]).includes(d.dataset.key));
+}
+function inspect(){
+ const names=people.filter(p=>p.x+","+p.y===current).map(p=>p.name);
+ $("update").textContent=names.length?names.join(" · "):current==="1,3"?"Bramwell stands just inside the gate.":"Lamplight shimmers on the water beneath the stones.";
+}
+function walk(key,label){
+ if(!key)return;
+ if(key===current)return inspect();
+ if(!Object.values(links[current]).includes(key)){$("update").textContent="Follow the lit stones to reach "+(label==="Stone path"?"that spot":label)+".";return}
+ current=key;refresh();inspect()
+}
+for(const b of directions)b.onclick=()=>walk(links[current][b.dataset.dir]);
+$("inspect").onclick=inspect;
+document.onkeydown=e=>{
+ if(dialog.open||e.ctrlKey||e.metaKey||e.altKey)return;
+ if(e.key.startsWith("Arrow")){e.preventDefault();walk(links[current][e.key.slice(5).toLowerCase()])}
+ if(e.key.toLowerCase()==="m")openPanel("Adventure Menu");
+};
+refresh();
+</script></html>

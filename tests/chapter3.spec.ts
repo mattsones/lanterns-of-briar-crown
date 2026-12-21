@@ -1,3 +1,4 @@
+import { readScene } from "./helpers/readScene";
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -55,6 +56,7 @@ test("the title screen loads the canonical Chapter 4-ready fixture", async ({ pa
 
   await expect(page.getByRole("heading", { name: MAPS.westrootHub.name })).toBeVisible();
   await expect(page.getByRole("dialog", { name: "The Westward Record" })).toBeVisible();
+  await readScene(page);
   await expect(page.getByRole("button", { name: "Continue with Bramwell and Noma to the Lower Gate." })).toBeVisible();
   await expect(page.getByText("Goal: Meet Tasmine at the Lower Gate", { exact: true })).toBeVisible();
   await expect(page.getByText("Loaded Chapter 3 Complete - Chapter 4 Ready.")).toBeVisible();
@@ -360,6 +362,7 @@ test("Chapter 3 real fixture runs uninterrupted through the witnessed Westroot e
   await page.getByRole("button", { name: "Compare this clue with the whole crate record." }).click();
   await expect(page.getByText(/Lio was marched beside the convoy under guard/)).toBeVisible();
   await expect(page.getByText("The crate remained here.")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Slip behind the crates for cover/ })).toHaveCount(0);
   await expect(page.getByText("He was never inside this crate.")).toHaveCount(0);
   await page.getByRole("button", { name: "Call out whoever is hiding behind the crates." }).click();
   await page.getByRole("button", { name: "Fight the Briar Cargo Runner and Seal-Forged Sentry before he can escape." }).click();
@@ -387,6 +390,7 @@ test("Chapter 3 real fixture runs uninterrupted through the witnessed Westroot e
   await navigateWestroot(page, { x: 7, y: 1 }, { x: 5, y: 2 });
   await page.getByRole("button", { name: "Frame the compact around the four road promises." }).click();
   await expect(page.getByText("A shield must know what it covers")).toBeVisible();
+  await readScene(page);
   await expect(page.getByText(/Who should receive Westroot's first warning/)).toBeVisible();
   await page.getByRole("button", { name: "Name Enna, Captain Hollis, and Mayor Anwen together." }).click();
   await expect(page.getByRole("dialog")).toHaveAttribute("data-content-layout", "stacked");
@@ -395,18 +399,20 @@ test("Chapter 3 real fixture runs uninterrupted through the witnessed Westroot e
   await page.getByRole("button", { name: "Ask who can cross the First Gate now." }).click();
   await expect(page.getByText("The First Gate stays guarded.")).toBeVisible();
   await expect(page.getByText("Who in Bramblecross sent that shipment?")).toBeVisible();
-  await expect(page.getByText(/Noma has argued for a witnessed surface compact/)).toBeVisible();
-  await expect(page.getByText(/She was right/)).toBeVisible();
-  await expect(page.getByText(/Quill copies the decision, folds the first warning for Enna, Captain Hollis, and Mayor Anwen/)).toBeVisible();
-  await expect(page.getByText("Quill leaves for the First Gate")).toBeVisible();
+  const hall = await readScene(page);
+  expect(hall).toContain("Noma has argued for a witnessed surface compact");
+  expect(hall).toContain("She was right");
+  expect(hall).toContain("Quill copies the decision, folds the first warning for Enna, Captain Hollis, and Mayor Anwen");
+  expect(hall).toContain("Quill leaves for the First Gate");
   await page.getByRole("button", { name: "Visit Noma in the Mossgarden." }).click();
-  await expect(page.getByRole("dialog")).toHaveAttribute("data-content-layout", "stacked");
+  await expect(page.getByRole("dialog")).toHaveAttribute("data-content-layout", "paged");
   await expect(page.getByRole("dialog", { name: "The Westward Record" })).toBeVisible();
   await expect(page.getByText(/The carving has been here for generations/)).toBeVisible();
   await expect(page.getByText(/fresh evidence is the clerk's transfer record/i)).toBeVisible();
   await expect(page.getByText(/checkpoint cup identifies that courier as Lio/)).toBeVisible();
   await expect(page.getByText("Westroot's witnessed record:")).toHaveCount(0);
   await expect(page.getByText("BRINDLE PASSED. BREATHING. BOUND WEST.")).toHaveCount(0);
+  await readScene(page);
   await page.getByRole("button", { name: "Continue with Bramwell and Noma to the Lower Gate." }).click();
   await expect(page.getByRole("dialog", { name: "Westroot Lower Gate" })).toBeVisible();
   await expect(page.getByText("Goal: Meet Tasmine at the Lower Gate", { exact: true })).toBeVisible();
@@ -464,6 +470,30 @@ test("Split Hall simmers before the Hold Bell and does not repeat on walk-throug
     "src",
     /split-hall-hold-debate-scene-v01\.webp/,
   );
+});
+
+for (const success of [true, false]) test(`Cargo Siding gives one chance at cover without the ledger (success=${success})`, async ({ page }) => {
+  const payload = buildChapter3CargoCheckpoint();
+  payload.player.baseStats.Agility = success ? 11 : 1;
+  await page.addInitScript(({ key, value }) => {
+    Math.random = () => 0;
+    localStorage.setItem(key, JSON.stringify(value));
+  }, { key: STORAGE_KEY, value: payload });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Continue Checkpoint" }).click();
+  await page.getByRole("button", { name: "Inspect", exact: true }).click();
+  await page.getByRole("button", { name: "Open the crate carefully." }).click();
+  await page.getByRole("button", { name: "Compare this clue with the whole crate record." }).click();
+  const cover = page.getByRole("button", { name: /Slip behind the crates for cover/ });
+  await cover.click();
+  await expect(page.getByTestId("dialogue-feedback")).toContainText(success ? "2 Guard" : "board creaks");
+  await expect(cover).toHaveCount(0);
+  await page.getByRole("button", { name: "Call out whoever is hiding behind the crates." }).click();
+  await page.getByRole("button", { name: /Fight the Briar Cargo Runner/ }).click();
+  await expect(page.getByText("The crate shields your flank.", { exact: false })).toHaveCount(Number(success));
+  const after = await page.evaluate(key => JSON.parse(localStorage.getItem(key)!), STORAGE_KEY);
+  expect(after.flags.cargoCover.success).toBe(success);
+  expect(after.flags.cargoAmbushPrepared).toBe(false);
 });
 
 test("focused Cargo Siding fixture preserves the unprepared escape branch", async ({ page }) => {
@@ -540,10 +570,12 @@ test("focused Cargo Siding fixture preserves the unprepared escape branch", asyn
     "src",
     /split-hall-resolution-scene-v03\.webp/,
   );
+  await readScene(page);
   await page.getByRole("button", { name: "Name Enna, the watch clerk who built the road case." }).click();
   await page.getByRole("button", { name: "Ask how the towns will catch another false seal." }).click();
   await expect(page.getByText("The First Gate stays guarded.")).toBeVisible();
   await expect(page.getByText("Who in Bramblecross sent that shipment?")).toBeVisible();
+  await readScene(page);
   await page.getByRole("button", { name: "Visit Noma in the Mossgarden." }).click();
   await expect(page.getByText(/The carving has been here for generations/)).toBeVisible();
   await expect(page.getByText(/fresh evidence is the clerk's transfer record/i)).toBeVisible();
@@ -768,15 +800,18 @@ test("Auntie Lume shares one warm meal, including on return after a reload", asy
     if (first) await page.getByRole("button", {name: "Continue Checkpoint"}).click();
     else {
       await page.getByRole("button", {name: "Load Save Slot"}).click();
-      await page.getByRole("button", {name: "Load", exact: true}).first().click();
+      await page.locator("[data-save-slot=\"1\"]").click();
+      await page.getByTestId("slot-confirm").click();
     }
     await page.getByRole("button", {name: "Inspect", exact: true}).click();
     await page.getByRole("button", {name: first ? /Approach the Mossback baker/ : /Talk with Auntie Lume/}).click();
     await expect(page.getByText(/Warm rootbread · Liam \+8 HP · Rowan Reedshield \+2 HP/)).toHaveCount(first ? 1 : 0);
     await page.getByRole("button", { name: "Return to Rootmarket." }).click();
     await page.getByRole("button", { name: "Leave Rootmarket." }).click();
+    await page.getByRole("button", {name: "Save & load"}).click();
     await page.getByRole("button", { name: "Save Slot", exact: true }).click();
-    await page.getByRole("button", { name: "Save Here" }).first().click();
+    await page.locator("[data-save-slot=\"1\"]").click();
+    await page.getByTestId("slot-confirm").click();
     const save = await page.evaluate(key => JSON.parse(localStorage.getItem(key)!)[0].payload, SAVE_SLOTS_KEY);
     expect([save.player.hp, save.companion.hp]).toEqual([28, 18]);
   };

@@ -1,0 +1,78 @@
+.brew-scene {
+  --place: url("../../assets/maps/hearthhollow-gameplay-map-v04.webp");
+  --gold: #f8ce88;
+  --line: #e9c78336;
+  --gap: clamp(14px,1.55vw,30px);
+  position:fixed; inset:0; z-index:45; overflow:auto;
+  background:#091920; color:#f0ede1; font:clamp(14px,1.08vw,18px)/1.42 "Segoe UI",sans-serif;
+}
+.brew-scene[data-place="roadCamp"] { --place: url("../../assets/maps/lantern-road-gameplay-map-v02.webp"); }
+.brew-scene[data-place="hestaCamp"] { --place: url("../../assets/scenes/high-fir-trail-v02.webp"); }
+.brew-scene::before {
+  content:""; position:fixed; inset:-20px; z-index:-1;
+  background:linear-gradient(#14262972,#06131ae3),var(--place) center/cover; filter:blur(9px);
+}
+.brew-bench {
+  width:min(93vw,1320px); min-height:min(96dvh,962px); margin:max(2dvh,50dvh - 481px) auto;
+  border:1px solid #e6c48559; box-shadow:0 24px 96px #0009; background:linear-gradient(135deg,#192e35,#0b1b24);
+  border-radius:24px; overflow:hidden; display:flex; flex-direction:column;
+}
+.brew-bench :is(header,.brew-product,.brew-pack > div,button,footer) {display:flex;align-items:center;gap:.85em}
+.brew-bench button {border:1px solid #dbe8df2b;border-radius:11px;background:#ffffff06;padding:.58em 1em}
+.brew-bench button:hover:enabled {border-color:var(--gold);background-color:#f6c37015}
+.brew-bench button:focus-visible {outline:3px solid #a6e6ff}
+.brew-bench button[aria-pressed=true] {color:#ffe4ac;border-color:#efbd70;background:linear-gradient(110deg,#58442c,#322e25)}
+.brew-bench span[title] {font-size:inherit;background:none;box-shadow:none;border:none;width:3.65em;height:3.65em}
+.brew-bench span[title] img {padding:0;filter:drop-shadow(0 4px 5px #0004)}
+.brew-bench header {position:relative;isolation:isolate;background:#0b1c24;min-height:clamp(88px,14vh,158px);padding:.85em var(--gap);border-bottom:1px solid var(--line)}
+.brew-bench header::before {content:"";position:absolute;inset:0;z-index:-1;background:var(--place) center/cover;mask-image:linear-gradient(90deg,transparent 35%,black 63%,transparent 80%)}
+.brew-scene[data-place="potionShed"] header::before {background:var(--place) 116% 56%/56% auto no-repeat;mask-image:linear-gradient(90deg,transparent 51%,black 59%,transparent 80%)}
+.brew-bench header > :is(img,span[title]) {width:clamp(64px,10vh,118px);height:clamp(64px,10vh,118px);object-fit:cover;border:1px solid #efc17e91;border-radius:50%;background:radial-gradient(#455940,#1b3028)}
+.brew-bench :is(h2,h3) {font:normal 2.26em/1.13 Georgia,serif;color:#fff0ce}
+.brew-bench h3 {font-size:1.84em;margin:.2em 0}
+.brew-bench small {display:block;text-transform:uppercase;color:var(--gold);font:700 .76em "Segoe UI",sans-serif;letter-spacing:.14em}
+.brew-stat {margin-left:auto;text-align:right;color:#ffe0a1;font:1.62em Georgia}
+.brew-stat small {font-size:.47em;margin-bottom:.2em}
+.brew-board {display:grid;grid-template-columns:39% 1fr;gap:var(--gap);padding:var(--gap);flex:1}
+.brew-board :is(aside,article) {display:flex;flex-direction:column;gap:clamp(10px,1.6vh,20px);min-width:0}
+.brew-pack {display:grid;grid-template-columns:1fr 1fr;gap:.6em;padding-bottom:var(--gap);border-bottom:1px solid var(--line)}
+.brew-pack > div {padding:.6em;background:#0c1d266e;border-radius:12px;font-size:.95em}
+.brew-pack b {display:block;font-size:1.4em;color:var(--gold)}
+.brew-board aside button {padding:.92em .82em;text-align:left;color:#c8d7db}
+.brew-board aside strong {display:block;font-size:1.05em;color:#fff0ce}
+.brew-board aside b {margin-left:auto;font-size:.85em}
+.brew-board article {border-radius:18px;background:linear-gradient(145deg,#243b42,#122630 48%,#0f2029);border:1px solid #fbe2b438;padding:clamp(16px,2vw,34px);color:#bfd0d4}
+.brew-product span[title] {width:clamp(100px,10vw,174px);height:clamp(100px,10vw,174px);background:radial-gradient(ellipse,#d9ba6952,transparent 70%)}
+.brew-details small,.brew-board footer {border-top:1px solid var(--line);padding-top:1.45vh;margin-top:1.45vh}
+.brew-details small:first-of-type {margin-top:0}
+.brew-details > div:not(.sr-only):has(span) {display:flex;align-items:center;gap:.6em;background:#06172080;border-radius:9px;padding:.5em .8em;margin-top:.45em}
+.brew-details span[title] {width:2.3em;height:2.3em}
+.brew-details span[title] + span {margin-right:auto}
+.brew-details > div.text-emerald-200:has(span) {background:#1e443fc4;margin-bottom:.55em}
+.brew-details strong {margin-left:auto;font-size:1.1em}
+.brew-board [role=status] {color:#a3e5bd}
+.brew-board footer {justify-content:space-between;margin-top:auto}
+.brew-board footer strong {display:block;color:#fff0ce}
+.brew-board footer button {background:linear-gradient(#ffe4aa,#d5a45a);color:#35260f;border:1px solid #ffe5aa;min-width:44%;justify-content:center;font-weight:700;padding:.85em 1em}
+.brew-board footer button:disabled {opacity:.57}
+@media(max-height:800px) {
+  .brew-scene {--gap:14px}
+  .brew-bench header {min-height:80px;padding:.56em 1.4em}
+  .brew-product span[title] {width:96px;height:96px}
+  .brew-board article {padding:14px 18px;gap:10px}
+  .brew-details > div:not(.sr-only):has(span) {padding:.32em .6em}
+  .brew-board [role=status] {font-size:.92em}
+}
+@media(max-width:940px) {
+  .brew-bench {width:96vw}
+  .brew-board {grid-template-columns:1fr}
+  .brew-bench header {font-size:.86em;flex-wrap:wrap;padding:.75em}
+  .brew-bench h2 {font-size:1.6em}
+  .brew-stat {font-size:1.25em}
+  .brew-bench header > :is(img,span[title]) {display:none}
+  .brew-board aside button,.brew-pack > div {padding:.45em}
+  .brew-pack span[title],.brew-board aside button span[title] {width:2.65em;height:2.65em}
+  .brew-details > div:not(.sr-only):has(span) {gap:.32em;font-size:.92em}
+  .brew-product span[title] {width:72px;height:72px}
+  .brew-board footer button {max-width:62%}
+}

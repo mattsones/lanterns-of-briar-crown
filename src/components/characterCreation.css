@@ -1,0 +1,115 @@
+
+.hero-creation * { box-sizing:border-box }
+.hero-creation { position:relative; isolation:isolate; min-height:100dvh; margin:0; --forest:url('../../assets/scenes/high-fir-trail-v02.webp'); --line:#e7c98b40; --gold:#f1c786; --mint:#a5e5c2; color:#f5ecd8; font:clamp(14px,1.05vw,18px)/1.4 "Segoe UI",sans-serif; background:#0c171c }
+.hero-creation:before { content:""; position:fixed; inset:-12px; background:linear-gradient(#09191db0,#08151bee),var(--forest) center/cover; filter:blur(8px); z-index:-1 }
+.hero-creation button,.hero-creation input,.hero-creation select { font:inherit; color:inherit; cursor:pointer; background:#ffffff08; border:1px solid #e5e5d32b; padding:9px 13px; border-radius:10px }
+.hero-creation input,.hero-creation select { background:#0e1e25; font-weight:500; width:100%; margin-top:4px }
+.hero-creation input { cursor:text }
+.hero-creation button:hover { border-color:var(--gold); background-color:#c9955120 }
+.hero-creation button:focus-visible,.hero-creation input:focus-visible,.hero-creation select:focus-visible { outline:3px solid #acebf4; outline-offset:1px }
+.hero-creation button[aria-pressed=true] { background:linear-gradient(115deg,#57432d,#302d26); border-color:#efbf74; box-shadow:inset 0 0 0 1px #c3904f45; color:#ffe7b3 }
+.hero-creation main { max-width:1660px; margin:auto; width:95%; height:min(100dvh,1140px); padding:clamp(14px,3vh,40px) 0; display:grid; grid-template-rows:auto minmax(0,1fr); gap:clamp(13px,2.4vh,32px) }
+.hero-creation header,.hero-creation .row,.hero-creation .title,.hero-creation .pair,.hero-creation .race,.hero-creation .heritages,.hero-creation .foot { display:flex; align-items:center; gap:12px }
+.hero-creation header { justify-content:space-between; padding:0 4px }
+.hero-creation header img { width:clamp(54px,5vw,85px); filter:drop-shadow(0 3px 5px #0009) }
+.hero-creation small,.hero-creation label>span { display:block; color:var(--gold); font-size:.76em; letter-spacing:.15em; text-transform:uppercase; font-weight:650 }
+.hero-creation h1,.hero-creation h2,.hero-creation h3,.hero-creation p { margin:0 }
+.hero-creation h1,.hero-creation h2,.hero-creation h3 { font:normal 1.48em/1.13 Georgia,serif; color:#fff0cf }
+.hero-creation h1 { font-size:clamp(30px,2.75vw,48px) }
+.hero-creation h2 { font-size:clamp(27px,2.26vw,43px) }
+.hero-creation p { color:#d2ddda }
+.hero-creation .row,.hero-creation .foot { justify-content:space-between }
+.hero-creation .board { display:grid; grid-template-columns:1.12fr .9fr 1fr; gap:clamp(12px,1.25vw,24px); min-height:0 }
+.hero-creation .panel,.hero-creation figure { margin:0; border:1px solid var(--line); border-radius:22px; background:linear-gradient(145deg,#1b2e36f7,#0d1c26fa); box-shadow:0 10px 40px #0003 }
+.hero-creation .panel { display:flex; flex-direction:column; gap:clamp(12px,2.2vh,26px); padding:clamp(18px,1.65vw,32px); min-width:0; min-height:0 }
+.hero-creation .pair label:first-child { flex:1; min-width:0 }
+.hero-creation .pair label+label { width:36% }
+.hero-creation #races { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:repeat(4,minmax(0,1fr)); gap:clamp(7px,1vh,14px); flex:1 }
+.hero-creation .race { text-align:left; gap:clamp(6px,.74vw,14px); padding:6px 8px; min-width:0; overflow:hidden; border-radius:14px; position:relative }
+.hero-creation .race b { font:600 clamp(16px,1.25vw,22px) Georgia,serif; display:block }
+.hero-creation .race em { font-size:.86em; color:#b7c9ca; font-style:normal; display:block; margin-top:3px }
+.hero-creation .race[aria-pressed=true] em { color:#f2c98d }
+.hero-creation .avatar { width:clamp(44px,4.15vw,74px); aspect-ratio:1; flex:none; overflow:hidden; border-radius:50%; background:radial-gradient(#b68a56,#32302a); border:1px solid #d8b67a85; position:relative }
+.hero-creation .avatar img { position:absolute; height:320%; left:50%; top:-10%; transform:translateX(-50%) }
+.hero-creation .heritages { gap:6px; margin:9px 0 }
+.hero-creation .heritages button { padding:8px 3px; flex:1; font-weight:600; font-size:.87em }
+.hero-creation #origin,.hero-creation #tip { border-top:1px solid var(--line); padding-top:1.5vh }
+.hero-creation #origin p,.hero-creation #tip p { font-size:.91em; min-height:2.8em; color:#c8d2cf }
+.hero-creation figure { position:relative; isolation:isolate; overflow:hidden; background:#17261f; border-color:#d7b57188 }
+.hero-creation figure:before { content:""; position:absolute; inset:-5px; background:linear-gradient(#09101433,transparent 55%,#10202ac9 85%,#091720 99%),var(--forest) 39% center/cover; filter:blur(1.5px); z-index:-2 }
+.hero-creation figure:after { content:""; position:absolute; inset:6px; border:1px solid #edd9a359; border-radius:16px; box-shadow:0 0 40px #10202299; pointer-events:none }
+.hero-creation .hero-art-frame { aspect-ratio:auto; background:none; border:0; box-shadow:none; height:85%; width:100%; position:absolute; left:0; bottom:13%; object-fit:contain; filter:drop-shadow(0 4px 7px #181106b3) }
+.hero-creation figcaption { position:absolute; bottom:0; width:100%; text-align:center; padding:3.4vh 12px 3vh; background:linear-gradient(transparent,#09171edb 40%,#09171eff) }
+.hero-creation figcaption h2 { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; text-shadow:0 2px 8px #101315 }
+.hero-creation figcaption p { color:#f5d69e; margin-top:5px; letter-spacing:.045em }
+.hero-creation #sheet { gap:clamp(10px,1.8vh,22px) }
+.hero-creation #sheet section { border-top:1px solid var(--line); padding-top:clamp(10px,1.75vh,24px) }
+.hero-creation #trait { color:var(--gold); font-family:Georgia,serif; font-size:1.15em }
+.hero-creation #flavor { margin-top:6px; min-height:2.8em }
+.hero-creation #health { color:var(--mint); white-space:nowrap; font-weight:600 }
+.hero-creation #stats { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px 12px; margin-top:10px }
+.hero-creation #stats button { padding:clamp(5px,.85vh,11px) 9px; display:flex; align-items:center; gap:6px; font-size:.95em; border-color:transparent; background:#050f163d; border-radius:7px }
+.hero-creation #stats button:hover,.hero-creation #stats button:focus-visible { border-color:#d8b16d }
+.hero-creation #stats button.boost { background:#30594c80; color:#a8ebc7 }
+.hero-creation #stats b { margin-left:auto; font-variant-numeric:tabular-nums }
+.hero-creation #stats span { font-size:.85em; color:#ffe1a7 }
+.hero-creation #help { color:#b8c9cb; margin-top:8px; min-height:2.8em; font-size:.89em }
+.hero-creation #move { font-size:1.31em }
+.hero-creation #moveEffect { font-size:.94em; margin-top:5px }
+.hero-creation #damage { color:var(--gold); font-weight:600 }
+.hero-creation .moves small { margin-bottom:6px }
+.hero-creation .foot { margin-top:auto }
+.hero-creation .primary { font-weight:650; color:#302512; background:linear-gradient(#ffe2a6,#d8ab61); border:1px solid #ffe0a3; box-shadow:0 3px 14px #0003; width:100%; padding:clamp(10px,1.7vh,20px) 12px; font-size:1.08em }
+.hero-creation .primary:hover { background:linear-gradient(#fff0c2,#efbe77) }
+@media(max-height:770px) and (min-width:1100px) {
+ .hero-creation main { padding:13px 0; gap:12px }
+.hero-creation .panel { padding:16px; gap:11px }
+.hero-creation #sheet { gap:10px }
+.hero-creation #sheet section { padding-top:10px }
+.hero-creation #stats { gap:4px 10px; margin-top:7px }
+.hero-creation #stats button { padding:4px 8px }
+.hero-creation #help { margin-top:6px }
+.hero-creation #origin { padding-top:10px }
+.hero-creation #flavor { margin-top:3px }
+.hero-creation .heritages { margin:7px 0 }
+.hero-creation .heritages button { padding:6px 3px }
+.hero-creation .primary { padding:10px }
+ }
+@media(max-width:1099px),(max-height:669px) { .hero-creation main { height:auto }
+.hero-creation .board { grid-template-columns:1.3fr 1fr }
+.hero-creation #sheet { grid-column:1/-1 }
+.hero-creation .race { min-height:72px }
+.hero-creation #stats { grid-template-columns:repeat(3,1fr) }
+ }
+@media(max-width:730px) { .hero-creation main { padding:12px 0 }
+.hero-creation header img,.hero-creation header small { display:none }
+.hero-creation h1 { font-size:25px }
+.hero-creation .board { grid-template-columns:100% }
+.hero-creation .panel { padding:13px }
+.hero-creation .race { min-height:64px }
+.hero-creation .race b { font-size:15px }
+.hero-creation .avatar { width:38px }
+.hero-creation figure { height:58vh }
+.hero-creation #stats { grid-template-columns:repeat(2,minmax(0,1fr)) }
+.hero-creation .heritages { display:grid; grid-template-columns:1fr 1fr }
+.hero-creation .row { gap:6px }
+.hero-creation .race em { font-size:11px }
+ }
+.hero-creation #tip p { margin-top:10px; font-size:1em }
+@media(min-width:1100px) and (min-height:670px) { .hero-creation #origin,.hero-creation #tip { height:calc(6.4em + 24px); flex:none }
+ }
+.hero-creation .avatar img { max-width:none }
+.hero-creation .avatar { display:grid; place-items:center }
+.hero-creation .hero-art-image { filter:none; object-position:center }
+.hero-creation .tools { display:flex; gap:8px; flex-wrap:wrap }
+.hero-creation .tools button { font-size:.92em }
+.hero-creation #origin .row span { font-size:.84em; color:#b8c9cb }
+@media(max-width:950px) { .hero-creation header { align-items:start; flex-direction:column }
+.hero-creation .tools button { padding:6px 9px }
+ }
+@media(max-width:430px) { .hero-creation .race { padding:4px }
+.hero-creation .race b { font-size:14px }
+.hero-creation .avatar { width:29px }
+.hero-creation .race em { overflow-wrap:anywhere }
+.hero-creation .pair label+label { width:42% }
+ }

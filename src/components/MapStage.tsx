@@ -1,4 +1,5 @@
-import type { CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
+import "./trailArrival.css";
 import { ENEMY_DB } from "../data/enemies";
 import { TILE_META } from "../data/maps";
 import {
@@ -331,6 +332,16 @@ export function MapStage({
     navigationNodeKeys.length > 0 &&
     navigationNodeKeys.every((key) => fogNodeKeys.has(key));
   const completedFog = fogComplete || graphFullyExplored;
+  // A single arrival cue per region, canceled on the first step. Use the
+  // existing visible, clickable nodes so the cue cannot reveal a hidden fork.
+  const [arrival, setArrival] = useState({ region, position });
+  const atArrival = arrival.region === region && arrival.position?.x === position.x && arrival.position?.y === position.y;
+  useEffect(() => {
+    if (arrival.region !== region) setArrival({ region, position });
+    else if (arrival.position && !atArrival) setArrival({ region, position: null });
+  }, [region, position, arrival, atArrival]);
+  const lightTrail = atArrival && !debug && !completedFog && showMapMarkers &&
+    (region === "westrootTrail" || region === "crownDoorDen");
   const fogOpacity = completedFog ? visual.completedFogOpacity ?? 0.55 : 1;
   const fogPathWidth =
     visual.fogPathWidth || (visual.fogRadius || 8) * 1.7;
@@ -374,8 +385,8 @@ export function MapStage({
     <div
       data-testid="map-stage"
       data-visibility-mode={localLantern ? "local-lantern" : "exploration-fog"}
-      className={`painted-map-stage${localLantern ? " painted-map-stage--local-lantern" : ""}`}
-      style={{ aspectRatio: visual.aspectRatio }}
+      className={`painted-map-stage${localLantern ? " painted-map-stage--local-lantern" : ""}${lightTrail ? " trail-arrival" : ""}`}
+      style={{ aspectRatio: visual.aspectRatio, "--map-ratio": visual.aspectRatio } as CSSProperties}
     >
       {backgroundImage ? (
         <img
@@ -507,6 +518,8 @@ export function MapStage({
             title={`${node.meta.label} (${node.x}, ${node.y})`}
             data-map-node={`${node.x},${node.y}`}
             data-reachable={node.clickable ? "true" : "false"}
+            data-trail-step={lightTrail && !node.isPlayer && node.clickable && node.visible &&
+              !node.meta.blocked && (node.tile === "road" || node.tile === "floor") || undefined}
             aria-label={
               node.isPlayer
                 ? `Inspect ${node.meta.label}`

@@ -3,6 +3,7 @@ import { CHAPTER_1_STORY } from "../story/chapter1";
 export const BATTLE_REWARDS = {
   boar: {
     item: "bubblecap",
+    materials: [{ id: "boar_bristles", qty: 1 }],
     gold: 12,
     xp: 12,
     flagUpdate: { beatGateBattle: true },
@@ -20,6 +21,7 @@ export const BATTLE_REWARDS = {
   },
   cellarSkulk: {
     item: "trail_snack",
+    materials: [{ id: "treated_root_fiber", qty: 2 }],
     gold: 10,
     xp: 16,
     flagUpdate: { beatCellarSkulk: true },
@@ -27,6 +29,7 @@ export const BATTLE_REWARDS = {
     text: "Under the skulk's shell you find treated root fiber.",
   },
   cellarBoss: {
+    materials: [{ id: "seal_cloth", qty: 2 }],
     item: "healing_fizzpop",
     gold: 22,
     xp: 24,
@@ -35,6 +38,7 @@ export const BATTLE_REWARDS = {
     text: "As the guardian falls, forged seal-cloth tears free from its chains.",
   },
   roadwatcher: {
+    materials: [{ id: "seal_cloth", qty: 1 }, { id: "thorn_scraps", qty: 2 }],
     item: "pine_pitch_wax",
     extraItems: ["split_crown_slat"],
     gold: 18,
@@ -51,6 +55,7 @@ export const BATTLE_REWARDS = {
     text: "The watcher falls back, leaving thorn-scraps, seal-cloth, sticky pine-pitch wax, and a split false-sign slat. The bent crown mark on the slat looks less like loot than a key.",
   },
   roadwatcherHard: {
+    materials: [{ id: "seal_cloth", qty: 1 }, { id: "thorn_scraps", qty: 2 }],
     item: "pine_pitch_wax",
     extraItems: ["split_crown_slat"],
     gold: 22,
@@ -102,6 +107,7 @@ export const BATTLE_REWARDS = {
     text: "The hound drops low, panting, as the thorn collar cracks loose. Whatever the den trained it to guard, it is not guarding it now.",
   },
   westrootCargo: {
+    materials: [{ id: "sentry_plate", qty: 2 }],
     item: "healing_fizzpop",
     gold: 20,
     xp: 24,
@@ -128,6 +134,7 @@ export const BATTLE_REWARDS = {
     text: "The relay guard drops a shutter key and a chalked route tally. Someone reached this junction before you and prepared to stop whoever followed the mapped road. The Listening Mile remains open beyond him.",
   },
   underwayAmbushHard: {
+    materials: [{ id: "sentry_plate", qty: 1 }],
     item: "healing_fizzpop",
     gold: 18,
     xp: 24,
@@ -136,6 +143,7 @@ export const BATTLE_REWARDS = {
     text: "The relay guard falls and the false-paper sentry slumps into wax, route tags, and thorn cord. The construction detour delivered you to a prepared killing point, but it did not stop the road. The Listening Mile remains open beyond the junction.",
   },
   briarRelay: {
+    materials: [{ id: "sentry_plate", qty: 2 }],
     item: "healing_fizzpop",
     gold: 24,
     xp: 28,

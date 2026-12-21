@@ -263,12 +263,16 @@ export function getChapter5SceneParagraphs(state: Chapter5SaveState, companion?:
           : "A chair scrapes at the inner post below. From the top of your ladder, someone shifts their weight on the deck."
     ]; break;
     case "lanterns": paragraphs = !state.signalOfficerDefeated && !state.brackenDefeated ? [
-      state.mapWaypoint === "s04"
+      state.signalOfficerEngaged || state.signalOfficerAlarmStep
+        ? "This time the signal officer is watching the ladder. One hand rests on the lip of the brass speaking tube."
+        : state.mapWaypoint === "s04"
         ? "You draw close while the signal officer checks the wagons. A brass speaking tube is within his reach."
         : state.mapWaypoint === "s02"
           ? "You step off the ladder onto the open deck. The signal officer faces the yard, close enough to see anyone who touches the pane rack. A brass speaking tube is within his reach."
           : "The signal officer watches the yard, close enough to see anyone who touches the pane rack. A brass speaking tube is within his reach.",
-      "You can rush him while he faces the yard or climb back down. If you go for him, subdue him before he can call down to the inner post.",
+      state.signalOfficerEngaged || state.signalOfficerAlarmStep
+        ? "You can rush him or climb back down. The chance to creep up behind him is gone."
+        : "A wagon rattles over the cobbles below. For a moment you could match your steps to its wheels. Whether you creep up or rush him, you’ll have to stop him before he warns the inner post.",
     ] : [
       state.brackenDefeated
         ? "The signal officer has gone. Three shuttered lanterns stand along the west openings above the yard."

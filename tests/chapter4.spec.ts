@@ -1,4 +1,8 @@
+import { readScene } from "./helpers/readScene";
+import { desktopReview } from "./helpers/desktopReview";
 import { expect, test, type Page } from "@playwright/test";
+import { followStoryPages } from "./helpers/chapter5Rooms";
+test.beforeEach(async ({page}) => followStoryPages(page));
 import { readFileSync } from "node:fs";
 import {
   CHAPTER_4_CHOICE_IDS,
@@ -9,6 +13,8 @@ import {
 import { parseDiskSaveText, STORAGE_KEY } from "../src/game/save";
 import type { Flags, SavePayload } from "../src/game/types";
 import { choice, continueCheckpoint, openCheckedInFixture, scene } from "./helpers/saveFixtures";
+import { fitFieldGear } from "./helpers/fieldGear";
+import { getDerivedStats } from "../src/game/stats";
 
 function chapter4Checkpoint(
   flagOverrides: Flags,
@@ -92,6 +98,7 @@ test("defeat in the Root-Gnawer den returns Liam to the last free approach tile"
   const strike = battle.getByRole("button", { name: /^Strike/ });
   if (await strike.isEnabled()) { await strike.click(); await page.clock.runFor(1600); }
   await battle.getByRole("button", { name: "You Died • Return", exact: true }).click();
+  await desktopReview(page,"defeat");
   await page.getByRole("dialog", { name: "Defeat", exact: true }).getByRole("button", { name: "Continue", exact: true }).click();
   const saved = await page.evaluate(key => JSON.parse(localStorage.getItem(key)!), STORAGE_KEY);
   expect(saved.position).toEqual({ x: 3, y: 2 });
@@ -114,6 +121,7 @@ async function moveThroughSurveyDescent(page: Page, steps = SURVEY_STATION_ROUTE
 async function beginChapter4AtGatewright(page: Page) {
   await openCheckedInFixture(page, "Begin Chapter 4 Playtest");
   await expect(page.getByRole("dialog", { name: "The Westward Record" })).toBeVisible();
+  await readScene(page);
   await choice(page, CHAPTER_4_CHOICE_IDS.beginChapter).click();
   await expect(scene(page, CHAPTER_4_SCENE_IDS.lowerGateArrival)).toBeVisible();
   await expect(page.locator('[data-map-node="7,0"]')).toHaveAccessibleName("Inspect Westroot Lower Gate");
@@ -216,10 +224,11 @@ test("real Chapter 3 fixture reaches the Folded Map through the required Gatewri
   await expect(page.locator("[data-shop-sell-item]").first()).toBeVisible();
   await expect(page.locator('[data-shop-sell-item="cargo_transfer_tag"]')).toHaveCount(0);
   const equippedHelm = page.locator('[data-shop-sell-item="kettle_helm"]');
-  await expect(equippedHelm).toContainText("Equipped — you can remove it here before selling");
-  await equippedHelm.getByRole("button", { name: "Unequip here" }).click();
+  await equippedHelm.click();
+  await expect(page.getByTestId("shop-modal")).toContainText("Equipped — you can remove it here before selling");
+  await page.getByTestId("shop-modal").getByRole("button", { name: "Unequip here" }).click();
   await expect(page.getByTestId("shop-feedback")).toContainText("Kettle Helm is unequipped and ready to sell");
-  await expect(equippedHelm.getByRole("button", { name: /Sell/ })).toBeEnabled();
+  await expect(page.getByTestId("shop-modal").getByRole("button", { name: /Sell/ })).toBeEnabled();
   await page.getByRole("button", { name: "Close" }).click();
   await expect(scene(page, CHAPTER_4_SCENE_IDS.gatewrightOffer)).toBeVisible();
   await choice(page, CHAPTER_4_CHOICE_IDS.continueToMap).click();
@@ -260,12 +269,14 @@ test("Tasmine's full smithy buys and sells before the Underway", async ({ page }
   await beginChapter4AtGatewright(page);
 
   await choice(page, CHAPTER_4_CHOICE_IDS.openSmithy).click();
-  await page.locator('[data-shop-buy-item="gatewright_hookblade"]').getByRole("button").click();
+  await page.locator('[data-shop-buy-item="gatewright_hookblade"]').click();
+  await page.getByTestId("shop-transaction").click();
   await expect(page.getByText("Gold: 46", { exact: true })).toBeVisible();
   await expect(page.getByTestId("shop-feedback")).toContainText("Purchased Gatewright Hookblade for 32 gold. Owned: 1.");
   await expect(page.locator('[data-shop-buy-item="gatewright_hookblade"]')).toContainText("Owned ×1");
   await page.getByRole("tab", { name: "Sell" }).click();
-  await page.locator('[data-shop-sell-item="trail_snack"]').getByRole("button").click();
+  await page.locator('[data-shop-sell-item="trail_snack"]').click();
+  await page.getByTestId("shop-transaction").click();
   await expect(page.getByText("Gold: 48", { exact: true })).toBeVisible();
   await expect(page.getByTestId("shop-feedback")).toContainText("Sold Trail Snack for 2 gold. Remaining: 4.");
   await expect(page.locator('[data-shop-sell-item="trail_snack"]')).toContainText("×4");
@@ -346,10 +357,39 @@ test("Tasmine stocks only Westroot weapons and root-built armor", async ({ page 
   await expect(page.locator('[data-shop-buy-item="pebbleknock_hammer"]')).toHaveCount(0);
   await expect(page.locator('[data-shop-buy-item="giggleleaf_cloak"]')).toHaveCount(0);
   await expect(page.locator('[data-shop-buy-item="rootbread_charm"]')).toHaveCount(0);
-  await page.locator('[data-shop-buy-item="gatewright_passage_pike"]').getByRole("button").click();
+  await page.locator('[data-shop-buy-item="gatewright_passage_pike"]').click();
+  await page.getByTestId("shop-transaction").click();
   await expect(page.getByText("Gold: 48", { exact: true })).toBeVisible();
-  await page.locator('[data-shop-buy-item="gatewright_counterweight_maul"]').getByRole("button").click();
+  await page.locator('[data-shop-buy-item="gatewright_counterweight_maul"]').click();
+  await page.getByTestId("shop-transaction").click();
   await expect(page.getByText("Gold: 14", { exact: true })).toBeVisible();
+});
+
+for (const success of [true, false]) test(`817 binding keeps the guaranteed ambush warning (success=${success})`, async ({ page }) => {
+  await page.addInitScript(() => { Math.random = () => 0; });
+  const payload = chapter4Checkpoint({ underwayDetourDecisionMade: true, underwayDetourFollowed: true }, { x: 5, y: 1 });
+  payload.region = "underwayRoute817";
+  payload.player = fitFieldGear(payload.player, "briarproof_weave");
+  payload.player.baseStats.Grit = success ? 11 : 1;
+  await continueCheckpoint(page, payload);
+  await page.getByRole("button", { name: "Inspect", exact: true }).click();
+  await page.getByRole("button", { name: /pull a spare binding/ }).click();
+  await expect(page.getByTestId("map-status-overlay")).toContainText(success ? "Treated Root Fiber +1" : "HP −1");
+  await moveRight(page, 4);
+  await moveRight(page, 6);
+  await expect(choice(page, CHAPTER_4_CHOICE_IDS.prepareAmbush)).toBeVisible();
+});
+
+test("Whisperweave Padding makes a one-point difference at the blind junction", async ({ page }) => {
+  await page.addInitScript(() => { Math.random = () => 0; });
+  const payload = chapter4Checkpoint({ underwayDetourDecisionMade: true }, { x: 5, y: 2 });
+  payload.region = "underwayConvergence";
+  payload.player = fitFieldGear(payload.player, "whisperweave_padding");
+  payload.player.baseStats.Instinct += 10 - getDerivedStats(payload.player).Instinct;
+  await continueCheckpoint(page, payload);
+  await page.getByRole("button", { name: "Inspect", exact: true }).click();
+  await expect(page.getByTestId("map-status-overlay")).toContainText("Whisperweave Padding +1");
+  await expect(page.getByRole("button", { name: "Move to Concealed Briar Ambush" })).toBeVisible();
 });
 
 test("posted detour choice occurs at the far side of the first map and commits to one exclusive route map", async ({ page }) => {
@@ -554,6 +594,7 @@ test("Listening Mile spaces Lio's trail across three lantern-dark travel beats",
   await moveRight(page, 9);
   await expect(scene(page, CHAPTER_4_SCENE_IDS.relayArrival)).toBeVisible();
   await expect(page.getByTestId("dialogue-scene-image")).toHaveAttribute("src", /briar-relay-post-approach-scene-v01/);
+  await readScene(page);
   await choice(page, CHAPTER_4_CHOICE_IDS.enterRelayPost).click();
   await page.getByTestId("move-right").click();
   await expect(scene(page, CHAPTER_4_SCENE_IDS.royalProgressBroadside)).toBeVisible();
@@ -593,18 +634,18 @@ test("captured Relay Post records expose the forged authority and Chapter 5 resc
 
   await page.getByTestId("move-right").click();
   await expect(scene(page, CHAPTER_4_SCENE_IDS.forgedAuthority)).toBeVisible();
-  await expect(scene(page, CHAPTER_4_SCENE_IDS.forgedAuthority)).toHaveAttribute("data-content-layout", "stacked");
-  await page.getByRole("button", {name: "Read ↓", exact: true}).click();
-  await expect(page.getByTestId("dialogue-copy")).toBeFocused();
+  await expect(scene(page, CHAPTER_4_SCENE_IDS.forgedAuthority)).toHaveAttribute("data-content-layout", "paged");
+  await expect(page.getByTestId("story-next")).toBeInViewport();
   await expect(page.getByTestId("dialogue-copy")).toBeInViewport();
   await expect(page.getByTestId("dialogue-scene-image")).toHaveAttribute(
     "src",
     /relay-forged-authority-scene-v01/,
   );
-  await expect(page.getByRole("dialog", { name: "Forged Authority" })).toContainText(
+  const order = await readScene(page);
+  expect(order).toContain(
     "One asks for better roads",
   );
-  await expect(page.getByRole("dialog", { name: "Forged Authority" })).toContainText("DELAY EVERY PETITION");
+  expect(order).toContain("DELAY EVERY PETITION");
   await choice(page, CHAPTER_4_CHOICE_IDS.inspectForgedOrder).click();
 
   await expect(page.locator('img.map-token-enemy[src*="briar-relay-guard"]')).toHaveCount(0);
@@ -616,17 +657,18 @@ test("captured Relay Post records expose the forged authority and Chapter 5 resc
   await expect(page.getByText(/Which way did they take Lio/).first()).toBeVisible();
   await page.getByTestId("move-down").click();
   await expect(scene(page, CHAPTER_4_SCENE_IDS.briarholdReveal)).toBeVisible();
-  await expect(scene(page, CHAPTER_4_SCENE_IDS.briarholdReveal)).toHaveAttribute("data-content-layout", "stacked");
+  await expect(scene(page, CHAPTER_4_SCENE_IDS.briarholdReveal)).toHaveAttribute("data-content-layout", "paged");
   await expect(page.getByTestId("dialogue-scene-image")).toHaveAttribute(
     "src",
     /briarhold-route-ledger-reveal-scene-v02/,
   );
   await expect(page.getByRole("dialog", { name: "Briarhold Waystation" })).toContainText("L.B. — COURIER — ALIVE");
-  await expect(page.getByRole("dialog", { name: "Briarhold Waystation" })).toContainText("with four others");
-  await expect(page.getByRole("dialog", { name: "Briarhold Waystation" })).toContainText(
+  const ledger = await readScene(page);
+  expect(ledger).toContain("with four others");
+  expect(ledger).toContain(
     "A lamp lies on its side across the westbound ledger",
   );
-  await expect(page.getByRole("dialog", { name: "Briarhold Waystation" })).not.toContainText(
+  expect(ledger).not.toContain(
     "not being carried to a known prison",
   );
   await expect(page.getByRole("dialog", { name: "Briarhold Waystation" })).toContainText("Briarhold Waystation");
@@ -636,11 +678,16 @@ test("captured Relay Post records expose the forged authority and Chapter 5 resc
 
 test("rectangular Folded Map supports two faces, many edge landings, and false and true two-fold routes", async ({ page }) => {
   test.slow();
+  await page.setViewportSize({width:1280,height:720});
   await openFoldedMapFromSurveyStation(page);
 
   const prototype = page.getByTestId("folded-map-prototype");
   const sheet = page.getByTestId("folded-map-sheet");
   await expect(page.getByRole("heading", { name: "The Folded Map" })).toBeVisible();
+  expect(await prototype.evaluate(e => e.scrollHeight - e.clientHeight)).toBe(0);
+  await expect(sheet).toBeInViewport({ ratio: 1 });
+  expect((await sheet.boundingBox())!.width).toBeCloseTo(804, 0);
+  await page.screenshot({path: test.info().outputPath("map-720.png")});
   await expect(page.getByText("One opaque map, printed differently on each side. Drag any edge inward to fold.", { exact: true })).toBeVisible();
   await expect(page.getByText("Look for agreement", { exact: true })).toHaveCount(0);
   await expect(page.getByText("Edden's clue", { exact: true })).toHaveCount(0);

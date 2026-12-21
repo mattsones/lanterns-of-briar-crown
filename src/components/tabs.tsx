@@ -1,4 +1,8 @@
+import { Swords, Shield, Sparkles } from "lucide-react";
+import "./companion.css";
 import { useState } from "react";
+import { inventoryGearRows } from "../game/equipmentCrafting";
+import { CopyIcons } from "./FittingIcon";
 import { COMPANION_OPTIONS } from "../data/companions";
 import { BATTLE_CONSUMABLES, ITEM_DB } from "../data/items";
 import { MAPS } from "../data/maps";
@@ -6,18 +10,18 @@ import { RECIPE_DB } from "../data/recipes";
 import {
   getCompanionAbilityCards,
   getCompanionCommandHint,
-  getCompanionCommandOptions,
+
 } from "../game/companions";
 import { titleCase } from "../game/format";
 import {
   canCraftRecipe,
-  getEquippedCount,
   getItemHighlights,
   itemFitsSlot,
 } from "../game/inventory";
 import { getCompanionXpTarget } from "../game/progression";
 import { Button, ItemIcon, Meter } from "./ui";
 import { CompanionPortrait } from "./CompanionPortrait";
+import { CompanionTrainingPanel } from "./CompanionTrainingPanel";
 import { RecipeDetails } from "./RecipeDetails";
 
 const hideCompletedKey = "briar.quests.hideCompleted";
@@ -104,147 +108,8 @@ export function QuestTab({ journal }) {
     </div>
   );
 }
-export function InventoryTab({
-  sections,
-  player,
-  companion,
-  equipItem,
-  setTab,
-  setEquipmentFocusSlot,
-  setPouchFocusSlot,
-  useFieldItem,
-}) {
-  return (
-    <div className="mt-3 space-y-4">
-      {[
-        ["Equipment", sections.equipment],
-        ["Consumables", sections.consumables],
-        ["Ingredients & Materials", sections.other],
-      ].map(([title, entries]) =>
-        entries.length ? (
-          <div
-            key={title}
-            className="rounded-3xl border border-white/10 bg-white/5 p-4"
-          >
-            <div className="mb-3 text-sm font-semibold">{title}</div>
-            <div data-testid="inventory-grid" className="grid gap-3">
-              {entries.map(([itemId, count]) => {
-                const item = ITEM_DB[itemId];
-                const equippedCount = getEquippedCount(player, itemId);
-                const isInPouch = Object.values(
-                  player.battlePouch || {},
-                ).includes(itemId);
-                const restorative = BATTLE_CONSUMABLES[itemId];
-                return (
-                  <div
-                    key={itemId}
-                    data-testid="inventory-item-card"
-                    className="rounded-2xl border border-white/10 bg-black/20 p-3"
-                  >
-                    <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
-                      <div className="flex min-w-0 items-start gap-3">
-                        <ItemIcon item={item} />
-                        <div className="min-w-0">
-                        <div className="font-medium">
-                          {item.name}{" "}
-                          <span className="text-xs text-white/60">
-                            x{count}
-                          </span>
-                          {equippedCount ? (
-                            <span className="ml-2 rounded-full bg-emerald-400/20 px-2 py-0.5 text-[10px] text-emerald-300">
-                              Equipped{" "}
-                              {equippedCount > 1 ? `(${equippedCount})` : ""}
-                            </span>
-                          ) : null}
-                          {isInPouch ? (
-                            <span className="ml-2 rounded-full bg-sky-400/20 px-2 py-0.5 text-[10px] text-sky-300">
-                              Pouch
-                            </span>
-                          ) : null}
-                        </div>
-                        <div className="mt-1 text-xs text-white/70">
-                          {item.description}
-                        </div>
-                        {getItemHighlights(item).map((line) => (
-                          <div
-                            key={line}
-                            className="mt-1 text-[11px] text-emerald-300/90"
-                          >
-                            {line}
-                          </div>
-                        ))}
-                        </div>
-                      </div>
-                      <div className="flex flex-wrap gap-2 sm:flex-col sm:items-stretch">
-                        {item.slot ? (
-                          <>
-                            <Button
-                              onClick={() => equipItem(itemId)}
-                              disabled={count - equippedCount <= 0}
-                            >
-                              Equip
-                            </Button>
-                            <Button
-                              onClick={() => {
-                                setTab("equipment");
-                                setEquipmentFocusSlot(
-                                  item.slot.startsWith("trinket")
-                                    ? "trinket1"
-                                    : item.slot,
-                                );
-                              }}
-                            >
-                              Manage
-                            </Button>
-                          </>
-                        ) : null}
-                        {item.type === "consumable" ||
-                        restorative ? (
-                          <>
-                            <Button
-                              aria-label={`Use ${item.name} on ${player.name}`}
-                              onClick={() => useFieldItem(itemId, "hero")}
-                              disabled={
-                                !!restorative && player.hp >= player.maxHp
-                              }
-                            >
-                              {restorative ? `Use on ${player.name}` : "Use"}
-                            </Button>
-                            {restorative?.allyTarget && companion.recruited ? (
-                              <Button
-                                aria-label={`Give ${item.name} to ${companion.name}`}
-                                onClick={() =>
-                                  useFieldItem(itemId, "companion")
-                                }
-                                disabled={companion.hp >= companion.maxHp}
-                              >
-                                Give to {companion.name}
-                              </Button>
-                            ) : null}
-                            {restorative ? (
-                              <Button
-                                onClick={() => {
-                                  setTab("pouch");
-                                  setPouchFocusSlot("slot1");
-                                }}
-                              >
-                                Pouch
-                              </Button>
-                            ) : null}
-                          </>
-                        ) : null}
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        ) : null,
-      )}
-    </div>
-  );
-}
+export { InventoryTab } from "./InventoryTab";
+
 export function EquipmentTab({
   player,
   focusSlot,
@@ -252,6 +117,7 @@ export function EquipmentTab({
   equipItemToSlot,
   unequipSlot,
 }) {
+  const gearRows = inventoryGearRows(player, Object.entries(player.inventory));
   return (
     <div className="mt-3 grid gap-4 lg:grid-cols-[0.95fr_1.05fr]">
       <div className="rounded-3xl border border-white/10 bg-white/5 p-4">
@@ -270,7 +136,9 @@ export function EquipmentTab({
                 {itemId ? (
                   <span className="flex items-center gap-2">
                     <ItemIcon item={ITEM_DB[itemId]} size="sm" />
-                    <span>{ITEM_DB[itemId].name}</span>
+                    <span>{ITEM_DB[itemId].name}
+                      <span className="block text-xs text-amber-200"><CopyIcons player={player} copyId={player.equipmentCrafting?.worn?.[slot]} /> {gearRows.find(row => row.id === itemId && row.equipped)?.label}</span>
+                    </span>
                   </span>
                 ) : (
                   "Empty"
@@ -298,19 +166,19 @@ export function EquipmentTab({
           </Button>
         </div>
         <div className="grid gap-3">
-          {(Object.entries(player.inventory) as [string, number][])
+          {gearRows
             .filter(
-              ([id, count]) =>
+              ({id, count}) =>
                 count > 0 && itemFitsSlot(ITEM_DB[id], focusSlot),
             )
-            .map(([id, count]) => {
+            .map(({id, count, copyId, label, equipped}) => {
               const item = ITEM_DB[id];
-              const already = player.equipment[focusSlot] === id;
-              const available =
-                count - getEquippedCount(player, id) + (already ? 1 : 0);
+              const already = player.equipment[focusSlot] === id && equipped > 0;
+              const available = count - equipped + (already ? 1 : 0);
               return (
                 <div
-                  key={id}
+                  key={copyId ?? id}
+                  data-gear-copy={copyId}
                   className="rounded-2xl border border-white/10 bg-black/20 p-3"
                 >
                   <div className="flex justify-between gap-3">
@@ -320,10 +188,11 @@ export function EquipmentTab({
                       <div className="font-medium">
                         {item.name}
                       </div>
+                      {label && <div className="mt-1 text-xs text-amber-200"><CopyIcons player={player} copyId={copyId} /> {label}</div>}
                       <div className="mt-1 text-xs text-white/70">
                         {item.description}
                       </div>
-                      {getItemHighlights(item).map((line) => (
+                      {getItemHighlights(item, player, focusSlot).map((line) => (
                         <div
                           key={line}
                           className="mt-1 text-[11px] text-emerald-300/90"
@@ -337,7 +206,7 @@ export function EquipmentTab({
                       </div>
                     </div>
                     <Button
-                      onClick={() => equipItemToSlot(id, focusSlot)}
+                      onClick={() => equipItemToSlot(id, focusSlot, copyId)}
                       disabled={already || available <= 0}
                     >
                       {already
@@ -439,119 +308,54 @@ export function PouchTab({ player, focusSlot, setFocusSlot, assign, clear }) {
     </div>
   );
 }
-export function CompanionTab({ companion, setCompanion, flags }) {
+export function CompanionTab({ companion, setCompanion, flags, canSpecialize, onSpecialize }) {
+  const xpTarget = getCompanionXpTarget(companion.id, companion.level);
+  if (!companion.recruited || !COMPANION_OPTIONS[companion.id]) return (
+    <section className="ally-empty">
+      <h3>Who will walk with you?</h3>
+      <p>Talk to the travelers at the inn in Bramblecross. You can invite one to join you.</p>
+      <div className="ally-layout">
+        {Object.values(COMPANION_OPTIONS).map(o => (
+          <CompanionPortrait key={o.id} companion={o} className="ally-portrait">
+            <small>{o.role}</small><h3>{o.name}</h3><p>{o.description}</p>
+          </CompanionPortrait>
+        ))}
+      </div>
+    </section>
+  );
+  const icons = { Attack: Swords, Defend: Shield, Support: Sparkles };
   return (
-    <div className="mt-3 grid gap-4 lg:grid-cols-[0.95fr_1.05fr]">
-      <div className="rounded-3xl border border-white/10 bg-white/5 p-4">
-        <div className="mb-3 text-sm font-semibold">Active Companion</div>
-        {companion.recruited ? (
-          <div className="space-y-4">
-            <div className="flex items-center gap-4 rounded-2xl border border-white/10 bg-black/20 p-4">
-              <CompanionPortrait companion={companion} className="h-24 w-24" />
-              <div className="min-w-0">
-                <div className="text-lg font-semibold">{companion.name}</div>
-                <div className="text-sm text-emerald-300">
-                  {companion.role} • Lv {companion.level || 1}
-                </div>
-              </div>
-            </div>
-            <Meter
-              value={companion.hp}
-              max={companion.maxHp}
-              label={`${companion.name} HP`}
-              colorClass="bg-rose-400"
-            />
-            <label className="block">
-              <span className="mb-2 block text-xs font-semibold uppercase tracking-wide text-white/55">
-                Battle order
-              </span>
-              <select
-                aria-label="Companion battle order"
-                className="w-full rounded-2xl border border-white/10 bg-black/20 px-3 py-2"
-                value={companion.command}
-                onChange={(e) =>
-                  setCompanion((c) => ({ ...c, command: e.target.value }))
-                }
-              >
-                {getCompanionCommandOptions(companion).map((option) => (
-                  <option
-                    key={option.value}
-                    value={option.value}
-                    className="bg-slate-900"
-                  >
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <div
-              data-testid="companion-command-preview"
-              className="rounded-2xl border border-emerald-300/20 bg-emerald-400/10 p-3 text-sm text-white/80"
-            >
-              <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-emerald-300">
-                Will use in battle
-              </div>
-              {getCompanionCommandHint(companion)}
-            </div>
-            <div className="rounded-2xl border border-white/10 bg-black/20 p-3 text-sm">
-              Companion XP: {companion.xp || 0} /{" "}
-              {getCompanionXpTarget(
-                flags.companionChoice,
-                companion.level || 1,
-              ) || "Max"}
-            </div>
-          </div>
-        ) : (
-          <div className="rounded-2xl border border-white/10 bg-black/20 p-4 text-sm text-white/75">
-            No companion is currently traveling with you.
-          </div>
-        )}
-      </div>
-      <div className="rounded-3xl border border-white/10 bg-white/5 p-4">
-        <div className="mb-3 text-sm font-semibold">
-          Abilities by Battle Order
+    <div className="ally-layout">
+      <CompanionPortrait companion={companion} className="ally-portrait">
+        <small>{companion.role} • Lv {companion.level}</small>
+        <h3>{companion.name}</h3>
+        <p>{COMPANION_OPTIONS[companion.id].description}</p>
+        <Meter label="Health" value={companion.hp} max={companion.maxHp} colorClass="bg-emerald-300" />
+        <p className="ally-xp">Companion XP: {companion.xp}{xpTarget ? " / " + xpTarget : " · Maximum level"}</p>
+        <div className="h-2 overflow-hidden rounded-full bg-black/40">
+          <div className="h-full bg-sky-400" style={{width: (xpTarget ? companion.xp / xpTarget * 100 : 100) + "%"}} />
         </div>
-        {companion.recruited ? (
-          <div className="space-y-3">
-            {getCompanionAbilityCards(companion).map((a) => (
-              <div
-                key={a.name}
-                aria-current={a.command === companion.command ? "true" : undefined}
-                className={`rounded-2xl border p-3 ${
-                  a.command === companion.command
-                    ? "border-emerald-300/40 bg-emerald-400/10"
-                    : "border-white/10 bg-black/20"
-                }`}
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="font-medium">{a.name}</div>
-                  <div className="rounded-full bg-white/10 px-2 py-1 text-xs font-semibold uppercase tracking-wide text-emerald-200">
-                    {a.commandLabel}
-                  </div>
-                </div>
-                <div className="mt-1 text-sm text-white/75">
-                  {a.description}
-                </div>
+      </CompanionPortrait>
+      <section className="ally-panel" role="group" aria-label="Companion battle order">
+        <h3>Battle orders</h3>
+        {getCompanionAbilityCards(companion).map(a => {
+          const active = a.command === companion.command;
+          const Icon = icons[a.commandLabel];
+          return (
+            <button key={a.command} className="ally-order" aria-pressed={active}
+              data-testid={active ? "companion-command-preview" : undefined}
+              onClick={() => setCompanion(c => ({...c, command:a.command}))}>
+              <span><Icon aria-hidden="true" /></span>
+              <div>
+                <small>{a.commandLabel}{active && " · Active"}</small>
+                <strong>{a.name}</strong><p>{a.description}</p>
               </div>
-            ))}
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {Object.values(COMPANION_OPTIONS).map((o) => (
-              <div key={o.id} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-black/20 p-3">
-                <CompanionPortrait companion={o} className="h-16 w-16" />
-                <div className="min-w-0">
-                  <div className="font-medium">{o.name}</div>
-                  <div className="text-sm text-emerald-300">{o.role}</div>
-                  <div className="mt-1 text-sm text-white/75">
-                    {o.description}
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+            </button>
+          );
+        })}
+        <p>{companion.hp > 0 ? "You can change orders during your turn in battle without spending an action." : getCompanionCommandHint(companion)}</p>
+      </section>
+      <CompanionTrainingPanel key={companion.id + companion.level} companion={companion} canSpecialize={canSpecialize} onSpecialize={onSpecialize} />
     </div>
   );
 }

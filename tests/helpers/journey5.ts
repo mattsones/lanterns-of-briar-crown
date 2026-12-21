@@ -1,11 +1,13 @@
+import { desktopReview } from "./desktopReview";
 import { expect, type Page } from "@playwright/test";
-import { continueToChapter5Room } from "./chapter5Rooms";
+import { continueToChapter5Room, followStoryPages } from "./chapter5Rooms";
 import { journeyActions } from "./journeyActions";
 import { choice } from "./saveFixtures";
 
 // Walk the quiet route with the party and inventory carried over from the Relay.
 // No save imports, reloads, altered rolls or assumptions about the current level.
 export async function journey5(page: Page) {
+  await followStoryPages(page);
   const { button, tick, grow, fight } = journeyActions(page);
   const action = (id: string) => choice(page, "ch5-" + id);
   const take = async (...ids: string[]) => {
@@ -17,15 +19,19 @@ export async function journey5(page: Page) {
       if (await loot.isVisible()) await loot.click();
     }
   };
+  const finishPages = () => expect(page.getByTestId("ch5-next").and(page.locator(":enabled"))).toBeHidden();
   const back = async () => {
+    await finishPages();
     if (await action("hub-wait").isVisible()) await take("hub-wait");
     await page.keyboard.press("Escape");
   };
   const go = async (...rooms: string[]) => {
     for (const room of rooms) {
+      await finishPages();
       if (await action("hub-wait").isVisible()) await back();
       await page.locator(`[data-ch5-map-node="${room}"]`).click();
       await continueToChapter5Room(page, room);
+      await finishPages();
       await tick();
       const loot = button(/^Loot found/);
       if (await loot.isVisible()) await loot.click();
@@ -39,7 +45,7 @@ export async function journey5(page: Page) {
   await grow();
   await page.getByTestId("open-adventure-menu").click();
   await button("Companion").click();
-  await page.getByLabel("Companion battle order").selectOption("Defend Me");
+  await page.getByLabel("Companion battle order").getByRole("button",{name:/^Defend/}).click();
   await button("Close Adventure Menu").click();
   await take("follow-bearings", "hero-watch", "cross-ridge", "scout-water", "recover");
   await back();
@@ -49,6 +55,7 @@ export async function journey5(page: Page) {
   await go("landing");
   await back();
   await go("hub", "ledger");
+  await desktopReview(page,"briarhold");
   await inspect();
   await take("resolve-ledger", "secure-ledger", "approach-writing-desk", "free-clerk",
     "take-ledger", "take-instruction", "read-chart");
@@ -146,6 +153,7 @@ export async function journey5(page: Page) {
   await back();
   await go("crown", "grille", "door", "hub", "workshop");
   await inspect();
+  await finishPages();
   if (await action("workshop-surrender").isVisible()) await take("workshop-surrender");
   await take("free-workshop-porter");
   await back();

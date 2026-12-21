@@ -1,0 +1,79 @@
+.bench {color:#f6f1e7;font-size:15px}
+.bench button,.bench-material {display:flex;align-items:center;gap:12px;padding:10px 14px;text-align:left}
+.bench button {background:#ffffff06;border:1px solid #ffffff26;border-radius:13px;cursor:pointer;font-weight:600}
+.bench button:hover:enabled,.bench button:focus-visible {border-color:#efc882;background-color:#ffffff10}
+.bench button:disabled {opacity:.55;cursor:default}
+.bench button[aria-pressed=true],.bench-result {background:linear-gradient(105deg,#24493e,#183836);border-color:#79c9a4}
+.bench small {display:block;color:#b8cacc;font-size:13px;font-weight:400}
+.bench-types,.bench-layout,.bench-methods,.bench-slots {display:grid;gap:10px}
+.bench-types {grid-template-columns:repeat(4,1fr);margin-bottom:14px}
+.bench-layout {grid-template-columns:36% 1fr;gap:16px}
+.bench aside,.bench section,.bench dialog {background:#14262e;border:1px solid #ffffff24;border-radius:18px;padding:18px}
+.bench aside {background:radial-gradient(ellipse at 50% 26%,#51452870,transparent 58%),#102128}
+.bench .bench-portrait {position:relative;width:100%;border-color:transparent;flex-direction:column;text-align:center;background:none;color:#a4e2c9;font-size:14px;font-weight:400;margin-bottom:12px;padding-top:20px}
+.bench-change {position:absolute;right:0;top:0;border-radius:18px;padding:4px 11px;background:#332d22;border:1px solid #bb995f;color:#ffdfa7;font-size:13px;font-weight:600;z-index:1}
+.bench .bench-art {width:156px;height:156px;background:transparent;border-radius:50%;box-shadow:0 0 0 6px #d9b3620d;font-size:54px}
+.bench-art img {filter:drop-shadow(0 8px 6px #0009);transform:rotate(14deg)}
+.bench strong,.bench h3 {display:block;font:600 25px/1.2 Georgia,serif;color:#fff1cf;margin:5px 0}
+.bench h3 {font-size:29px}
+.bench section>small,.bench-portrait small {text-transform:uppercase;letter-spacing:.13em;color:#e5c487;font-size:11px;font-weight:600}
+.bench p {margin:10px 0 16px;color:#d3dfde}
+.bench-result {padding:10px;border-radius:12px}
+.bench-plus {display:grid;place-items:center;border:1px dashed #d2bb8a80;border-radius:12px;width:38px;height:38px;font-size:21px;color:#ddc28c}
+.bench-material {border-bottom:1px solid #ffffff19;padding-left:0}
+.bench b {margin-left:auto;color:#a6edcd}
+.bench-methods {grid-template-columns:1fr 1fr}
+.bench-methods button {display:block;text-align:center;color:#c2f3d7;background:#254845;border-color:#4c8d78;padding:12px 4px}
+.bench-methods button+button {background:#433723;border-color:#9f814e;color:#ffe1a3}
+.bench-methods small {color:inherit;margin-top:4px}
+.bench dialog {margin:auto;width:min(440px,92vw);border-color:#bb995f;color:inherit;max-height:88vh;overflow:auto}
+.bench dialog::backdrop {background:#030b11c9}
+.bench dialog>button {width:100%;margin-top:9px}
+@media(max-width:760px){
+  .bench-types {gap:4px}
+  .bench-types button {flex-direction:column;padding:6px 0;font-size:12px;gap:4px}
+  .bench-types small {display:none}
+  .bench-layout {grid-template-columns:1fr;gap:8px}
+  .bench aside,.bench section {padding:10px}
+  .bench .bench-portrait {flex-direction:row;text-align:left;padding:8px 0;font-size:12px}
+  .bench .bench-art {width:60px;height:60px}
+  .bench-portrait small {padding-right:88px;font-size:9px}
+  .bench-change {font-size:11px;padding:3px 6px}
+  .bench strong {font-size:19px}
+  .bench-slots {grid-template-columns:1fr 1fr;gap:5px}
+  .bench-slots button {font-size:12px;gap:5px;padding:6px}
+  .bench-plus {width:25px;height:30px}
+  .bench-methods button {font-size:13px}
+}
+.bench-shop>div:first-child>div>div:first-child {width:58px;height:58px}
+.bench-shop [role=tab][aria-selected=true] {background:#433723;border-color:#9f814e;color:#ffe1a3}
+.bench .bench-short {color:#ffc78c}
+.bench-recipes {display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.bench-recipes button {font-size:14px;padding:8px 10px}
+.bench-substitute {display:flex;gap:9px;align-items:center;cursor:pointer;color:#ffdfa7;font-size:13px;margin:10px 0}
+.bench-substitute input {accent-color:#79c9a4;width:17px;height:17px;flex:none}
+.bench-slots button {min-width:0;overflow-wrap:anywhere}
+.bench-material+button {margin-top:8px;color:#ffdfa7}
+.bench-material img {filter:brightness(1.35)}
+@media(min-width:761px) and (max-height:800px){
+  .bench-shop {margin:0 auto;padding:12px}
+  .bench-shop>div {margin-bottom:8px}
+  .bench .bench-art {width:116px;height:116px}
+  .bench aside,.bench section {padding:12px}
+  .bench .bench-portrait {padding:10px 0 0;gap:5px}
+}
+
+.shop-scene{isolation:isolate;background:#0c171ef2}
+.shop-scene::before{content:"";position:fixed;inset:-14px;z-index:-1;background:linear-gradient(#07161c80,#08131bdd),var(--shop-art) center/cover;filter:blur(9px)}
+.shop-banner{padding:16px 20px;border-radius:18px;border-bottom:1px solid #deb66c66;background:linear-gradient(90deg,#0e1b21 12%,#0e1b21ed 36%,#0e1b2144 69%,#0e1b21ec 96%),var(--shop-art) 88% 26%/70% auto no-repeat}
+.shop-banner small{color:#dfbc7d;letter-spacing:.17em;text-transform:uppercase;font:600 11px "Segoe UI",sans-serif}
+.shop-banner .shop-name{font:normal clamp(22px,2.4vw,36px)/1.15 Georgia,serif;color:#fff0ce;text-shadow:0 2px 4px #000}
+@media(max-width:650px){.shop-banner{padding:10px;gap:6px;background-size:auto,100% auto}.shop-banner small{font-size:9px}.shop-banner .shop-name{font-size:20px}}
+@media(min-width:761px) and (max-height:800px){
+  .shop-scene{padding:6px 12px}
+  .bench-shop .shop-banner{padding:6px 16px}
+  .bench-shop .shop-name{font-size:26px}
+  .bench-types{margin-bottom:8px}
+  .bench-types button,.bench-material,.bench-methods button{padding-block:5px}
+  .bench section p{margin-block:6px}
+}

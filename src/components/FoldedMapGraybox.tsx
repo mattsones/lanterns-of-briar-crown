@@ -1,3 +1,4 @@
+import "./foldedMap.css";
 import {
   useRef,
   useState,
@@ -561,10 +562,10 @@ export function FoldedMapGraybox({ flags, setFlags, close, onTraceOutcome, onCon
         data-testid="folded-map-prototype"
         data-fold-configuration={configurationLabel}
         data-trace-outcome={traceOutcome || "untraced"}
-        className="max-h-[96vh] w-full max-w-7xl overflow-y-auto rounded-[1.75rem] border border-amber-200/20 bg-slate-950 p-4 text-white shadow-2xl sm:p-6"
+        className="folded-map-panel max-h-[96vh] w-full max-w-7xl overflow-y-auto rounded-[1.75rem] border border-amber-200/20 bg-slate-950 p-4 text-white shadow-2xl sm:p-6"
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
+          <div className="folded-map-heading">
             <div className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-200/70">Dusty waykeeper table · three shutter marks</div>
             <h2 id="folded-map-title" className="mt-1 font-serif text-2xl font-semibold sm:text-3xl">The Folded Map</h2>
             <p className="mt-2 max-w-4xl text-sm leading-6 text-white/65">One opaque map, printed differently on each side. Drag any edge inward to fold.</p>
@@ -572,8 +573,8 @@ export function FoldedMapGraybox({ flags, setFlags, close, onTraceOutcome, onCon
           {!solved ? <Button data-choice-id={CHAPTER_4_CHOICE_IDS.close} onClick={close}>Close</Button> : null}
         </div>
 
-        <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1fr)_21rem]">
-          <div className={`relative rounded-3xl border bg-[#211b14] p-3 transition-all sm:p-5 ${tracePresentation ? tracePresentation.panelClass : "border-amber-100/15"}`}>
+        <div className="folded-map-board mt-4 grid gap-4 xl:grid-cols-[minmax(0,1fr)_21rem]">
+          <div className={`folded-map-paper relative rounded-3xl border bg-[#211b14] p-3 transition-all sm:p-5 ${tracePresentation ? tracePresentation.panelClass : "border-amber-100/15"}`}>
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-50/65">
               <span>{configuration.side === "front" ? "Survey face" : "Road-crew face"} up</span>
               <span data-testid="fold-count">{foldCount}/{maxFolds} folds</span>

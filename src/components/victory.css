@@ -1,0 +1,39 @@
+.victory-panel {
+  width:min(100%,41rem); max-height:94dvh; display:flex; flex-direction:column;
+  background:linear-gradient(145deg,#1b3036,#0e1c25); color:#f7eddd;
+  border-radius:1.35rem; border:1px solid #e1c38552; box-shadow:0 1rem 4rem #0006;
+  overflow:hidden; outline:none;
+}
+.victory-panel.with-art {width:min(100%,60rem)}
+.victory-story .rewards {padding:1rem 0 0}
+.victory-story .rewards-items {gap:0}
+@media(min-width:768px) {
+  .victory-story {align-items:start}
+  .victory-story > div:first-child {position:sticky;top:.5rem}
+}
+.victory-panel header {background-position:center; background-size:cover; padding:1.15rem 1.5rem}
+.victory-panel h2 {font:normal 2rem/1.2 Georgia,serif; color:#fff0cd; margin-top:.25rem}
+.victory-panel small {display:block; color:#f4ce8d; font-size:.76rem; letter-spacing:.13em; text-transform:uppercase; font-weight:700}
+.victory-panel [data-testid=dialogue-choices] {margin:0; padding:.85rem 1.4rem; border:0}
+.victory-panel [data-testid=dialogue-choices] button:only-child {
+  text-align:center; background:linear-gradient(#ffe4ac,#d9aa62);color:#332510;border-color:#ffe4af;font-weight:650
+}
+.victory-panel [data-testid=dialogue-choices] button:only-child:hover {filter:brightness(1.07)}
+.rewards {padding:1rem 1.4rem 0}
+.rewards-gains {display:flex; flex-wrap:wrap; justify-content:space-between; gap:.5rem; color:#a6e7c5}
+.rewards-gains strong {overflow-wrap:anywhere}
+.rewards small {padding-top:.9rem; border-top:1px solid #e1c38538; margin-top:.9rem}
+.rewards-items {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr)); gap:.6rem}
+.rewards-row {display:flex; align-items:center; gap:.8rem; border-radius:.8rem; padding:.6rem .85rem; background:#07182166; margin-top:.45rem}
+.rewards-row b {color:#fff0cd; font:normal 1.16rem Georgia,serif}
+.rewards-row p {color:#c0d4d2; font-size:.9rem}
+.rewards-row strong {margin-left:auto; white-space:nowrap; color:#f4ce8d}
+.rewards.compact {display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:.7em; padding:0 0 .7em}
+.rewards.compact .rewards-gains {gap:1em; justify-content:center}
+.rewards.compact .rewards-items {display:flex; flex-wrap:wrap}
+.rewards.compact .rewards-row {padding:.25em .65em; margin:0}
+@media(max-width:640px) {
+  .victory-panel header,.rewards,.victory-panel [data-testid=dialogue-choices] {padding:.85rem}
+  .victory-panel h2 {font-size:1.55rem}
+  .rewards-items {gap:0}
+}

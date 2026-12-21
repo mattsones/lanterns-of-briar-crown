@@ -1,4 +1,7 @@
+import { getChapter5PaintedLayout } from "./data/chapter5Maps";
+import { defendRound, itemHeal, moonmintHeal, weaponFitting } from "./game/equipmentEffects";
 import { reviewTools } from "./game/reviewTools";
+import { equipGearCopy, hasEquippedRecipe, rootboundGripReduction, sellGearCopy, syncGear, unequipGearSlot } from "./game/equipmentCrafting";
 import { sceneMusic, useSoundtrack } from "./game/useSoundtrack";
 import { buildHeroMoves } from "./game/heroMoves";
 import { applyHeroGrowth, growthHpGain } from "./game/growth";
@@ -6,6 +9,8 @@ import { contact, contactOdds, shakenPenalty } from "./game/contact";
 import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import {
   AdventureStatusRail,
+  AdventureHeader,
+  useDesktopAdventure,
   AdventureWorkspace,
   CharacterWorkspace,
   MobileAdventureBar,
@@ -20,14 +25,11 @@ import { applyChapter5ProgressRewards, applyChapter5Rest, brewChapter5SilverFizz
 import { CHAPTER_5_CHECKS } from "./story/chapter5";
 import { getChapter5EntryErrors } from "./game/chapter5";
 import { getBriarholdCompanionAbility, getBriarholdCompanionGuard, resolveBriarholdBossIntentEffects, shieldAssist } from "./game/chapter5Combat";
-import { Button, ItemIcon, MapMarkerToggle, Meter, Panel, StatBadge } from "./components/ui";
+import { Button, ItemIcon, MapMarkerToggle, Meter, Panel } from "./components/ui";
 import { getBattleReward } from "./data/battleRewards";
 import {
   BASE_STATS,
-  DEFAULT_HUMAN_HERITAGE_ID,
-  GENDERS,
   HERO_GROWTH_OPTIONS,
-  HUMAN_HERITAGES,
   RACES,
   STAT_ORDER,
   getHumanHeritage,
@@ -45,11 +47,11 @@ import { RECIPE_DB } from "./data/recipes";
 import { craftPlan } from "./game/crafting";
 import { SHOP_INVENTORIES } from "./data/shops";
 import { buildQuestJournal } from "./data/quests";
-import { HeroArtwork } from "./components/HeroArtwork";
+import { CharacterCreation, initialHeroForm } from "./components/CharacterCreation";
 import {
   damageBattleEnemy,
   readAttack,
-  signatureOpening,
+  attackGuard,
   getLivingEnemies,
   getSelectedBattleEnemy,
   prepareBattleEnemies,
@@ -74,7 +76,13 @@ import {
   resolveUnderwayDetour,
   resolveUnderwayAmbushDiscovery,
 } from "./game/chapter4";
-import { checkSummary, resolveRoll, resolveSkillCheck } from "./game/dice";
+import { CheckCompanion } from "./components/ui";
+import { rollWithDice as showRoll, useSkillDice } from "./components/SkillDice";
+import { checkSummary, resolveRoll } from "./game/dice";
+import { acknowledgeCompanionGrowth, awardCompanionMilestone, awardCompanionVictory } from "./game/companionGrowth";
+import { awardRescueMilestones } from "./game/companionMilestones";
+import { CompanionGrowthNotice, ClaspLessonNotice } from "./components/CompanionGrowthNotice";
+import { finishCompanionRest, trainedCommand } from "./game/companionTraining";
 import { getActiveGuestNpc } from "./game/guestNpcs";
 import {
   canCraftRecipe,
@@ -123,7 +131,7 @@ import {
   normalizeCompanionData,
   normalizePlayerData,
 } from "./game/state";
-import { addBonuses, formatBonuses, getDerivedStats } from "./game/stats";
+import { addBonuses, formatBonuses, getDerivedStats, syncEquipmentHp } from "./game/stats";
 import type { CompanionId, CompanionRoster, Flags, Player, Position, SavePayload } from "./game/types";
 import {
   CHAPTER_1_STORY,
@@ -472,20 +480,23 @@ function getMayorDialogue(flags) {
 }
 
 export default function LiamsGamePrototype() {
+  const desktopAdventure = useDesktopAdventure();
   const [screen, setScreen] = useState("title");
-  const [createForm, setCreateForm] = useState({
-    name: "Liam",
-    gender: GENDERS[0],
-    raceId: RACES[0].id,
-    humanHeritageId: DEFAULT_HUMAN_HERITAGE_ID,
-    appearanceId: "",
-  });
+  const [createForm, setCreateForm] = useState(initialHeroForm);
   const [player, setPlayer] = useState(null);
   const [region, setRegion] = useState("hearthhollow");
   const [position, setPosition] = useState(MAPS.hearthhollow.start);
   const previousPositionByRegionRef = useRef<Partial<Record<string, Position>>>({});
   const [visited, setVisited] = useState(buildDefaultVisited());
   const [companion, setCompanion] = useState(buildDefaultCompanion());
+  const rollWithDice: typeof showRoll = (stats, stat, dc, aid, onRoll) => showRoll(stats, stat, dc, aid, onRoll, companion);
+  // Delayed turns need to see any healing and revivals earlier this round.
+  const partyNow = useRef({player, companion});
+  partyNow.current = {player, companion};
+  const dismissCompanionGrowth = React.useCallback(() => setCompanion(acknowledgeCompanionGrowth), []);
+  const [lessonTeacher, setLessonTeacher] = useState(null);
+  const dismissClaspLesson = React.useCallback(() => setLessonTeacher(null), []);
+  const shareMilestone = (id: string, xp: number) => setCompanion(c => awardCompanionMilestone(c, id, xp));
   const [companionRoster, setCompanionRoster] = useState<CompanionRoster>({});
   const companionIsConscious = isCompanionConscious(companion);
   const companionPronouns = getCompanionPronouns(companion.id);
@@ -516,11 +527,6 @@ export default function LiamsGamePrototype() {
   const [battleItemsOpen, setBattleItemsOpen] = useState(false);
   const [qaResults, setQaResults] = useState([]);
   const [saveSlots, setSaveSlots] = useState(() => parseSaveSlotRecords());
-  const [saveNameDrafts, setSaveNameDrafts] = useState(() =>
-    Object.fromEntries(
-      parseSaveSlotRecords().map((slot) => [slot.id, slot.name || ""]),
-    ),
-  );
   const [saveModalMode, setSaveModalMode] = useState(null);
   const [levelUpPending, setLevelUpPending] = useState(null);
   const [foldedMapGrayboxOpen, setFoldedMapGrayboxOpen] = useState(false);
@@ -838,13 +844,31 @@ export default function LiamsGamePrototype() {
     setPlayer((prev) => ({ ...prev, checkpointLabel: label }));
     setToast(`Checkpoint reached: ${label}`);
   };
+  const finishRest = (hero, ally) => {
+    const result = finishCompanionRest(hero, ally);
+    if (result.lesson) setLessonTeacher(ally);
+    return result;
+  };
+  const restInTown = (inn: boolean) => {
+    const label = "Bramblecross Inn";
+    const rested = finishRest({ ...player, hp: player.maxHp, checkpointLabel: inn ? label : player.checkpointLabel },
+      inn && companion.recruited ? { ...companion, hp: companion.maxHp } : companion);
+    setPlayer(rested.player);
+    setCompanion(rested.companion);
+    if (inn) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(buildCurrentSavePayload("Checkpoint reached: " + label, rested.player, rested.companion)));
+      setToast("Checkpoint reached: " + label);
+    }
+  };
   const commitChapter5 = (next: Chapter5SaveState, resources: Chapter5Resources = {}) => {
     const foundSilverleaf = next.silverleafHarvested && !chapter5Ref.current.silverleafHarvested;
-    const defeatedTuskers = next.tuskersDefeated && !chapter5Ref.current.tuskersDefeated;
     const collectedEvidence = next.evidence.filter(id => !chapter5Ref.current.evidence.includes(id))
       .map(id => ({ id: CHAPTER_5_EVIDENCE_ITEMS[id], qty: 1 }));
-    const recovered = applyChapter5Rest(chapter5Ref.current, next, resources.player || player, resources.companion || companion);
-    const nextCompanion = recovered.companion;
+    const recovery = applyChapter5Rest(chapter5Ref.current, next, resources.player || player, resources.companion || companion);
+    const rested = (!chapter5Ref.current.postRescueRested && next.postRescueRested) ||
+      (!chapter5Ref.current.highTrailRested && next.highTrailRested);
+    const recovered = rested ? finishRest(recovery.player, recovery.companion) : recovery;
+    const nextCompanion = awardRescueMilestones(recovered.companion, chapter5Ref.current, next);
     next = rememberChapter5Scene(next, nextCompanion, chapter5Ref.current);
     next = rememberChapter5Beat(chapter5Ref.current, next, nextCompanion);
     const nextPlayer = { ...applyChapter5ProgressRewards(chapter5Ref.current, next, recovered.player), checkpointLabel: getChapter5AreaName(next) };
@@ -865,7 +889,6 @@ export default function LiamsGamePrototype() {
       flags: nextFlags, chapterId: 5, region: nextRegion, position: nextPosition };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
     if (foundSilverleaf) announce("You add Hesta's bundle of Silverleaf to your pack.", [{ id: "silverleaf", qty: CHAPTER_5_SILVERLEAF_HARVEST }]);
-    if (defeatedTuskers) announce("You gather the coarse bristles snagged on the fallen trunk.", [{ id: "tusker_bristles", qty: 1 }]);
     if (collectedEvidence.length) announce("You add the evidence to your pack.", collectedEvidence);
   };
   useEffect(() => {
@@ -1005,6 +1028,10 @@ export default function LiamsGamePrototype() {
       return "A chain drags somewhere deeper in the den. Mara goes still and points toward the next room.";
     return "From deeper in the signworks comes a dry scratch, scratch, scratch, like someone copying a road mark in the dark.";
   };
+  // Patrol choices can outlive the move or discovery that triggered them.
+  // Checkpoint the current party and roll when the player chooses to fight.
+  const concealmentAid = hasEquippedRecipe(player, "silentweave") ? { name: "Silentweave", bonus: 1 } : undefined;
+  const patrolBattleRef = useRef<(surprise: boolean) => void>(() => {});
   const advanceCrownDenThreat = () => {
     if (
       region !== "crownDoorDen" ||
@@ -1018,22 +1045,35 @@ export default function LiamsGamePrototype() {
     setFlags((f) => ({ ...f, crownDenAlertLevel: nextLevel }));
 
     if (nextLevel >= 4) {
-      setDialogue({
+      const confrontPatrol = (hide = flags.crownDenPatrolHide) => setDialogue({
         portrait: "!",
         portraitImage: crownDenPortraitImage(
           crownDenPatrolCaughtUpIcon,
           "Painted crossed sign slats showing the patrol catching up",
         ),
         name: "The Signworks Finds You",
-        text: `${getCrownDenAlertText(nextLevel)}\n\nTwo false-sign scratchers skitter out from opposite passages, their wooden claws stained with red wax.`,
+        text: hide ? hide.success
+          ? "You slip behind the sign rack. The scratchers hurry past, claws ticking over the boards. Both have their backs to you. You can strike first and slip past their defense."
+          : "One loose sign swings on its nail and taps you on the forehead. The scratchers turn at the sound."
+          : `${getCrownDenAlertText(nextLevel)}\n\nTwo false-sign scratchers skitter out from opposite passages, their wooden claws stained with red wax. There’s just enough room to hide behind the sign rack.`,
+        feedback: hide ? checkSummary(hide) : undefined,
         choices: [
           {
-            label: "Stand and fight.",
+            label: hide?.success ? "Ambush the patrol." : "Stand and fight.",
             effect: () => {
               setDialogue(null);
-              startBattle(buildEncounterEnemies("crownDenPatrol"), "crownDenPatrol");
+              patrolBattleRef.current(!!hide?.success);
             },
           },
+          ...(!hide ? [{
+            label: "Hide behind the sign rack to set an ambush. (Agility 10)",
+            check: { stat: "Agility", dc: 10, aid: concealmentAid?.bonus, aidName: concealmentAid?.name },
+            effect: () => {
+              const check = rollWithDice(derivedStats, "Agility", 10, concealmentAid);
+              setFlags(f => ({ ...f, crownDenPatrolHide: check }));
+              confrontPatrol(check);
+            },
+          }] : []),
           {
             label: "Run back to the threshold.",
             effect: () => {
@@ -1043,6 +1083,7 @@ export default function LiamsGamePrototype() {
           },
         ],
       });
+      confrontPatrol();
       return true;
     }
 
@@ -1317,6 +1358,9 @@ export default function LiamsGamePrototype() {
   useEffect(() => {
     if (screen !== "play" || !player) return;
     const handleKeyDown = (event) => {
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey ||
+          document.querySelector("dialog:modal") || foldedMapGrayboxOpen || levelUpPending ||
+          dialogue || battle || shopOpen || craftOpen || interiorScene || saveModalMode) return;
       const tagName = event.target?.tagName?.toLowerCase();
       const isTextEntry =
         ["input", "textarea", "select"].includes(tagName) ||
@@ -1324,15 +1368,7 @@ export default function LiamsGamePrototype() {
       if (isTextEntry) return;
       if (event.key === "m" || event.key === "M") {
         event.preventDefault();
-        if (
-          !dialogue &&
-          !battle &&
-          !shopOpen &&
-          !craftOpen &&
-          !interiorScene &&
-          !saveModalMode
-        )
-          setAdventureMenuOpen((open) => !open);
+        if (!event.repeat) setAdventureMenuOpen((open) => !open);
         return;
       }
       if (adventureMenuOpen) return;
@@ -1360,15 +1396,7 @@ export default function LiamsGamePrototype() {
       if (tagName === "button") return;
       if (event.key === "e" || event.key === "E" || event.key === "Enter") {
         event.preventDefault();
-        if (
-          !dialogue &&
-          !battle &&
-          !shopOpen &&
-          !craftOpen &&
-          !interiorScene &&
-          !saveModalMode
-        )
-          inspectTile(currentTile);
+        inspectTile(currentTile);
       }
     };
     window.addEventListener("keydown", handleKeyDown);
@@ -1386,6 +1414,8 @@ export default function LiamsGamePrototype() {
     interiorScene,
     saveModalMode,
     adventureMenuOpen,
+    foldedMapGrayboxOpen,
+    levelUpPending,
     flags,
     companion,
     chapter5.started,
@@ -1408,6 +1438,8 @@ export default function LiamsGamePrototype() {
       levelUpPending ||
       player.xp < target ||
       inCarriage ||
+      adventureMenuOpen ||
+      foldedMapGrayboxOpen ||
       dialogue ||
       battle ||
       shopOpen ||
@@ -1424,6 +1456,8 @@ export default function LiamsGamePrototype() {
     player?.xp,
     levelUpPending,
     inCarriage,
+    adventureMenuOpen,
+    foldedMapGrayboxOpen,
     dialogue,
     battle,
     shopOpen,
@@ -1661,7 +1695,7 @@ Deep breath. Am I really ready for this?`,
           label: flags.boarLure ? "Return to the edge of the square." : "Try to draw it away from town.",
           requirement: flags.boarLure ? undefined : "Charm Check DC 9",
           effect: () => {
-            const lure = flags.boarLure ?? resolveSkillCheck(derivedStats, "Charm", 9);
+            const lure = flags.boarLure ?? rollWithDice(derivedStats, "Charm", 9);
             if (!flags.boarLure) setFlags(f => ({ ...f, boarLure: lure }));
             setDialogue({
               portrait: "🐗",
@@ -2258,7 +2292,7 @@ Deep breath. Am I really ready for this?`,
       const alreadyAttempted = !!flags.cartTrackCheckAttempted;
       const check = alreadyAttempted
         ? null
-        : resolveSkillCheck(derivedStats, "Instinct", 10);
+        : rollWithDice(derivedStats, "Instinct", 10);
       const success = alreadyAttempted
         ? !!flags.cartTrackCheckSucceeded
         : !!check?.success;
@@ -2368,7 +2402,7 @@ ${success ? successText : failText}`,
               label: "Look for ownership marks.",
               requirement: "Instinct Check DC 10",
               effect: () => {
-                const check = resolveSkillCheck(derivedStats, "Instinct", 10);
+                const check = rollWithDice(derivedStats, "Instinct", 10);
                 setDialogue({
                   portrait: "🛒",
                   mapVignette: "lanternCart",
@@ -2447,7 +2481,7 @@ But one fresh mark cuts across the older names: a false crown seal, copied badly
             const alreadyAttempted = !!flags.shrineStudyAttempted;
             const check = alreadyAttempted
               ? null
-              : resolveSkillCheck(derivedStats, "Will", 10);
+              : rollWithDice(derivedStats, "Will", 10);
             const success = alreadyAttempted
               ? !!flags.shrineStudySucceeded
               : !!check?.success;
@@ -2501,6 +2535,18 @@ ${success ? "The marks settle into meaning as you trace them: water here, shelte
     });
   };
 
+  const fiberHazard = (stat: "Precision" | "Grit", dc: number, source: "thorns" | "splinters") => {
+    const check = rollWithDice(derivedStats, stat, dc);
+    if (check.success) {
+      gainItem(setPlayer, "treated_root_fiber", 1);
+      return checkSummary(check) + " · You tease the binding free. Treated Root Fiber +1.";
+    }
+    const protectedByCloak = hasEquippedRecipe(player, "briarproof_weave");
+    const damage = Math.min(protectedByCloak ? 1 : 2, Math.max(0, player.hp - 1));
+    setPlayer(p => ({ ...p, hp: p.hp - damage }));
+    return checkSummary(check) + ` · The binding snaps against the ${source}. ${protectedByCloak ? "Briarproof Weave softens the scrape. " : ""}HP −${damage}.`;
+  };
+
   const openRoadCacheDialogue = () => {
     if (flags.openedWildChest)
       return setDialogue({
@@ -2510,6 +2556,13 @@ ${success ? "The marks settle into meaning as you trace them: water here, shelte
         text: "The road cache is open and empty now, except for a cedar smell and a polite note reminding travelers not to store fish in shared emergency boxes again.",
         choices: [{ label: "Fair rule.", effect: () => setDialogue(null) }],
       });
+    const takeVest = (reach: boolean) => {
+      setFlags(f => ({ ...f, openedWildChest: true }));
+      gainItem(setPlayer, "briar_vest", 1);
+      setDialogue(null);
+      announce("You find a Briarweave Vest in the road cache." + (reach ? " " + fiberHazard("Precision", 10, "thorns") : ""),
+        [{ id: "briar_vest", qty: 1 }]);
+    };
     setDialogue({
       portrait: "📦",
       mapVignette: "lanternCache",
@@ -2518,14 +2571,12 @@ ${success ? "The marks settle into meaning as you trace them: water here, shelte
       choices: [
         {
           label: "Open the cache.",
-          effect: () => {
-            setFlags((f) => ({ ...f, openedWildChest: true }));
-            gainItem(setPlayer, "briar_vest", 1);
-            setDialogue(null);
-            announce("You find a Briarweave Vest in the road cache.", [
-              { id: "briar_vest", qty: 1 },
-            ]);
-          },
+          effect: () => takeVest(false),
+        },
+        {
+          label: "Take the gear and reach through the thorns for a spare binding. Risk up to 2 HP.",
+          requirement: "Precision Check DC 10",
+          effect: () => takeVest(true),
         },
         { label: "Leave it closed.", effect: () => setDialogue(null) },
       ],
@@ -2569,9 +2620,10 @@ ${success ? "The marks settle into meaning as you trace them: water here, shelte
           requirement: flags.readCellarMural ? undefined : "Wit Check DC 10",
           effect: () => {
             if (flags.readCellarMural) return setDialogue(null);
-            const check = resolveSkillCheck(derivedStats, "Wit", 10);
+            const check = rollWithDice(derivedStats, "Wit", 10);
             setPlayer((p) => ({ ...p, xp: p.xp + 6 }));
             setFlags((f) => ({ ...f, readCellarMural: true, cellarMuralUnderstood: check.success }));
+            if (check.success) shareMilestone("cellar-mural", 4);
             setDialogue({
               name: "Route Mural",
               portrait: "🧱",
@@ -2635,7 +2687,7 @@ ${success ? "The marks settle into meaning as you trace them: water here, shelte
           requirement: "Precision Check DC 10",
           effect: () => {
             setFlags((f) => ({ ...f, harvestedCellarFungus: true }));
-            const check = resolveSkillCheck(derivedStats, "Precision", 10);
+            const check = rollWithDice(derivedStats, "Precision", 10);
             const qty = check.success ? 2 : 1;
             gainItem(setPlayer, "bubblecap", qty);
             setDialogue({
@@ -2854,7 +2906,7 @@ ${success ? "The marks settle into meaning as you trace them: water here, shelte
             const alreadyAttempted = !!flags.briarCrownCheckAttempted;
             const check = alreadyAttempted
               ? null
-              : resolveSkillCheck(derivedStats, "Will", 11);
+              : rollWithDice(derivedStats, "Will", 11);
             const success = alreadyAttempted
               ? !!flags.briarCrownCheckSucceeded
               : !!check?.success;
@@ -3447,8 +3499,10 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
               label: "Rest briefly.",
               effect: () => {
                 setFlags((f) => ({ ...f, shelterRested: true }));
-                setPlayer((p) => ({ ...p, hp: Math.min(p.maxHp, p.hp + 8) }));
-                setCompanion((c) => (c.recruited ? { ...c, hp: Math.min(c.maxHp, c.hp + 8) } : c));
+                const rested = finishRest({ ...player, hp: Math.min(player.maxHp, player.hp + 8) },
+                  companion.recruited ? { ...companion, hp: Math.min(companion.maxHp, companion.hp + 8) } : companion);
+                setPlayer(rested.player);
+                setCompanion(rested.companion);
                 setToast("The shelter gives everyone a little steadiness. HP +8");
                 openShelterNookDialogue({ ...assumedFlags, shelterRested: true });
               },
@@ -3957,7 +4011,7 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
               label: CHAPTER_2_SCENE_COPY.crownDoorDen.collarKennel.labels.easeHound,
               requirement: "Heart Check DC 11",
               effect: () => {
-                const check = resolveSkillCheck(derivedStats, "Heart", 11);
+                const check = rollWithDice(derivedStats, "Heart", 11);
                 if (!check.success) {
                   setDialogue({
                     portrait: "link",
@@ -3984,6 +4038,7 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
                   crownDoorCollarsBroken: true,
                   crownDenHoundFreed: true,
                 }));
+                shareMilestone("kennel-hound", 8);
                 setPlayer((p) => ({ ...p, xp: p.xp + 6 }));
                 if (advanceCrownDenThreat()) return;
                 openCollarKennelDialogue({
@@ -4375,7 +4430,10 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
         eddensDrawingValidated: true,
         briarCrownWatchingWestroot: true,
       }));
-      if (!viewFlags.westrootGateOpened) setPlayer((p) => ({ ...p, xp: p.xp + 10 }));
+      if (!viewFlags.westrootGateOpened) {
+        setPlayer((p) => ({ ...p, xp: p.xp + 10 }));
+        shareMilestone("westroot-gate", 4);
+      }
       setDialogue({
         portrait: CHAPTER_2_SCENE_COPY.noHandleDoor.portrait,
         name: CHAPTER_2_SCENE_COPY.noHandleDoor.doorOpensName,
@@ -5094,7 +5152,11 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
         alt: "A Stonekin repairs a lantern shutter across Rootmarket from a Mossback baker's counter while guarded neighbors continue their morning work.",
       },
       text: viewFlags.chapterThreeClear
-        ? CHAPTER_3_FULL_SCENE_COPY.rootmarket.restoredRepeat
+        ? CHAPTER_3_FULL_SCENE_COPY.rootmarket.restoredRepeat + (
+            !viewFlags.metAuntieLume && !viewFlags.rootbreadLeadLearned && !viewFlags.rootbreadPromiseKept
+              ? "\n\nThe Mossback baker in Rootmarket may still have heard something about Lio."
+              : ""
+          )
         : viewFlags.splitHallDebateHeard
           ? CHAPTER_3_FULL_SCENE_COPY.rootmarket.debateRepeat
           : viewFlags.westrootHoldBellRung
@@ -5283,6 +5345,7 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
       [promiseFlag]: true,
     }));
     gainStoryItemOnce("witness_stone_rubbing");
+    if (!flags.witnessStoneSequenceSolved) shareMilestone("witness-stones", 6);
     setPlayer((p) => ({ ...p, xp: p.xp + 12 }));
     announce("Westroot renews the road promises together. XP +12", [
       { id: "witness_stone_rubbing", qty: 1 },
@@ -5484,13 +5547,27 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
     });
   };
 
+  // The dialogue can outlive the render that awarded cover. Checkpoint the latest evidence and roll.
+  const cargoBattleRef = useRef<() => void>(() => {});
   const openCargoEvidenceDialogue = (assumedFlags = {}) => {
     const viewFlags = { ...flags, ...assumedFlags };
     setDialogue({
       portrait: "▰",
       name: CHAPTER_3_SCENE_COPY.cargoSiding.name,
       text: CHAPTER_3_FULL_SCENE_COPY.cargoSiding.evidence,
+      feedback: !viewFlags.cargoAmbushPrepared && viewFlags.cargoCover
+        ? checkSummary(viewFlags.cargoCover) + (viewFlags.cargoCover.success
+          ? " · You settle behind a stout crate. Start the fight with 2 Guard." : " · A board creaks. The runner is watching the gap now.") : undefined,
       choices: [
+        ...(!viewFlags.cargoAmbushPrepared && !viewFlags.cargoCover ? [{
+          label: "Slip behind the crates for cover before confronting the runner. Gain 2 Guard on success.",
+          check: { stat: "Agility", dc: 11, aid: concealmentAid?.bonus, aidName: concealmentAid?.name },
+          effect: () => {
+            const cargoCover = rollWithDice(derivedStats, "Agility", 11, concealmentAid);
+            setFlags(f => ({ ...f, cargoCover }));
+            openCargoEvidenceDialogue({ ...assumedFlags, cargoCover });
+          },
+        }] : []),
         {
           label: "Call out whoever is hiding behind the crates.",
           effect: () =>
@@ -5503,13 +5580,7 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
                   label: "Fight the Briar Cargo Runner and Seal-Forged Sentry before he can escape.",
                   effect: () => {
                     setDialogue(null);
-                    startBattle(buildEncounterEnemies("westrootCargo"), "westrootCargo", {
-                      heroStarts: viewFlags.cargoAmbushPrepared ? true : undefined,
-                      heroGuard: viewFlags.cargoAmbushPrepared ? 4 : 0,
-                      openingLog: viewFlags.cargoAmbushPrepared
-                        ? "Your ledger work exposed the runner's escape route. Quill and two gatekeepers cover the service passage. The party starts ready, with 4 guard."
-                        : null,
-                    });
+                    cargoBattleRef.current();
                   },
                 },
                 { label: "Back away before the runner and sentry attack.", effect: () => setDialogue(null) },
@@ -5609,6 +5680,7 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
     setDialogue({
       portrait: "✿",
       name: CHAPTER_3_SCENE_COPY.closing.name,
+      pageBreaks: [2, 4],
       portraitName: "Noma Greenstill",
       sceneImage: {
         src: mossgardenClosingMarkScene,
@@ -5960,6 +6032,7 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
               portrait: "✨",
               name: CHAPTER_2_SCENE_COPY.westrootGate.completeName,
               text: CHAPTER_2_SCENE_COPY.westrootGate.completeText,
+              pageBreaks: [3, 6],
               sceneImage: {
                 src: westrootThresholdOpeningScene,
                 alt: CHAPTER_2_SCENE_COPY.westrootGate.completeSceneAlt,
@@ -6054,12 +6127,13 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
                   .filter(Boolean)
                   .join(" ");
 
-                setPlayer(restedPlayer);
-                setCompanion(restedCompanion);
+                const rested = finishRest(restedPlayer, restedCompanion);
+                setPlayer(rested.player);
+                setCompanion(rested.companion);
                 const payload = buildCurrentSavePayload(
                   "Checkpoint reached: Road Camp",
-                  restedPlayer,
-                  restedCompanion,
+                  rested.player,
+                  rested.companion,
                 );
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
                 setToast("Checkpoint reached: Road Camp");
@@ -6463,7 +6537,7 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
   const startBattle = (
     enemies,
     rewardKey,
-    options: { heroStarts?: boolean; heroGuard?: number; openingLog?: string | null; chapter5Profile?: Chapter5SaveState["bossProfile"]; signalOfficerAlarmStep?: Chapter5SaveState["signalOfficerAlarmStep"] } = {},
+    options: { heroStarts?: boolean; heroGuard?: number; surprise?: boolean; openingLog?: string | null; chapter5Profile?: Chapter5SaveState["bossProfile"]; signalOfficerAlarmStep?: Chapter5SaveState["signalOfficerAlarmStep"] } = {},
   ) => {
     const battleEnemies = prepareBattleEnemies(enemies);
     const firstEnemy = battleEnemies[0];
@@ -6479,9 +6553,11 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
       enemies: battleEnemies,
       selectedTargetId: firstEnemy.battleId,
       totalEnemies: battleEnemies.length,
+      round: 1,
       rewardKey,
       turn: heroStarts ? "hero" : "enemy",
-      heroGuard: options.heroGuard || 0,
+      heroGuard: (options.heroGuard || 0) + (hasEquippedRecipe(player,"sentry_browplate") ? 4 : 0),
+      surprise: !!options.surprise,
       heroAttackPenalty: 0,
       cooldowns: {},
       finished: false,
@@ -6491,9 +6567,10 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
       log: [
         `${battleEnemies.length} ${battleEnemies.length === 1 ? "enemy squares" : "enemies square"} up across the field.`,
         options.openingLog,
+        hasEquippedRecipe(player,"sentry_browplate") && "Sentry Browplate grants 4 opening Guard.",
         options.signalOfficerAlarmStep !== undefined
           ? options.signalOfficerAlarmStep === 0
-            ? `${player.name} moves first while the officer is facing the yard.`
+            ? `${player.name} moves first, before the officer can reach the tube.`
             : `${player.name} takes the next turn.`
           : options.heroStarts === true
           ? `${player.name} moves first because the ambush route is covered.`
@@ -6507,9 +6584,24 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
       saveGame(getRegionCheckpointLabel(region), approach || position);
     }
   };
+  cargoBattleRef.current = () => startBattle(buildEncounterEnemies("westrootCargo"), "westrootCargo", {
+    heroStarts: flags.cargoAmbushPrepared ? true : undefined,
+    heroGuard: flags.cargoAmbushPrepared ? 4 : flags.cargoCover?.success ? 2 : 0,
+    openingLog: flags.cargoAmbushPrepared
+      ? "Your ledger work exposed the runner's escape route. Quill and two gatekeepers cover the service passage. The party starts ready, with 4 guard."
+      : flags.cargoCover?.success ? "The crate shields your flank. You start with 2 Guard." : null,
+  });
+  patrolBattleRef.current = surprise => startBattle(
+    buildEncounterEnemies("crownDenPatrol"), "crownDenPatrol", surprise ? {
+      heroStarts: true, surprise: true,
+      openingLog: "You catch the patrol from behind. Your first attack ignores basic defense.",
+    } : {},
+  );
   const startChapter5Battle = (next: Chapter5SaveState) => {
     if (!next.pendingBattle) return;
     const current = chapter5Ref.current;
+    const approach = next.pendingBattle === "signalOfficer" && !current.pendingBattle && !current.signalOfficerEngaged
+      ? next.checks.signalSneak : undefined;
     if (!current.pendingBattle || !chapter5BattleRetreatRef.current) {
       chapter5BattleRetreatRef.current = {
         chapter5: getChapter5BattleRetreat(current, next.pendingBattle),
@@ -6518,8 +6610,10 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
       };
     }
     commitChapter5(next);
+    if (approach) setToast(checkSummary(approach) + (approach.success ? " · First strike ignores defense and dodge." : " · The officer turns to face you."));
     startBattle(buildChapter5BattleEnemies(next), `ch5-${next.pendingBattle}`, {
       heroStarts: next.pendingBattle === "signalOfficer" ? true : undefined,
+      surprise: !!approach?.success,
       signalOfficerAlarmStep: next.pendingBattle === "signalOfficer" ? next.signalOfficerAlarmStep : undefined,
       chapter5Profile: next.pendingBattle === "boss" ? next.bossProfile : null,
       openingLog: next.pendingBattle === "boss"
@@ -6529,7 +6623,10 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
           : next.pendingBattle === "officer"
             ? "You leave the crates and force the officer away from the captive's chair. Mara stays behind the copying bench as he shouts for help and reaches for his weapon."
             : next.pendingBattle === "signalOfficer"
-              ? ["The officer grabs a short baton and backs toward the speaking tube. Stop him before his second turn or he’ll warn the inner post.",
+              ? approach ? checkSummary(approach) + (approach.success
+                ? " · You reach him unseen. Your first strike ignores defense and dodge. Stop him before his second turn."
+                : " · Your heel scrapes the stone. He turns toward the speaking tube. Stop him before his second turn.")
+              : ["The officer grabs a short baton and backs toward the speaking tube. Stop him before his second turn or he’ll warn the inner post.",
                 "The officer has reached the speaking tube. Stop him before he calls down.",
                 "The officer has already warned the inner post. Subdue him to reach the controls."][next.signalOfficerAlarmStep]
             : next.pendingBattle === "workshop"
@@ -6565,6 +6662,14 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
       return target ? { ...prev, selectedTargetId: target.battleId } : prev;
     });
 
+  const recoverOnDefeat = (prev, nextEnemies) => {
+    const living = getLivingEnemies(prev.enemies).length;
+    const heal = moonmintHeal(player, prev.totalEnemies-living, living-getLivingEnemies(nextEnemies).length);
+    if (!heal) return [];
+    setPlayer(p => p.hp > 0 ? {...p,hp:Math.min(p.maxHp,p.hp+heal)} : p);
+    return ["Moonmint Cushioning restores up to " + heal + " HP."];
+  };
+
   const heroAttack = (skill) => {
     if (!battle || battle.turn !== "hero" || battle.finished) return;
     const target = getSelectedBattleEnemy(battle.enemies, battle.selectedTargetId);
@@ -6596,6 +6701,7 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
           ? {
               ...prev,
               heroGuard: Math.max(prev.heroGuard || 0, guard),
+              afterSignature: false,
               cooldowns: skill.cooldown
                 ? { ...(prev.cooldowns || {}), [skill.id]: skill.cooldown }
                 : prev.cooldowns,
@@ -6617,13 +6723,16 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
       target.name.toLowerCase().includes(term.toLowerCase()),
     );
     const bonusDamage = bonusVsApplies ? 2 : 0;
-    const breaksGuard = skill.guardBreak || signatureOpening(target, skill);
-    const guardPenalty = skill.pierce || breaksGuard || target.guardBroken ? 0 : 1;
+    const fitting = weaponFitting(player,skill.id,target.guard || 0,battle.afterSignature);
+    const guardRule = attackGuard(target, skill, fitting.strip);
+    const { breaksGuard } = guardRule;
+    const guardPenalty = battle.surprise || skill.pierce || breaksGuard || target.guardBroken ? 0 : 1;
     const attackPenalty = battle.heroAttackPenalty || 0;
+    const odds = contactOdds(target.traits.Agility, derivedStats.Precision, derivedStats.Instinct, skill.property, target.lastDodge);
+    const unobserved = battle.surprise && battle.rewardKey === "ch5-signalOfficer";
     const hit = contact(roll.total + bonusDamage + (target.followUp || 0),
-      contactOdds(target.traits.Agility, derivedStats.Precision, derivedStats.Instinct, skill.property, target.lastDodge),
-      Math.random(), skill.property);
-    const power = readAttack(target, skill.id, hit.power);
+      unobserved ? { ...odds, full: 0, partial: 0 } : odds, Math.random(), skill.property);
+    const power = readAttack(target, skill.id, hit.power + fitting.bonus);
     const assist = hit.dodged || breaksGuard ? 0 : shieldAssist(companion, target.guard, !!battle.chapter5Profile);
     const damage = hit.dodged ? 0 : Math.max(1, power - guardPenalty - attackPenalty) + assist;
     const healing = hit.dodged ? 0 : skill.healAlly || 0;
@@ -6632,7 +6741,8 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
       if (companionIsConscious) setCompanion(c => ({ ...c, hp: Math.min(c.maxHp, c.hp + healing) }));
       else setPlayer(p => ({ ...p, hp: Math.min(p.maxHp, p.hp + healing) }));
     }
-    const guardedDamage = Math.max(0, damage - (breaksGuard ? 0 : (target.guard || 0)));
+    const strip = hit.dodged ? 0 : guardRule.strip;
+    const guardedDamage = Math.max(0, damage - (breaksGuard ? 0 : (target.guard || 0) - strip));
     const targetWillFall = target.hp - guardedDamage <= 0;
     const otherLivingEnemies = getLivingEnemies(battle.enemies).filter(
       (enemy) => enemy.battleId !== target.battleId,
@@ -6642,7 +6752,7 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
       if (!prev || prev.finished) return prev;
       const activeTarget = getSelectedBattleEnemy(prev.enemies, target.battleId);
       if (!activeTarget) return prev;
-      const nextEnemies = damageBattleEnemy(prev.enemies, activeTarget.battleId, damage, {
+      const nextEnemies = damageBattleEnemy(prev.enemies, activeTarget.battleId, damage + strip, {
         heroMove: skill.id,
         weaken: skill.weaken,
         guardBreak: breaksGuard,
@@ -6653,10 +6763,12 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
       const hpDamage = activeTarget.hp - (damagedTarget?.hp ?? activeTarget.hp);
       const guardAbsorbed = breaksGuard
         ? 0
-        : Math.max(0, (activeTarget.guard || 0) - (damagedTarget?.guard || 0));
+        : Math.max(0, (activeTarget.guard || 0) - (damagedTarget?.guard || 0) - strip);
       const updated = {
         ...prev,
         enemies: nextEnemies,
+        surprise: false,
+        afterSignature: !!skill.signature,
         heroGuard: Math.max(prev.heroGuard || 0, guardGain),
         heroAttackPenalty: 0,
         cooldowns: skill.cooldown
@@ -6666,6 +6778,9 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
           ...prev.log.slice(-7),
           `${player.name} uses ${skill.name} on ${activeTarget.name} for ${hpDamage} damage (${roll.notation}${attackPenalty ? `, Shaken -${attackPenalty}` : ""})${guardAbsorbed ? `; ${guardAbsorbed} absorbed by Guard` : ""}${!hit.dodged && breaksGuard && activeTarget.guard ? "; enemy Guard broken" : ""}${hit.note ? " • " + hit.note : ""}${assist ? " • Rowan shifts " + assist + " Guard" : ""}${power < hit.power ? " • Anticipated, half power" : ""}${guardGain ? " • Guard " + guardGain : ""}${healing ? " • Heal up to " + healing + " HP" : ""}${!hit.dodged && target.followUp ? " • Follow-up +" + target.followUp : ""}.`,
           ...((damagedTarget?.hp ?? activeTarget.hp) <= 0 ? [`${activeTarget.name} falls!`] : []),
+          ...(guardRule.predictedBreaker && strip && !fitting.strip ? ["Anticipated hit strips 1 Guard."] : []),
+          ...(!hit.dodged && fitting.note && (strip || fitting.bonus) ? [fitting.note] : []),
+          ...recoverOnDefeat(prev,nextEnemies),
         ].slice(-8),
       };
       if (!getLivingEnemies(nextEnemies).length)
@@ -6685,7 +6800,8 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
     setBattle((prev) => (prev ? { ...prev, turn: "companion" } : prev));
     window.setTimeout(() => {
       let allEnemiesDefeated = false;
-      const ability = battle?.chapter5Profile ? getBriarholdCompanionAbility(companion, derivedStats.Heart) : getCompanionCommandAbility(companion);
+      const baseAbility = battle?.chapter5Profile ? getBriarholdCompanionAbility(companion, derivedStats.Heart) : getCompanionCommandAbility(companion);
+      const ability = baseAbility ? { ...baseAbility, effect: trainedCommand(companion, player, baseAbility, battle?.companionTraining).effect } : null;
       const roll = ability?.effect.damage
         ? resolveRoll(ability.effect.damage)
         : null;
@@ -6722,28 +6838,37 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
         if (!target) return advanceToNextEnemyOrVictory(prev);
         if (!ability) return { ...prev, turn: "enemy" };
 
-        const hit = damage ? contact(damage + (target.followUp || 0),
+        // Resolve the live target after the hero's action, which may have defeated the previous one.
+        const training = trainedCommand(companion, player, baseAbility, prev.companionTraining, target);
+        const hit = damage ? contact(damage + training.bonusDamage + (target.followUp || 0),
           contactOdds(target.traits.Agility, 3, 3, undefined, target.lastDodge), Math.random()) : null;
+        const strip = !hit?.dodged && training.guardStrip && target.guard > 0;
+        const opponents = strip ? prev.enemies.map(e => e.battleId === target.battleId ? { ...e, guard: e.guard - 1 } : e) : prev.enemies;
         const nextEnemies =
-          damage || ability.effect.weaken
-            ? damageBattleEnemy(prev.enemies, target.battleId, hit?.power || 0, {
+          damage || training.effect.weaken
+            ? damageBattleEnemy(opponents, target.battleId, hit?.power || 0, {
                 dodged: hit?.dodged,
-                weaken: ability.effect.weaken,
+                weaken: training.effect.weaken,
               })
             : prev.enemies;
         const damagedTarget = nextEnemies.find((enemy) => enemy.battleId === target.battleId);
         const hpDamage = target.hp - (damagedTarget?.hp ?? target.hp);
-        const guardAbsorbed = Math.max(0, (target.guard || 0) - (damagedTarget?.guard || 0));
+        const guardAbsorbed = Math.max(0, (target.guard || 0) - (damagedTarget?.guard || 0) - (strip ? 1 : 0));
         allEnemiesDefeated = !getLivingEnemies(nextEnemies).length;
         const effectSummary = [
+          ...recoverOnDefeat(prev,nextEnemies),
           hit?.note || null,
+          strip ? "strips 1 Guard" : null,
+          training.bonusDamage && !hit?.dodged ? "Feint +" + training.bonusDamage : null,
+          training.companionGuard ? "Bulwark grants Rowan 2 Guard" : null,
+          training.clearShaken && prev.heroAttackPenalty ? "clears Shaken" : null,
           roll && !hit?.dodged && target.followUp ? `Follow-up +${target.followUp}` : null,
           roll ? `${hpDamage} damage (${roll.notation})${guardAbsorbed ? `, ${guardAbsorbed} absorbed by Guard` : ""}` : null,
           ability.effect.heroGuard
             ? `${ability.effect.heroGuard} Guard for ${player.name}`
             : null,
-          ability.effect.weaken && !hit?.dodged
-            ? `${target.name}'s next attack is reduced by 2`
+          training.effect.weaken && !hit?.dodged
+            ? `${target.name}'s next attack is reduced by ${2 + training.extraWeaken}`
             : null,
           ability.effect.heroHeal
             ? `restores up to ${ability.effect.heroHeal} HP to ${player.name}`
@@ -6755,6 +6880,11 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
         const updated = {
           ...prev,
           enemies: nextEnemies,
+          companionTraining: training.state,
+          bulwarkGuard: training.companionGuard,
+          extraWeakenTarget: training.extraWeaken ? target.battleId : null,
+          heroAttackPenalty: training.clearShaken ? 0 : prev.heroAttackPenalty,
+          mendingWard: training.clearShaken,
           heroGuard: Math.max(
             prev.heroGuard || 0,
             ability.effect.heroGuard || 0,
@@ -6787,9 +6917,11 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
         const alarmStep = prev.signalOfficerAlarmStep;
         const alarmLog = alarmStep === 0 ? "The signal officer reaches the speaking tube. Stop him on your next turn."
           : alarmStep === 1 ? "The signal officer shouts down the tube. The inner post is alerted." : null;
+        const {player: hero, companion} = partyNow.current;
+        const armor = defendRound(hero,prev.armor);
         let totalHeroDamage = 0;
         let totalCompanionDamage = 0;
-        const companionGuard = getBriarholdCompanionGuard(companion, prev.heroGuard || 0, !!prev.chapter5Profile);
+        const companionGuard = getBriarholdCompanionGuard(companion, prev.heroGuard || 0, !!prev.chapter5Profile) + (prev.bulwarkGuard || 0);
         let heroDodged = prev.heroDodged || false;
         let allyDodged = prev.allyDodged || false;
         const attackLogs = livingEnemies.map((enemy) => {
@@ -6798,27 +6930,36 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
           const attack = resolveRoll(
             enemy.currentAttackSpec || { count: 1, sides: 6, bonus: 2 },
           );
-          const base = Math.max(1, attack.total - (enemy.weakened ? 2 : 0));
+          const base = Math.max(1, attack.total - (enemy.weakened ? 2 : 0) - (prev.extraWeakenTarget === enemy.battleId ? 1 : 0));
           const companionStanding =
             companion.recruited && companion.hp - totalCompanionDamage > 0;
           const targetHero = !companionStanding || Math.random() < 0.7;
           const guardBypass = enemy.currentEffect?.heroGuardBypass || 0;
           const effectiveHeroGuard = Math.max(0, (prev.heroGuard || 0) - guardBypass);
-          const effectiveCompanionGuard = Math.max(0, companionGuard - guardBypass);
+          const allyGuard = companionGuard + armor.guard();
+          const effectiveCompanionGuard = Math.max(0, allyGuard - guardBypass);
           const hit = contact(base, contactOdds(targetHero ? derivedStats.Agility : 3,
             enemy.traits.Precision, enemy.traits.Instinct, undefined, targetHero ? heroDodged : allyDodged), Math.random());
           if (targetHero) heroDodged = hit.dodged;
           else allyDodged = hit.dodged;
           const defense = targetHero ? Math.floor(derivedStats.Guard / 3) + effectiveHeroGuard : 2 + effectiveCompanionGuard;
-          const damage = hit.dodged ? 0 : Math.max(1, hit.power - defense);
+          const defended = targetHero ? armor.heroHit(enemy,hit,base,defense) : null;
+          const damage = defended?.damage ?? (hit.dodged ? 0 : Math.max(1, hit.power - defense));
+          if (defended) {
+            heroDodged = defended.dodged;
+            if (heroDodged) hit.note = "Full dodge";
+          }
+          else armor.companionHit(companion.hp-totalCompanionDamage,companion.maxHp,damage);
           if (targetHero) totalHeroDamage += damage;
           else totalCompanionDamage += damage;
-          const bypassedGuard = Math.min(targetHero ? (prev.heroGuard || 0) : companionGuard, guardBypass);
+          const bypassedGuard = Math.min(targetHero ? (prev.heroGuard || 0) : allyGuard, guardBypass);
           return `${enemy.name} uses ${enemy.intent} for ${damage} damage${hit.note ? " (" + hit.note + ")" : ""}${targetHero ? "" : ` to ${companion.name}`}${bypassedGuard ? `, bypassing ${bypassedGuard} Guard` : ""}.`;
         });
+        const countered = armor.counter() ? prev.enemies.map(e =>
+          e.battleId === armor.counter() ? {...e,hp:Math.max(0,e.hp-2)} : e) : prev.enemies;
         const intentEffects = prev.chapter5Profile
-          ? resolveBriarholdBossIntentEffects(prev.enemies)
-          : resolveEnemyIntentEffects(prev.enemies);
+          ? resolveBriarholdBossIntentEffects(countered)
+          : resolveEnemyIntentEffects(countered);
         const sentry = intentEffects.enemies.find((enemy) => enemy.name === "Thornroot Sentry" && enemy.hp > 0 && enemy.hp < enemy.maxHp);
         const repairAttempt = !!prev.chapter5Profile && !prev.sentryRepairUsed && !!sentry;
         const repairs = repairAttempt && prev.chapter5Profile.sentryRepairAvailable;
@@ -6832,32 +6973,44 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
         if (prev.chapter5Profile?.falseOrderPenalty === 0 && livingEnemies.some((enemy) => enemy.name === "Bracken Voss" && enemy.intent === "False Order")) {
           intentEffects.logs.push("Bracken snaps an order toward the wrong passage, but the lamp lights the worn brass guide beside your foot. You hold your ground. False Order adds no Shaken penalty.");
         }
-        const resisted = intentEffects.heroAttackPenalty - shakenPenalty(intentEffects.heroAttackPenalty, derivedStats.Grit);
+        const afterGrit = shakenPenalty(intentEffects.heroAttackPenalty, derivedStats.Grit);
+        const resisted = intentEffects.heroAttackPenalty - afterGrit;
         if (resisted) intentEffects.logs.push(`Grit resists ${resisted} point${resisted === 1 ? "" : "s"} of Shaken.`);
-        if (totalHeroDamage)
-          setPlayer((p) => ({ ...p, hp: Math.max(0, p.hp - totalHeroDamage) }));
+        const gripResisted = afterGrit ? Math.min(afterGrit, rootboundGripReduction(player)) : 0;
+        if (gripResisted) intentEffects.logs.push(`Rootbound Grip resists ${gripResisted} point${gripResisted === 1 ? "" : "s"} of Shaken.`);
+        if (prev.mendingWard && afterGrit > gripResisted) intentEffects.logs.push("Field Mending clears Shaken.");
+        if (totalHeroDamage || armor.spent() !== !!hero.lastLightSpent)
+          setPlayer((p) => ({ ...p, hp: Math.max(0, p.hp - totalHeroDamage), lastLightSpent: armor.spent() }));
         if (totalCompanionDamage)
           setCompanion((c) => ({
             ...c,
             hp: Math.max(0, c.hp - totalCompanionDamage),
           }));
-        return {
+        const updated = {
           ...prev,
+          armor: armor.state,
           turn: "hero",
           signalOfficerAlarmStep: alarmLog ? alarmStep + 1 : alarmStep,
+          round: prev.round + 1,
           sentryRepairUsed: prev.sentryRepairUsed || repairAttempt,
+          bulwarkGuard: 0,
+          extraWeakenTarget: null,
+          mendingWard: false,
           heroGuard: 0,
           heroDodged, allyDodged,
           heroAttackPenalty: Math.max(
             prev.heroAttackPenalty || 0,
-            shakenPenalty(intentEffects.heroAttackPenalty, derivedStats.Grit),
+            prev.mendingWard ? 0 : armor.shaken(afterGrit - gripResisted),
           ),
           cooldowns: tickCooldowns(prev.cooldowns),
           enemies: intentEffects.enemies.map((enemy) =>
             enemy.hp > 0 ? rotateEnemyIntent(enemy) : enemy,
           ),
-          log: [...prev.log, ...attackLogs, ...intentEffects.logs, ...(alarmLog ? [alarmLog] : [])].slice(-8),
+          log: [...prev.log, ...attackLogs, ...intentEffects.logs, ...armor.logs,
+            ...recoverOnDefeat(prev,countered), ...(alarmLog ? [alarmLog] : [])].slice(-8),
         };
+        // A lethal blow cannot be turned into a victory by its own retaliation.
+        return armor.counter() && totalHeroDamage < hero.hp ? advanceToNextEnemyOrVictory(updated) : updated;
       });
     }, 450);
   };
@@ -6877,27 +7030,46 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
     }
     return applyLoadedPayload({ ...base, chapter5: getChapter5BattleRetreat(savedChapter, savedChapter.pendingBattle) }, notice);
   };
+  const battleWon = battle && (battle.turn === "victory" || getLivingEnemies(battle.enemies).length === 0);
+  // Chapter 5 goes straight to the authored aftermath on Claim Victory.
+  // Preview exactly the same transition in the action dock before committing it.
+  const chapter5Victory = (() => {
+    if (!battleWon || !battle.rewardKey.startsWith("ch5-")) return null;
+    const current = chapter5Ref.current;
+    const next = finishChapter5Battle(battle.rewardKey === "ch5-signalOfficer"
+      ? advanceChapter5SignalOfficerAlarm(current, battle.signalOfficerAlarmStep) : current);
+    const ally = current.pendingBattle === "door" ? companion : awardCompanionVictory(companion);
+    const after = applyChapter5ProgressRewards(current, next, player);
+    const allyAfter = awardRescueMilestones(ally, current, next);
+    const items = Object.entries(after.inventory).flatMap(([id, count]) => {
+      const qty = Number(count) - (player.inventory[id] || 0);
+      return qty > 0 ? [{ id, qty }] : [];
+    });
+    return { next, ally, receipt: {
+      items, gold: after.gold - player.gold, xp: after.xp - player.xp, hero: player.name,
+      ally: companion.name, allyXp: (allyAfter.xp || 0) - (companion.xp || 0),
+    } };
+  })();
   const finishBattle = () => {
     if (!battle) return;
-    const victory =
-      battle.turn === "victory" || getLivingEnemies(battle.enemies).length === 0;
-    if (battle.rewardKey.startsWith("ch5-") && victory) {
-      const current = chapter5Ref.current;
-      commitChapter5(finishChapter5Battle(battle.rewardKey === "ch5-signalOfficer"
-        ? advanceChapter5SignalOfficerAlarm(current, battle.signalOfficerAlarmStep) : current));
+    if (chapter5Victory) {
+      commitChapter5(chapter5Victory.next, { companion: chapter5Victory.ally });
       setBattle(null);
       setBattleItemsOpen(false);
       return;
     }
-    if (victory) {
-      let companionReward = null;
+    if (battleWon) {
+      let allyXp = 0;
       if (companionIsConscious && flags.companionChoice) {
-        companionReward = { gained: 8, xp: (companion.xp || 0) + 8 };
-        setCompanion((c) => ({ ...c, xp: (c.xp || 0) + 8 }));
+        const after = battle.rewardKey === "crownDenHound"
+          ? awardCompanionMilestone(companion, "kennel-hound", 8) : awardCompanionVictory(companion);
+        allyXp = (after.xp || 0) - (companion.xp || 0);
+        setCompanion(after);
       }
       const {
         item,
         extraItems = [],
+        materials = [],
         gold,
         xp,
         flagUpdate,
@@ -6905,8 +7077,8 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
         name,
         text,
       } = getBattleReward(battle.rewardKey);
-      const rewardItems = [item, ...extraItems].filter(Boolean);
-      rewardItems.forEach((rewardItem) => gainItem(setPlayer, rewardItem, 1));
+      const rewardItems = [...[item, ...extraItems].filter(Boolean).map(id => ({ id, qty: 1 })), ...materials];
+      rewardItems.forEach(({ id, qty }) => gainItem(setPlayer, id, qty));
       setPlayer((p) => ({ ...p, gold: p.gold + gold, xp: p.xp + xp }));
       setFlags((f) => ({
         ...f,
@@ -6928,9 +7100,11 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
         portrait: "📜",
         artKey,
         name,
-        text: companionReward
-          ? `${text}\n\n${companion.name} gains ${companionReward.gained} companion XP.`
-          : text,
+        text,
+        victory: {
+          gold, xp, hero: player.name, ally: companion.name, allyXp, items: rewardItems,
+          location: MAPS[region]?.name, backdrop: mapBackgroundImage,
+        },
         choices:
           battle.rewardKey === "westrootCargo"
             ? [
@@ -6964,7 +7138,7 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
                 },
               ],
       });
-      announce("Victory!", rewardItems.map((rewardItem) => ({ id: rewardItem, qty: 1 })));
+      announce("Victory!");
     } else {
       if (!battle.rewardKey.startsWith("ch5-") || !returnToChapter5BattleApproach()) loadGame();
       setDialogue({
@@ -6989,23 +7163,24 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
       return;
     removeItem(setPlayer, itemId, 1);
     const giveToCompanion = target === "companion" && companion.recruited;
+    const heal = itemHeal(player,cfg.heal);
     const companionActsNext =
       companionIsConscious ||
-      (giveToCompanion && companion.hp + cfg.heal > 0);
+      (giveToCompanion && companion.hp + heal > 0);
     if (giveToCompanion)
-      setCompanion((c) => ({ ...c, hp: Math.min(c.maxHp, c.hp + cfg.heal) }));
-    else setPlayer((p) => ({ ...p, hp: Math.min(p.maxHp, p.hp + cfg.heal) }));
+      setCompanion((c) => ({ ...c, hp: Math.min(c.maxHp, c.hp + heal) }));
+    else setPlayer((p) => ({ ...p, hp: Math.min(p.maxHp, p.hp + heal) }));
     setBattle((prev) =>
       prev
         ? {
             ...prev,
-            turn:
-              companionActsNext ? "companion" : "enemy",
+            afterSignature: false,
+            turn: companionActsNext ? "companion" : "enemy",
             log: [
               ...prev.log.slice(-5),
               giveToCompanion
-                ? `${player.name} gives ${cfg.name} to ${companion.name}. ${cfg.heal} HP restored.`
-                : `${player.name} uses ${cfg.name}. ${cfg.heal} HP restored.`,
+                ? `${player.name} gives ${cfg.name} to ${companion.name}. ${heal} HP restored.`
+                : `${player.name} uses ${cfg.name}. ${heal} HP restored.`,
             ],
           }
         : prev,
@@ -7020,7 +7195,7 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
     );
   };
 
-  const equipItemToSlot = (itemId, slot) => {
+  const equipItemToSlot = (itemId, slot, copyId?: number) => {
     const item = ITEM_DB[itemId];
     if (!itemFitsSlot(item, slot)) return;
     const equippedCount = getEquippedCount(player, itemId);
@@ -7030,10 +7205,11 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
       (player.equipment[slot] === itemId ? 1 : 0);
     if (available <= 0)
       return setToast(`You don't have an extra ${item.name} available.`);
-    setPlayer((p) => ({ ...p, equipment: { ...p.equipment, [slot]: itemId } }));
+    setPlayer((p) => copyId !== undefined ? equipGearCopy(p, copyId) :
+      syncEquipmentHp({ ...p, equipment: { ...p.equipment, [slot]: itemId } }));
     setToast(`Equipped ${item.name}.`);
   };
-  const equipItem = (itemId) => {
+  const equipItem = (itemId, copyId?: number) => {
     const item = ITEM_DB[itemId];
     if (!item?.slot) return;
     let slot = item.slot;
@@ -7043,16 +7219,16 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
         : !player.equipment.trinket2
           ? "trinket2"
           : "trinket1";
-    equipItemToSlot(itemId, slot);
+    equipItemToSlot(itemId, slot, copyId);
   };
   const unequipSlot = (slot) => {
     const name = ITEM_DB[player.equipment[slot]]?.name || "item";
-    setPlayer((p) => ({ ...p, equipment: { ...p.equipment, [slot]: null } }));
+    setPlayer((p) => unequipGearSlot(p, slot));
     setToast(`Removed ${name}.`);
   };
   const useFieldItem = (itemId, target = "hero") => {
     const restorative = BATTLE_CONSUMABLES[itemId];
-    const heal = restorative?.heal || 0;
+    const heal = itemHeal(player,restorative?.heal || 0);
     if (!heal || !hasItem(player, itemId)) return;
 
     if (target === "companion") {
@@ -7104,14 +7280,14 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
       const current = chapter5Ref.current;
       if (!canBrewChapter5SilverFizzpop(current, player, recipeId)) return;
       const { stat, dc } = CHAPTER_5_CHECKS.silverFizzpop;
-      const next = brewChapter5SilverFizzpop(current, player, recipeId, resolveSkillCheck(derivedStats, stat, dc));
+      const next = brewChapter5SilverFizzpop(current, player, recipeId, rollWithDice(derivedStats, stat, dc));
       if (next !== current) commitChapter5(next);
       return;
     }
     const recipe = RECIPE_DB[recipeId];
     if (!recipe || !canCraftRecipe(player, recipe)) return;
     const plan = craftPlan(recipe);
-    const check = resolveSkillCheck(derivedStats, "Craft", plan.dc);
+    const check = rollWithDice(derivedStats, "Craft", plan.dc);
     const spent = check.success ? recipe.ingredients : plan.spentOnMiss;
     const resultId = check.success ? recipe.resultId : plan.fallback;
     const resultQty = check.success ? recipe.resultQty : 1;
@@ -7155,10 +7331,14 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
           : 0;
     const cost = Math.max(1, base - discount);
     if (player.gold < cost) return;
-    updateShopPlayer((current) => ({
-      ...current, inventory: { ...current.inventory, [itemId]: (current.inventory[itemId] || 0) + 1 },
-      gold: current.gold - cost,
-    }));
+    updateShopPlayer((current) => {
+      const next = {
+        ...current, inventory: { ...current.inventory, [itemId]: (current.inventory[itemId] || 0) + 1 },
+        gold: current.gold - cost,
+      };
+      if (isEquipment && next.equipmentCrafting) next.equipmentCrafting = syncGear(next);
+      return next;
+    });
     if (shopMode === "smith" && discount)
       setFlags((f) => ({ ...f, smithStarterDiscountUsed: true }));
     if (
@@ -7169,7 +7349,7 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
     }
     setToast(`Bought ${ITEM_DB[itemId].name}.`);
   };
-  const sellItem = (itemId) => {
+  const sellItem = (itemId, copyId?: number) => {
     if (ITEM_DB[itemId]?.type === "story") {
       setToast("Story evidence stays in your pack.");
       return;
@@ -7178,7 +7358,7 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
       (player.inventory[itemId] || 0) - getEquippedCount(player, itemId);
     if (sellable <= 0) return setToast("Unequip it before selling.");
     const price = getSellPrice(itemId);
-    updateShopPlayer((current) => ({
+    updateShopPlayer((current) => copyId !== undefined ? sellGearCopy(current, copyId) : ({
       ...current, inventory: { ...current.inventory, [itemId]: current.inventory[itemId] - 1 },
       gold: current.gold + price,
     }));
@@ -7187,10 +7367,7 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
   const unequipItemForSale = (itemId) => {
     const equippedSlot = Object.entries(player.equipment).find(([, equippedId]) => equippedId === itemId)?.[0];
     if (!equippedSlot) return setToast(`${ITEM_DB[itemId]?.name || "That item"} is not equipped.`);
-    updateShopPlayer((current) => ({
-      ...current,
-      equipment: { ...current.equipment, [equippedSlot]: null },
-    }));
+    updateShopPlayer((current) => unequipGearSlot(current, equippedSlot));
     setToast(`Unequipped ${ITEM_DB[itemId].name}. It can now be sold here.`);
   };
   const setActiveCompanion = (id) => {
@@ -7266,7 +7443,7 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
           detail: "Loot banners now close after a short delay and can still be clicked away immediately.",
         },
         {
-          ok: typeof resolveSkillCheck === "function",
+          ok: typeof rollWithDice === "function",
           label: "Skill check helper exists",
           detail: "Dialogue checks can roll 2d6 + the full attribute against a DC.",
         },
@@ -7536,7 +7713,8 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
         : "Water taps behind the fitted stone. The blind junction gives away nothing else.");
       return;
     }
-    const check = resolveSkillCheck(derivedStats, "Instinct", 13);
+    const check = rollWithDice(derivedStats, "Instinct", 13, hasEquippedRecipe(player, "whisperweave_padding")
+      ? { name: "Whisperweave Padding", bonus: 1 } : undefined);
     const discovery = resolveUnderwayAmbushDiscovery(check.total);
     setFlags((current) => ({
       ...current,
@@ -7594,6 +7772,14 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
       });
       return;
     }
+    const jamRig = (reach: boolean) => {
+      setFlags(current => ({
+        ...current, underway817SignalRigRead: true, underwayAmbushDetectionAttempted: true, underwayAmbushRevealed: true,
+      }));
+      setToast("The construction signal is silenced, and its cord marks the ambush position ahead." +
+        (reach ? " " + fiberHazard("Grit", 11, "splinters") : ""));
+      setDialogue(null);
+    };
     setDialogue({
       sceneId: CHAPTER_4_SCENE_IDS.route817SignalRig,
       portrait: "pulley",
@@ -7605,16 +7791,12 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
           label: "Jam the bell and trace the cord toward whoever is listening.",
           requirement: "Reveal the blind-junction ambush • prepared opening available",
           variant: "primary",
-          effect: () => {
-            setFlags((current) => ({
-              ...current,
-              underway817SignalRigRead: true,
-              underwayAmbushDetectionAttempted: true,
-              underwayAmbushRevealed: true,
-            }));
-            setToast("The construction signal is silenced, and its cord marks the ambush position ahead.");
-            setDialogue(null);
-          },
+          effect: () => jamRig(false),
+        },
+        {
+          label: "Jam and trace the cord, then pull a spare binding from the splintered brace. Risk up to 2 HP.",
+          requirement: "Grit Check DC 11",
+          effect: () => jamRig(true),
         },
       ],
     });
@@ -7967,6 +8149,7 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
             });
             setPlayer(result.player);
             setFlags((current) => ({ ...current, ...result.flags }));
+            if (!flags.lioMessageFound) shareMilestone("lio-message", 4);
             setToast("Lio was being taken west with other prisoners. His blue courier knot is now a story item.");
             setDialogue({
               sceneId: CHAPTER_4_SCENE_IDS.lioMessageResponse,
@@ -8026,13 +8209,14 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
         effect: () => setDialogue(null),
       },
       // This scene is reached once, when listeningMileFirstHoodHeard becomes true.
-      ...(player.hp < player.maxHp || (companion.recruited && companion.hp < companion.maxHp) ? [{
+      ...(player.hp < player.maxHp || player.lastLightSpent || companion.claspLessonPending || (companion.recruited && companion.hp < companion.maxHp) ? [{
         label: "Rest beside the hood. Recover up to 8 HP each.",
         effect: () => {
           const heroGain = Math.min(8, player.maxHp - player.hp);
           const allyGain = companion.recruited ? Math.min(8, companion.maxHp - companion.hp) : 0;
-          setPlayer((p) => ({ ...p, hp: p.hp + heroGain }));
-          if (allyGain) setCompanion((c) => ({ ...c, hp: c.hp + allyGain }));
+          const rested = finishRest({ ...player, hp: player.hp + heroGain }, { ...companion, hp: companion.hp + allyGain });
+          setPlayer(rested.player);
+          setCompanion(rested.companion);
           setDialogue(null);
           setToast([
             "Mara keeps an ear on the road while you catch your breath.",
@@ -8201,15 +8385,9 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
   };
 
   const openSaveSlotModal = () => {
-    setSaveNameDrafts(
-      Object.fromEntries(saveSlots.map((s) => [s.id, s.name || ""])),
-    );
     setSaveModalMode("save");
   };
   const openLoadSlotModal = () => {
-    setSaveNameDrafts(
-      Object.fromEntries(saveSlots.map((s) => [s.id, s.name || ""])),
-    );
     setSaveModalMode("load");
   };
   const exportSaveToDisk = () => {
@@ -8238,7 +8416,7 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
       applyLoadedPayload(imported.payload, `Loaded disk save: ${imported.name || file.name}`);
       setSaveModalMode(null);
     } catch (error) {
-      setToast(error?.message || "That save file could not be loaded.");
+      return error?.message || "That save file could not be loaded.";
     } finally {
       event.target.value = "";
     }
@@ -8287,9 +8465,9 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
   const loadChapter5PlaytestSave = () => loadCheckedInSave(
     "/saves/chapter-4-complete.json", "Chapter 5 entry save is missing.", "Chapter 5 entry save could not be loaded.",
   );
-  const saveToSlot = (slotId) => {
+  const saveToSlot = (slotId, draft: string) => {
     const name =
-      (saveNameDrafts[slotId] || "").trim() ||
+      draft.trim() ||
       `${player.name} • ${currentRegionInfo.name}`;
     const payload = buildCurrentSavePayload(`Loaded ${name}.`);
     const next = saveSlots.map((slot) =>
@@ -8317,7 +8495,9 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
     screen !== "play" ? null : levelUpPending ? "growth" : lootBanner ? "treasure" :
       battle?.turn === "victory" ? "victory" : null,
   );
+  const dice = useSkillDice();
   const soundControls = <>
+    <Button aria-pressed={dice.enabled} title="Animate 2d6 skill checks" onClick={dice.toggle}>Dice {dice.enabled ? "on" : "off"}</Button>
     <Button aria-pressed={audio.music} onClick={audio.toggleMusic}>
       ♪ Music {audio.music ? "on" : "off"}
     </Button>
@@ -8360,7 +8540,7 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
               >
                 Load Save Slot
               </Button>
-              <div className="flex w-full justify-center gap-2">{soundControls}</div>
+              <div className="flex w-full flex-wrap justify-center gap-2">{soundControls}</div>
               {reviewTools && <>
               <Button onClick={loadChapter2PlaytestSave}>
                 Begin Chapter 2 Playtest
@@ -8389,12 +8569,9 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
           <SaveModal
             mode={saveModalMode}
             slots={saveSlots}
-            drafts={saveNameDrafts}
-            setDrafts={setSaveNameDrafts}
             close={() => setSaveModalMode(null)}
             save={saveToSlot}
             load={loadFromSlot}
-            exportToDisk={player ? exportSaveToDisk : null}
             importFromDisk={importSaveFromDisk}
             loadChapter2PlaytestSave={loadChapter2PlaytestSave}
             loadChapter2CompleteSave={loadChapter2CompleteSave}
@@ -8409,137 +8586,14 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
     );
 
   if (screen === "create") {
-    const selectedRace =
-      RACES.find((r) => r.id === createForm.raceId) || RACES[0];
-    const selectedHumanHeritage = getHumanHeritage(createForm.humanHeritageId);
-    const selectedAncestryLabel =
-      selectedRace.id === "human"
-        ? `${selectedHumanHeritage.name} Human`
-        : selectedRace.name;
-    const previewStats = addBonuses(BASE_STATS, selectedRace.bonuses);
     return (
-      <div className="storybook-shell min-h-screen p-4 text-white sm:p-6">
-        <div className="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[1.1fr_0.9fr]">
-          <Panel
-            title="Create Your Hero"
-            right={<Button onClick={() => setScreen("title")}>Back</Button>}
-          >
-            <div className="mb-3 flex flex-wrap gap-2">{soundControls}</div>
-            <div className="grid gap-4 md:grid-cols-2">
-              <label className="text-sm">
-                <div className="mb-1 text-white/70">Name</div>
-                <input
-                  className="w-full rounded-2xl border border-white/10 bg-black/20 px-3 py-2 text-white outline-none"
-                  value={createForm.name}
-                  onChange={(e) =>
-                    setCreateForm((p) => ({ ...p, name: e.target.value }))
-                  }
-                />
-              </label>
-              <label className="text-sm">
-                <div className="mb-1 text-white/70">Gender</div>
-                <select
-                  className="w-full rounded-2xl border border-white/10 bg-black/20 px-3 py-2 text-white outline-none"
-                  value={createForm.gender}
-                  onChange={(e) =>
-                    setCreateForm((p) => ({ ...p, gender: e.target.value }))
-                  }
-                >
-                  {GENDERS.map((g) => (
-                    <option key={g} value={g} className="bg-slate-900">
-                      {g}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-            <div className="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-              {RACES.map((r) => (
-                <button
-                  key={r.id}
-                  onClick={() =>
-                    setCreateForm((p) => ({
-                      ...p,
-                      raceId: r.id,
-                      humanHeritageId:
-                        p.humanHeritageId || DEFAULT_HUMAN_HERITAGE_ID,
-                    }))
-                  }
-                  className={`rounded-2xl border p-3 text-left ${createForm.raceId === r.id ? "border-emerald-400 bg-emerald-500/15" : "border-white/10 bg-white/5"}`}
-                >
-                  <div className="font-semibold">{r.name}</div>
-                  <div className="mt-1 text-xs text-white/70">
-                    Trait: {r.trait}
-                  </div>
-                  <div className="mt-2 text-xs text-white/80">
-                    {r.description}
-                  </div>
-                </button>
-              ))}
-            </div>
-            {selectedRace.id === "human" ? (
-              <div className="mt-5">
-                <div className="mb-2 text-sm font-semibold text-amber-200">
-                  Human Heritage
-                </div>
-                <div className="grid gap-3 md:grid-cols-2">
-                  {HUMAN_HERITAGES.map((heritage) => (
-                    <button
-                      key={heritage.id}
-                      onClick={() =>
-                        setCreateForm((p) => ({
-                          ...p,
-                          humanHeritageId: heritage.id,
-                        }))
-                      }
-                      className={`rounded-2xl border p-3 text-left ${createForm.humanHeritageId === heritage.id ? "border-amber-300 bg-amber-400/15" : "border-white/10 bg-white/5"}`}
-                    >
-                      <div className="font-semibold">{heritage.name}</div>
-                      <div className="mt-2 text-xs text-white/80">
-                        {heritage.description}
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ) : null}
-            <Button className="mt-6 bg-emerald-500/30" onClick={startGame}>
-              Begin Chapter 1
-            </Button>
-          </Panel>
-          <Panel title="Your hero">
-            <div className="text-center">
-              <HeroArtwork
-                raceId={createForm.raceId}
-                gender={createForm.gender}
-                humanHeritageId={createForm.humanHeritageId}
-                name={createForm.name || "Liam"}
-                variant="full"
-                className="mx-auto min-h-[24rem] w-full max-w-sm"
-              />
-              <div className="mt-3 text-2xl font-bold">
-                {createForm.name || "Liam"}
-              </div>
-              <div className="text-white/70">
-                {selectedAncestryLabel} • {createForm.gender}
-              </div>
-              <div className="mt-2 text-emerald-300">
-                Trait: {selectedRace.trait}
-              </div>
-            </div>
-            <div className="relative mt-4 grid grid-cols-3 gap-2">
-              {STAT_ORDER.map((stat) => (
-                <StatBadge
-                  key={stat}
-                  label={stat}
-                  value={previewStats[stat]}
-                  bonus={selectedRace.bonuses[stat] || 0}
-                />
-              ))}
-            </div>
-          </Panel>
-        </div>
-      </div>
+      <CharacterCreation
+        form={createForm}
+        onChange={setCreateForm}
+        controls={soundControls}
+        onBack={() => setScreen("title")}
+        onStart={startGame}
+      />
     );
   }
 
@@ -8577,52 +8631,20 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
   const isCellarMap = region === "rootCellar";
   const mapStatus = (
     <div data-testid="map-status-overlay" className={`map-status-overlay${isCellarMap ? " map-status-overlay--below-map" : ""}`} role="status" aria-live="polite">
-      <span className="map-status-label">Latest update</span>
+      <span className="map-status-label">{desktopAdventure ? currentTileLabel : "Latest update"}</span>
       <span className="map-status-message">{toast || `You are standing on: ${currentTileLabel}.`}</span>
     </div>
   );
 
-  return (
-    <div className="storybook-shell adventure-play-shell min-h-screen p-3 text-white sm:p-5">
-      <div className="mx-auto max-w-[96rem]">
-        <div className="relative mb-3 flex items-center justify-between gap-3">
-          <div>
-            <h1 className="text-xl font-bold sm:text-3xl">Lanterns of Briar Crown</h1>
-            <div className="mt-0.5 text-xs text-white/65 sm:mt-1 sm:text-sm">
-              <span className="sm:hidden">{chapter5.started ? getChapter5AreaName(chapter5) : currentRegionInfo.name}</span>
-              <span className="hidden sm:inline">{chapter5.started ? `${getChapter5AreaName(chapter5)} • Chapter 5` : `${currentRegionInfo.name} • ${flags.chapterFourStarted ? "Chapter 4: The Riddle Road" : currentRegionInfo.subtitle}`}</span>
-            </div>
-          </div>
-          <div className="hidden flex-wrap gap-2 sm:flex">
-            {soundControls}
-            <Button onClick={openSaveSlotModal}>Save Slot</Button>
-            <Button onClick={openLoadSlotModal}>Load Slot</Button>
-            <Button onClick={loadGame}>Load Checkpoint</Button>
-            <Button onClick={() => setScreen("title")}>Title</Button>
-          </div>
-          <details className="game-actions-menu sm:hidden">
-            <summary className="storybook-button rounded-2xl border border-white/10 bg-white/10 px-4 py-2 text-sm font-medium text-white">
-              Game
-            </summary>
-            <div className="absolute right-0 top-[calc(100%+0.4rem)] z-30 grid w-48 gap-2 rounded-2xl border border-white/10 bg-slate-900/95 p-2 shadow-2xl">
-              {soundControls}
-              <Button onClick={openSaveSlotModal}>Save Slot</Button>
-              <Button onClick={openLoadSlotModal}>Load Slot</Button>
-              <Button onClick={loadGame}>Load Checkpoint</Button>
-              <Button onClick={() => setScreen("title")}>Title</Button>
-            </div>
-          </details>
-        </div>
-        {showCrownDenTension ? (
-          <CrownDenTension
-            level={crownDenAlertLevel}
-            text={getCrownDenAlertText(crownDenAlertLevel)}
-          />
-        ) : null}
-        {flags.chapterOneClear && !chapter5.started ? (
-          <div className="mb-3 rounded-3xl border border-emerald-300/20 bg-emerald-400/10 px-3 py-2 text-xs sm:px-4 sm:py-3 sm:text-sm">
-            <div className="font-semibold text-emerald-200">
-              {chapterProgress.currentChapterId >= 2
+  const openTab = (name: string) => {
+    setTab(name);
+    setAdventureMenuOpen(true);
+  };
+  const hasProgress = flags.chapterOneClear && !chapter5.started;
+  const layout = chapter5.started ? getChapter5PaintedLayout(chapter5) : null;
+  const backdrop = layout ? (layout.openBackground && chapter5.briarhold.lanternsRestored ? layout.openBackground : layout.background) : mapBackgroundImage;
+  const chapterHeading = chapter5.started ? "Chapter 5" : !hasProgress ? "Chapter 1: The Road That Lied" :
+    chapterProgress.currentChapterId >= 2
                 ? flags.chapterThreeClear
                   ? flags.chapterFourStarted
                     ? flags.chapterFourClear
@@ -8650,9 +8672,10 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
                       : "Chapter 2: The Westroot Trail"
                 : flags.chapterReported
                   ? "Chapter 1 complete: The Road That Lied"
-                  : "Root Cellar discovery complete"}
-            </div>
-            <div className="mt-0.5 hidden sm:block">
+                  : "Root Cellar discovery complete";
+  const chapterHint = hasProgress ? (
+    <>
+      <div className="mt-0.5 hidden sm:block">
               {chapterProgress.currentChapterId >= 2
                 ? flags.chapterThreeClear
                   ? flags.chapterFourStarted
@@ -8710,12 +8733,75 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
                 Lower Gate and Tasmine's smithy: lower-right edge of the Westroot map.
               </div>
             ) : null}
+    </>
+  ) : null;
+
+  return (
+    <CheckCompanion.Provider value={companion}>
+    <div className="storybook-shell adventure-play-shell min-h-screen p-3 text-white sm:p-5">
+      <div className={`travel-root mx-auto max-w-[96rem] ${chapter5.started ? "travel-late" : "travel-map"}`}
+        inert={adventureMenuOpen}
+        style={{ "--travel-scene": `url("${backdrop}")` } as React.CSSProperties}>
+        {desktopAdventure ? (
+          <AdventureHeader
+            area={chapter5.started ? getChapter5AreaName(chapter5) : currentRegionInfo.name}
+            chapter={chapterHeading}
+            progress={chapterHint}
+            openTab={openTab}
+            controls={<>{soundControls}{!chapter5.started && <MapMarkerToggle checked={showMapMarkers} onChange={updateMapMarkers} />}</>}
+            slots={<>
+              <Button onClick={openSaveSlotModal}>Save Slot</Button>
+            <Button onClick={openLoadSlotModal}>Load Slot</Button>
+            <Button onClick={loadGame}>Load Checkpoint</Button>
+            <Button onClick={() => setScreen("title")}>Title</Button>
+            </>}
+          />
+        ) : (
+          <div className="relative mb-3 flex items-center justify-between gap-3">
+          <div>
+            <h1 className="text-xl font-bold sm:text-3xl">Lanterns of Briar Crown</h1>
+            <div className="mt-0.5 text-xs text-white/65 sm:mt-1 sm:text-sm">
+              <span className="sm:hidden">{chapter5.started ? getChapter5AreaName(chapter5) : currentRegionInfo.name}</span>
+              <span className="hidden sm:inline">{chapter5.started ? `${getChapter5AreaName(chapter5)} • Chapter 5` : `${currentRegionInfo.name} • ${flags.chapterFourStarted ? "Chapter 4: The Riddle Road" : currentRegionInfo.subtitle}`}</span>
+            </div>
           </div>
+          <div className="hidden flex-wrap gap-2 sm:flex">
+            {soundControls}
+            <Button onClick={openSaveSlotModal}>Save Slot</Button>
+            <Button onClick={openLoadSlotModal}>Load Slot</Button>
+            <Button onClick={loadGame}>Load Checkpoint</Button>
+            <Button onClick={() => setScreen("title")}>Title</Button>
+          </div>
+          <details className="game-actions-menu sm:hidden">
+            <summary className="storybook-button rounded-2xl border border-white/10 bg-white/10 px-4 py-2 text-sm font-medium text-white">
+              Game
+            </summary>
+            <div className="absolute right-0 top-[calc(100%+0.4rem)] z-30 grid w-48 gap-2 rounded-2xl border border-white/10 bg-slate-900/95 p-2 shadow-2xl">
+              {soundControls}
+              <Button onClick={openSaveSlotModal}>Save Slot</Button>
+              <Button onClick={openLoadSlotModal}>Load Slot</Button>
+              <Button onClick={loadGame}>Load Checkpoint</Button>
+              <Button onClick={() => setScreen("title")}>Title</Button>
+            </div>
+          </details>
+        </div>
+        )}
+        {showCrownDenTension ? (
+          <CrownDenTension
+            level={crownDenAlertLevel}
+            text={getCrownDenAlertText(crownDenAlertLevel)}
+          />
         ) : null}
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_19rem] xl:grid-cols-[minmax(0,1fr)_20rem]">
+        {!desktopAdventure && hasProgress && (
+          <div className="mb-3 rounded-3xl border border-emerald-300/20 bg-emerald-400/10 px-3 py-2 text-xs sm:px-4 sm:py-3 sm:text-sm">
+            <div className="font-semibold text-emerald-200">{chapterHeading}</div>
+            {chapterHint}
+          </div>
+        )}
+        <div className="travel-board grid gap-4 lg:grid-cols-[minmax(0,1fr)_19rem] xl:grid-cols-[minmax(0,1fr)_20rem]">
           <Panel
-            title={chapter5.started ? getChapter5AreaName(chapter5) : currentRegionInfo.name}
-            right={
+            title={desktopAdventure ? null : chapter5.started ? getChapter5AreaName(chapter5) : currentRegionInfo.name}
+            right={!desktopAdventure &&
               <div className="hidden max-w-[24rem] truncate text-right text-xs text-white/60 sm:block">
                 Goal: {questJournal.currentMain.title}
               </div>
@@ -8728,6 +8814,7 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
               commit={commitChapter5} startBattle={startChapter5Battle}
               stepAwayFromBattle={returnToChapter5BattleApproach}
               openWillowMarket={openWillowMarket}
+              openSmithy={() => { setShopMode("brambleSmith"); setShopOpen(true); }}
               openHestaCrafting={() => {
                 const current = chapter5Ref.current;
                 if (!isAtChapter5HighTrailCamp(current) || !current.silverleafHarvested) return;
@@ -8735,6 +8822,7 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
                 setCraftOpen(true);
               }}
             /> : <><div className="map-stage-shell">
+              <div className="travel-painting">
               <MapStage
                 region={region}
                 map={currentMap}
@@ -8770,7 +8858,9 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
                   (region === "crownDoorDen" && !!flags.crownDoorDungeonCleared)
                 }
               />
-              {!isCellarMap ? mapStatus : null}
+              </div>
+              <div className="travel-footer">
+              {!isCellarMap || desktopAdventure ? mapStatus : null}
               <div className="map-movement-overlay" aria-label="Map movement controls">
                 <div className="map-movement-controls">
                   <Button aria-label="Move up" data-testid="move-up" onClick={() => movePlayer(0, -1)}>↑</Button>
@@ -8780,11 +8870,12 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
                   <Button aria-label="Move down" data-testid="move-down" onClick={() => movePlayer(0, 1)}>↓</Button>
                 </div>
               </div>
-            </div>
-              {isCellarMap ? mapStatus : null}
-              <div className="mt-2 flex justify-end">
-                <MapMarkerToggle checked={showMapMarkers} onChange={updateMapMarkers} />
               </div>
+            </div>
+              {isCellarMap && !desktopAdventure ? mapStatus : null}
+              {!desktopAdventure && <div className="mt-2 flex justify-end">
+                <MapMarkerToggle checked={showMapMarkers} onChange={updateMapMarkers} />
+              </div>}
             </>}
           </Panel>
           <AdventureStatusRail
@@ -8796,10 +8887,7 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
             companion={companion}
             derivedStats={derivedStats}
             openWorkspace={() => setAdventureMenuOpen(true)}
-            openCharacter={() => {
-              setTab("character");
-              setAdventureMenuOpen(true);
-            }}
+            openTab={openTab}
           />
         </div>
       </div>
@@ -8810,7 +8898,9 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
         openWorkspace={() => setAdventureMenuOpen(true)}
       />
 
+      {dice.overlay}
       <AdventureWorkspace
+        player={player}
         open={adventureMenuOpen}
         tab={tab}
         setTab={setTab}
@@ -8844,7 +8934,7 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
               equipItem={equipItem}
               setTab={setTab}
               setEquipmentFocusSlot={setEquipmentFocusSlot}
-              setPouchFocusSlot={setPouchFocusSlot}
+              assignBattlePouchItem={assignBattlePouchItem}
               useFieldItem={useFieldItem}
             />
           ) : null}
@@ -8875,6 +8965,11 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
             <CompanionTab
               companion={companion}
               setCompanion={setCompanion}
+              canSpecialize={!battle && !chapter5.pendingBattle && !inCarriage && !(chapter5.brackenDefeated && chapter5.carriageStage !== "rescued")}
+              onSpecialize={trained => {
+                if (chapter5.started) commitChapter5(chapter5Ref.current, { companion: trained });
+                else setCompanion(trained);
+              }}
               flags={flags}
             />
           ) : null}
@@ -8920,11 +9015,10 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
         <SaveModal
           mode={saveModalMode}
           slots={saveSlots}
-          drafts={saveNameDrafts}
-          setDrafts={setSaveNameDrafts}
           close={() => setSaveModalMode(null)}
           save={saveToSlot}
           load={loadFromSlot}
+          current={buildCurrentSavePayload()}
           exportToDisk={exportSaveToDisk}
           importFromDisk={importSaveFromDisk}
           loadChapter2PlaytestSave={loadChapter2PlaytestSave}
@@ -8936,6 +9030,12 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
           }}
         />
       ) : null}
+      {lessonTeacher ? <ClaspLessonNotice hidden={adventureMenuOpen || !!saveModalMode || !!levelUpPending || !!battle || shopOpen || craftOpen || foldedMapGrayboxOpen} companion={lessonTeacher} onDone={dismissClaspLesson} /> : null}
+      {!lessonTeacher && !lootBanner && companion.recruited && companion.levelUpFrom && !battle && !dialogue && !levelUpPending &&
+        !adventureMenuOpen && !saveModalMode && !shopOpen && !craftOpen && !interiorScene &&
+        !foldedMapGrayboxOpen && !(chapter5.started && chapter5.view) ? (
+          <CompanionGrowthNotice companion={companion} onDone={dismissCompanionGrowth} />
+        ) : null}
       {levelUpPending ? (
         <LevelUpModal
           key={player.level}
@@ -8955,6 +9055,7 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
           }}
           onTraceOutcome={(outcome) => {
             if (outcome === "true-route") {
+              if (!flags.foldedMapDecoded) shareMilestone("folded-map", 4);
               setToast("Mara finds fresh grit beneath the Old Keeper Road shutter.");
             } else if (outcome === "false-shortcut") {
               setToast("The center selector stops at a proposed bore that was never opened.");
@@ -8978,7 +9079,11 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
           companion={companion}
           setCompanion={setCompanion}
           setActiveCompanion={setActiveCompanion}
-          saveGame={saveGame}
+          openCompanionMenu={() => {
+            setTab("companion");
+            setAdventureMenuOpen(true);
+          }}
+          restInTown={restInTown}
           announce={announce}
           setShopOpen={setShopOpen}
           setCraftOpen={setCraftOpen}
@@ -8993,6 +9098,7 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
       {shopOpen ? (
         <ShopModal
           shop={activeShop}
+          backdrop={mapBackgroundImage}
           player={player}
           close={() => {
             setShopOpen(false);
@@ -9001,6 +9107,7 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
               openRootmarketDialogue({ ...flags, rootmarketVisited: true });
           }}
           buyItem={buyItem}
+          updateShopPlayer={updateShopPlayer}
           sellItem={sellItem}
           unequipItemForSale={unequipItemForSale}
           shopMode={shopMode}
@@ -9018,7 +9125,7 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
             ? chapter5.feedback : ""}
         />
       ) : null}
-      {lootBanner ? (
+      {lootBanner && !lessonTeacher && !adventureMenuOpen && !saveModalMode && !shopOpen && !craftOpen && !battle && !levelUpPending && !foldedMapGrayboxOpen ? (
         <button
           type="button"
           onClick={() => setLootBanner(null)}
@@ -9047,8 +9154,11 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
       {battle ? (
         <BattleModal
           battle={battle}
+          receipt={chapter5Victory?.receipt}
           player={player}
           companion={companion}
+          setCompanion={setCompanion}
+          backdrop={mapBackgroundImage}
           heroSkills={heroSkills}
           heroAttack={heroAttack}
           selectTarget={selectBattleTarget}
@@ -9060,5 +9170,6 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
       ) : null}
       </Suspense>
     </div>
+    </CheckCompanion.Provider>
   );
 }

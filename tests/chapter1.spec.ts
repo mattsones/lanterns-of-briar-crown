@@ -1,8 +1,10 @@
+import { desktopReview } from "./helpers/desktopReview";
 import { expect, test } from "@playwright/test";
 import { buildDefaultCompanion, buildDefaultFlags, buildPlayer } from "../src/game/state";
 import { buildVisitedMap } from "../src/game/map";
 import { MAPS } from "../src/data/maps";
 import { STORAGE_KEY, SAVE_SLOTS_KEY } from "../src/game/save";
+import { fitFieldGear } from "./helpers/fieldGear";
 
 function buildChapterOneClimaxCheckpoint() {
   const player = buildPlayer({
@@ -291,6 +293,31 @@ test("the south gate departure is an internal pause with a stay option", async (
   await expect(gateDialogue).toHaveCount(0);
 });
 
+for (const outcome of ["clear", "scrape", "protected", "fragile"]) test(`Lantern Road binding always preserves the vest and survival: ${outcome}`, async ({ page }) => {
+  const payload = buildRoadCampCheckpoint();
+  payload.position = { x: 10, y: 4 };
+  if (outcome === "protected") payload.player = fitFieldGear(payload.player, "briarproof_weave");
+  payload.player.baseStats.Precision = outcome === "clear" ? 10 : 1;
+  payload.player.hp = outcome === "fragile" ? 1 : 8;
+  await page.addInitScript(({ key, value }) => {
+    Math.random = () => 0;
+    localStorage.setItem(key, JSON.stringify(value));
+  }, { key: STORAGE_KEY, value: payload });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Continue Checkpoint" }).click();
+  await page.getByTestId("move-right").click();
+  await page.getByRole("button", { name: /reach through the thorns/ }).click();
+  await page.getByRole("button", {name: "Save & load"}).click();
+  await page.getByRole("button", { name: "Save Slot", exact: true }).click();
+  await page.locator("[data-save-slot=\"1\"]").click();
+  await page.getByTestId("slot-confirm").click();
+  const after = await page.evaluate(key => JSON.parse(localStorage.getItem(key)!)[0].payload, SAVE_SLOTS_KEY);
+  expect(after.flags.openedWildChest).toBe(true);
+  expect(after.player.inventory.briar_vest).toBe((payload.player.inventory.briar_vest ?? 0) + 1);
+  expect(after.player.inventory.treated_root_fiber ?? 0).toBe((payload.player.inventory.treated_root_fiber ?? 0) + Number(outcome === "clear"));
+  expect(after.player.hp).toBe({ clear: 8, scrape: 6, protected: 7, fragile: 1 }[outcome]);
+});
+
 test("road camp actions return to the camp and report what happened", async ({ page }) => {
   await page.addInitScript(() => { Math.random = () => .8; });
   await page.addInitScript(
@@ -324,7 +351,9 @@ test("road camp actions return to the camp and report what happened", async ({ p
   const brew = page.locator('[data-recipe-id="healing_fizzpop"]');
   await expect(brew).toContainText("Moonmint · 1 held / 1 needed");
   await expect(brew).toContainText("Healing Fizzpop in pack · 0");
-  await page.getByRole("button", { name: "Craft", exact: true }).first().click();
+  await expect(brew.getByRole("button")).toBeInViewport({ ratio: 1 });
+  await page.screenshot({path:test.info().outputPath("camp.png")});
+  await brew.getByRole("button", { name: "Brew Healing Fizzpop" }).click();
   await expect(brew).toContainText("Moonmint · 0 held / 1 needed");
   await expect(brew).toContainText("Healing Fizzpop in pack · 1");
   await expect(brew.getByRole("button")).toBeDisabled();
@@ -352,18 +381,20 @@ test("crafting misses preserve one ingredient or make a weaker tonic", async ({ 
   await page.getByRole("button", { name: "Continue Checkpoint" }).click();
   await page.getByTestId("move-right").click();
   await page.getByRole("button", { name: "Craft", exact: true }).click();
+  await page.locator('[data-recipe-choice="trail_snack"]').click();
   const snack = page.locator('[data-recipe-id="trail_snack"]');
-  await expect(snack).toContainText("97% chance");
+  await expect(snack).toContainText("92% chance");
   await snack.getByRole("button").click();
   await expect(snack).toContainText("Moonmint · 1 held / 2 needed");
   await expect(snack.getByRole("button")).toBeDisabled();
   const brew = page.locator('[data-recipe-id="healing_fizzpop"]');
-  await expect(brew).toContainText("92% chance");
+  await page.locator('[data-recipe-choice="healing_fizzpop"]').click();
+  await expect(brew).toContainText("83% chance");
   await brew.getByRole("button").click();
   await expect(brew.getByRole("status")).toContainText("Complication");
   await expect(brew).toContainText("Healing Fizzpop in pack · 0");
   await expect(brew).toContainText("Bubblecap Mushroom · 0 held / 1 needed");
-  await expect(page.locator('[data-recipe-id="bubbleburst_tonic"]')).toContainText("in pack · 1");
+  await expect(page.locator('[data-recipe-choice="bubbleburst_tonic"]')).toContainText("1 in pack");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
@@ -381,6 +412,7 @@ test("narrow combat keeps party status beside actions without duplicate health m
     ({ key, value }) => window.localStorage.setItem(key, JSON.stringify(value)),
     { key: STORAGE_KEY, value: checkpoint },
   );
+  await page.addInitScript(()=>localStorage.setItem("briar.animateChecks","on"));
   await page.goto("/");
   await page.getByRole("button", { name: "Continue Checkpoint" }).click();
   await page.getByTestId("move-down").click();
@@ -390,6 +422,7 @@ test("narrow combat keeps party status beside actions without duplicate health m
 
   const dock = page.getByTestId("battle-action-dock");
   await expect(dock).toBeVisible();
+  await expect(page.locator("dialog.skill-dice")).toHaveCount(0);
   await expect(dock.getByText("Liam HP", { exact: true })).toHaveCount(0);
   await expect(dock.getByText("Bramble Boar HP", { exact: true })).toHaveCount(0);
   await expect(dock.getByRole("button", { name: /Strike/ })).toBeVisible();
@@ -419,6 +452,7 @@ test("inventory cards stay readable instead of squeezing into narrow columns", a
   await page.getByTestId("open-adventure-menu-mobile").click();
   await page.getByRole("button", { name: "Inventory" }).click();
 
+  await page.getByRole("button",{name:"Filter by Equipment"}).click();
   const equipmentGrid = page.getByTestId("inventory-grid").first();
   const cards = equipmentGrid.getByTestId("inventory-item-card");
   await expect(cards).toHaveCount(3);
@@ -426,7 +460,8 @@ test("inventory cards stay readable instead of squeezing into narrow columns", a
   const secondBox = await cards.nth(1).boundingBox();
   expect(firstBox).not.toBeNull();
   expect(secondBox).not.toBeNull();
-  expect(firstBox?.width || 0).toBeGreaterThan(600);
+  expect(firstBox?.width || 0).toBeGreaterThan(320);
+  await expect(page.getByRole("complementary",{name:"Selected item"})).toBeInViewport({ratio:1});
   expect(secondBox?.y || 0).toBeGreaterThan((firstBox?.y || 0) + (firstBox?.height || 0));
 });
 
@@ -448,19 +483,21 @@ test("field restorative items can heal the active companion without healing Liam
   const itemCard = page
     .getByTestId("inventory-item-card")
     .filter({ hasText: "Healing Fizzpop" });
-  await expect(itemCard).toContainText("x2");
+  await expect(itemCard).toContainText("×2");
+  await itemCard.click();
+  const detail=page.getByRole("complementary",{name:"Selected item"});
   await expect(
-    itemCard.getByRole("button", { name: "Use Healing Fizzpop on Liam" }),
+    detail.getByRole("button", { name: "Use Healing Fizzpop on Liam" }),
   ).toBeDisabled();
-  await itemCard
+  await detail
     .getByRole("button", {
       name: "Give Healing Fizzpop to Rowan Reedshield",
     })
     .click();
 
-  await expect(itemCard).toContainText("x1");
+  await expect(itemCard).toContainText("×1");
   await expect(
-    itemCard.getByRole("button", {
+    detail.getByRole("button", {
       name: "Give Healing Fizzpop to Rowan Reedshield",
     }),
   ).toBeDisabled();
@@ -486,6 +523,17 @@ test("the exploration shell keeps the map primary and opens menus in a drawer", 
   expect(mapBox?.width || 0).toBeGreaterThan((railBox?.width || 0) * 2);
   await expect(page.getByTestId("adventure-workspace")).toHaveCount(0);
 
+  for (const [width, height] of [[1280, 720], [1440, 900], [1920, 1080]]) {
+    await page.setViewportSize({ width, height });
+    await expect(page.getByTestId("open-adventure-menu")).toBeInViewport({ ratio: 1 });
+    await expect(page.getByTestId("move-right")).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(height);
+  }
+  for (const [shortcut, tab] of [["Open inventory", "Inventory"], ["Open quest journal", "Quests"]]) {
+    await page.getByRole("button", { name: shortcut }).click();
+    await expect(page.getByTestId("adventure-workspace").getByRole("button", { name: tab, exact: true })).toHaveAttribute("aria-current", "page");
+    await page.keyboard.press("Escape");
+  }
   await page.keyboard.press("m");
   const workspace = page.getByTestId("adventure-workspace");
   await expect(workspace).toBeVisible();
@@ -885,18 +933,18 @@ test("the Companion menu connects every battle order to its named ability", asyn
   const order = page.getByLabel("Companion battle order");
   const preview = page.getByTestId("companion-command-preview");
 
-  await expect(order).toHaveValue("Attack Freely");
+  await expect(order.getByRole("button",{name:/^Attack/})).toHaveAttribute("aria-pressed","true");
   await expect(preview).toContainText("Quick Feint");
   await expect(preview).toContainText("1d6+1 damage");
   await expect(page.getByText("Quick Feint", { exact: true }).locator("..")).toContainText(
     "Attack",
   );
 
-  await order.selectOption("Defend Me");
+  await order.getByRole("button",{name:/^Defend/}).click();
   await expect(preview).toContainText("Spoil the Timing");
   await expect(preview).toContainText("reducing its next attack by 2");
 
-  await order.selectOption("Use Support Skills");
+  await order.getByRole("button",{name:/^Support/}).click();
   await expect(preview).toContainText("Pocket Tricks");
   await expect(preview).toContainText("1d4 damage and 2 Guard");
 });
@@ -993,7 +1041,7 @@ test("a downed companion receives no victory XP", async ({ page }) => {
   }
 
   await expect(page.getByText("Briar Knot Warden", { exact: true })).toBeVisible();
-  await expect(page.getByText(/Rowan Reedshield gains .* companion XP/)).toHaveCount(0);
+  await expect(page.getByTestId("ally-xp")).toHaveCount(0);
   await page.getByRole("button", { name: "Approach the sealed door." }).click();
   await expect(page.getByRole("dialog", { name: "Sealed Iron Door" })).toBeVisible();
   await page.getByRole("button", { name: "Take the Warden Chain and Edden's cloth." }).click();
@@ -1157,6 +1205,35 @@ test("an older post-Warden save outside the cellar returns directly to the seale
   await expect(page.getByRole("dialog", { name: "Sealed Iron Door" })).toBeVisible();
 });
 
+test("welcoming the first companion opens their orders, while later swaps stay at the inn", async ({ page }) => {
+  const checkpoint = buildBramblecrossInvestigationCheckpoint();
+  checkpoint.position = { x: 2, y: 3 };
+  checkpoint.visited.bramblecross = buildVisitedMap("bramblecross", 2, 3, 3);
+  await page.addInitScript(({ key, value }) => {
+    window.localStorage.setItem(key, JSON.stringify(value));
+    Math.random = () => 0.99;
+  }, { key: STORAGE_KEY, value: checkpoint });
+  await page.goto("/");
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  await button("Continue Checkpoint").click();
+  await page.getByTestId("move-up").click();
+  await button("Enter").click();
+  await button("Talk").nth(1).click();
+  await page.getByRole("button", { name: /I need someone clever/ }).click();
+  await button("Welcome Tilda to the Team").click();
+  await expect(button("Companion")).toHaveAttribute("aria-current", "page");
+  await expect(page.getByLabel("Companion battle order")).toBeVisible();
+  await expect(page.getByText(/Companion XP: 5/)).toBeVisible();
+  await button("Close Adventure Menu").click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.getByTestId("move-up").click();
+  await button("Enter").click();
+  await button("Talk").first().click();
+  await page.getByRole("button", { name: /People are in danger/ }).click();
+  await button("Welcome to the party.").click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
 test("the active companion cannot be dismissed or recruited twice and keeps progress", async ({ page }) => {
   const checkpoint = buildBramblecrossInvestigationCheckpoint();
   checkpoint.position = { x: 2, y: 3 };
@@ -1284,6 +1361,41 @@ test("the Bramblecross gate adds Westroot after the route is known", async ({ pa
   await expect(page.getByRole("heading", { name: "Westroot Trail" })).toBeVisible();
 });
 
+for (const [tile, battle, loot] of [
+  ["gate", /^Stand and fight before/, /Boar Bristles.*× 1/],
+  ["skulk", /^Fight the skulk/, /Treated Root Fiber.*× 2/],
+] as const) {
+  test(`the ${tile} victory awards smithing materials alongside supplies`, async ({ page }) => {
+    const checkpoint = tile === "gate" ? buildWellCheckpoint() : buildChapterOneClimaxCheckpoint();
+    checkpoint.player.baseStats.Might = 100;
+    const rows = MAPS[checkpoint.region].tiles;
+    const y = rows.findIndex(row => row.includes(tile));
+    const x = rows[y].indexOf(tile);
+    checkpoint.position = { x, y };
+    checkpoint.visited[checkpoint.region] = buildVisitedMap(checkpoint.region, x, y, 10);
+    await page.addInitScript(({ key, value }) => {
+      localStorage.setItem(key, JSON.stringify(value));
+      Math.random = () => .8;
+    }, { key: STORAGE_KEY, value: checkpoint });
+    await page.goto("/");
+    await page.getByRole("button", { name: "Continue Checkpoint" }).click();
+    await page.getByRole("button", { name: "Inspect", exact: true }).click();
+    await page.getByRole("button", { name: battle }).click();
+    await page.getByRole("button", { name: /^Strike/ }).click();
+    await page.getByRole("button", { name: "Claim Victory" }).click();
+    const receipt = page.getByTestId("victory-rewards");
+    await expect(receipt).toContainText(loot);
+    await expect(receipt).toBeInViewport({ ratio: 1 });
+    await expect(receipt).toContainText(tile === "gate" ? "+12 gold" : "+10 gold");
+    await expect(receipt).toContainText(tile === "gate" ? "Liam +12 XP" : "Liam +16 XP");
+    if (tile === "skulk") await expect(receipt).toContainText("Rowan Reedshield +8 XP");
+    await expect(page.getByRole("button", { name: /Loot found/ })).toHaveCount(0);
+    await page.screenshot({path:test.info().outputPath(tile+"-receipt.png")});
+    if (tile === "skulk") await desktopReview(page,"loot");
+    await expect(receipt).toContainText(tile === "gate" ? /Bubblecap/ : /Trail Snack/);
+  });
+}
+
 for (const tile of ["gate", "fungus", "pond", "home_door"]) {
   for (const success of tile === "home_door" ? [true] : [false, true]) {
     test(`playtest revision · ${tile} · ${success ? "high" : "low"} roll`, async ({ page }) => {
@@ -1300,8 +1412,10 @@ for (const tile of ["gate", "fungus", "pond", "home_door"]) {
         Math.random = () => high ? .99 : .01;
       }, { key: STORAGE_KEY, value: checkpoint, high: success });
       const saved = async () => {
+        await page.getByRole("button", {name: "Save & load"}).click();
         await page.getByRole("button", { name: "Save Slot", exact: true }).click();
-        await page.getByRole("button", { name: "Save Here" }).first().click();
+        await page.locator("[data-save-slot=\"1\"]").click();
+        await page.getByTestId("slot-confirm").click();
         return page.evaluate(key => JSON.parse(localStorage.getItem(key)!)[0].payload, SAVE_SLOTS_KEY);
       };
       const click = (name: string | RegExp) => page.getByRole("button", { name, exact: true }).click();
@@ -1337,7 +1451,8 @@ for (const tile of ["gate", "fungus", "pond", "home_door"]) {
         expect((await saved()).flags.boarLure?.success).toBe(success);
         await page.reload();
         await click("Load Save Slot");
-        await page.getByRole("button", { name: "Load", exact: true }).first().click();
+        await page.locator("[data-save-slot=\"1\"]").click();
+        await page.getByTestId("slot-confirm").click();
         await click("Inspect");
         await expect(page.getByText("Try to draw it away from town.")).toHaveCount(0);
         await click("Return to the edge of the square.");
@@ -1364,4 +1479,110 @@ test("attribute explanations work on the status rail and narrow character menu",
   await page.getByRole("button", {name: /^Charm /}).click();
   await expect(page.getByRole("tooltip")).toContainText("Influence people");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
+});
+
+test("dice use the original check once, remember the preference and skip without rerolling", async ({page},info)=>{
+  const checkpoint=buildChapterOneClimaxCheckpoint();
+  const rows=MAPS[checkpoint.region].tiles;
+  const y=rows.findIndex(row=>row.includes("fungus"));
+  const x=rows[y].indexOf("fungus");
+  checkpoint.position={x,y};
+  checkpoint.visited[checkpoint.region]=buildVisitedMap(checkpoint.region,x,y,10);
+  await page.addInitScript(({key,value})=>{
+    if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(value));
+    Math.random=()=>.75;
+  },{key:STORAGE_KEY,value:checkpoint});
+  await page.goto("/");
+  await page.getByRole("button",{name:"Dice off",exact:true}).click();
+  await page.reload();
+  await expect(page.getByRole("button",{name:"Dice on",exact:true})).toBeVisible();
+  await page.getByRole("button",{name:"Continue Checkpoint"}).click();
+  await page.getByRole("button",{name:"Inspect",exact:true}).click();
+  await page.getByRole("button",{name:"Harvest the cluster carefully."}).click();
+  const dice=page.locator("dialog.skill-dice");
+  await expect(dice).toBeVisible();
+  await expect(dice.locator('[data-face="5"]')).toHaveCount(2);
+  await dice.getByRole("button",{name:"Skip"}).click();
+  await expect(dice).toContainText("5 + 5");
+  await page.screenshot({path:info.outputPath("dice.png")});
+  await page.keyboard.press("Escape");
+  await expect(dice).toHaveCount(0);
+  await expect(page.getByTestId("dialogue-feedback")).toContainText("5 + 5");
+  await expect(page.getByTestId("dialogue-feedback")).toContainText("Bubblecaps +2");
+});
+
+test("pack shows projected weapon effects, filters, assigns healing and preserves selection",async({page},info)=>{
+  const checkpoint=buildChapterOneClimaxCheckpoint();
+  Object.assign(checkpoint.player.inventory,{gatewright_hookblade:1,healing_fizzpop:3,trail_snack:2,
+    thorn_scraps:2,sentry_plate:1,treated_root_fiber:3,ironroot_ribplate:1,old_waykeeper_helm:1,
+    briar_vest:1,giggleleaf_cloak:1,warden_chain:1,gatewright_passage_pike:1,turnipwood_blade:1});
+  checkpoint.player.hp=2;
+  checkpoint.player.battlePouch={slot1:null,slot2:null};
+  await page.addInitScript(({key,value})=>localStorage.setItem(key,JSON.stringify(value)),{key:STORAGE_KEY,value:checkpoint});
+  await page.goto("/");
+  await page.getByRole("button",{name:"Continue Checkpoint"}).click();
+  await page.getByTestId("open-adventure-menu").click();
+  await page.getByRole("button",{name:"Inventory",exact:true}).click();
+  const cards=page.getByTestId("inventory-item-card");
+  const detail=page.getByRole("complementary",{name:"Selected item"});
+  await cards.filter({hasText:"Gatewright Hookblade"}).click();
+  await expect(detail).toContainText(/Passage Gatehook.*1d10\+\d/);
+  await expect(detail).toContainText("Breaks temporary Guard");
+  await expect(detail).toContainText("1d10 + 1 + (Might + Precision) ÷ 3");
+  await expect(detail).toContainText("Round down. Next +1 damage at 12 combined.");
+  await expect(detail).toContainText("1d6 + 1 + Might ÷ 2");
+  for(const [width,height] of [[1280,720],[1440,900],[390,844]]){
+    await page.setViewportSize({width,height});
+    await page.screenshot({path:info.outputPath("pack"+width+".png")});
+    const nav=await page.getByRole("navigation",{name:"Adventure menus"}).boundingBox();
+    const tools=await page.getByRole("group",{name:"Inventory categories"}).boundingBox();
+    expect(tools.y).toBeGreaterThanOrEqual(nav.y+nav.height-1);
+    expect(await cards.evaluateAll(nodes=>nodes.every(n=>n.scrollHeight<=n.clientHeight+1))).toBe(true);
+    expect(await detail.evaluate(e=>e.scrollWidth-e.clientWidth)).toBeLessThanOrEqual(1);
+    if(width>=1280)await expect(detail.getByRole("button",{name:"Equip",exact:true})).toBeInViewport({ratio:1});
+  }
+  await page.getByRole("button",{name:"Filter by Healing"}).click();
+  await cards.filter({hasText:"Healing Fizzpop"}).click();
+  await detail.getByRole("button",{name:"1 · Empty"}).click();
+  await expect(detail.getByRole("button",{name:"1 · Healing Fizzpop"})).toBeDisabled();
+  const use=detail.getByRole("button",{name:/Use Healing Fizzpop/});
+  await use.click();
+  await expect(use).toBeFocused();
+  await expect(detail).toContainText("2 owned");
+  await page.getByRole("button",{name:"Filter by All"}).click();
+  await page.getByRole("searchbox").fill("passage gatehook");
+  await expect(cards).toHaveCount(1);
+  await expect(cards).toContainText("Gatewright Hookblade");
+});
+
+test("animated crafting rolls finish on their own and honor reduced motion",async({page},info)=>{
+  const checkpoint=buildRoadCampCheckpoint();
+  checkpoint.player.baseStats.Craft=3;
+  checkpoint.player.inventory.moonmint=2;
+  await page.setViewportSize({width:390,height:844});
+  await page.addInitScript(({key,value})=>{
+    localStorage.setItem(key,JSON.stringify(value));
+    localStorage.setItem("briar.animateChecks","on");
+    Math.random=()=>.01;
+  },{key:STORAGE_KEY,value:checkpoint});
+  await page.goto("/");
+  await page.getByRole("button",{name:"Continue Checkpoint"}).click();
+  await page.getByTestId("move-right").click();
+  await page.getByRole("button",{name:"Craft",exact:true}).click();
+  await page.locator('[data-recipe-choice="trail_snack"]').click();
+  const snack=page.locator('[data-recipe-id="trail_snack"]');
+  await snack.getByRole("button").click();
+  const dice=page.locator("dialog.skill-dice");
+  await expect(dice).toBeVisible();
+  await expect(dice).toContainText("Complication");
+  await page.screenshot({path:info.outputPath("phone-roll.png")});
+  await expect(dice).toHaveCount(0);
+  await expect(snack).toContainText("Moonmint · 1 held / 2 needed");
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await page.locator('[data-recipe-choice="healing_fizzpop"]').click();
+  await page.locator('[data-recipe-id="healing_fizzpop"]').getByRole("button").click();
+  await expect(dice.getByRole("button",{name:"Skip"})).toHaveCount(0);
+  await expect(dice).toContainText("1 + 1");
+  await dice.getByRole("button",{name:"Done"}).click();
+  await expect(page.locator('[data-recipe-choice="bubbleburst_tonic"]')).toContainText("1 in pack");
 });

@@ -1,0 +1,72 @@
+.adventure-workspace.ally-open {
+  width:min(96vw,1400px); display:grid; grid-template-rows:auto auto minmax(0,1fr); overflow:hidden;
+  background:linear-gradient(120deg,#1b3039,#101b26); color:#f6eee1;
+  --ally-line:#e9c98a38; --ally-gold:#f6ce88;
+  font:clamp(14px,1.07vw,18px)/1.4 "Segoe UI",sans-serif;
+}
+.ally-open::before {display:none}
+.ally-open .adventure-workspace-header {
+  background:linear-gradient(90deg,#0e2028 12%,#0c1c24d9 30%,#11232a44 50%,#0c1b23e8 83%),url("../../assets/scenes/dawn-departure-v02.webp") center 22%/cover;
+}
+.ally-open .adventure-workspace-content {min-height:0;overflow:auto;padding:1em 1.4em}
+.ally-open h2,.ally-open h3,.ally-order strong {font:normal 1.7em/1.14 Georgia,serif;color:#fff0d1}
+.ally-layout {height:100%;display:grid;grid-template-columns:.96fr 1.08fr 1fr;gap:1.28em}
+.ally-empty {height:100%;display:flex;flex-direction:column;gap:.8em}
+.ally-empty .ally-layout {flex:1;grid-template-columns:repeat(3,1fr)}
+.ally-layout p,.ally-empty p,.ally-dialog p {color:#c2d2d6;font-size:.93em}
+.ally-layout small,.ally-dialog small {display:block;text-transform:uppercase;font-size:.75em;letter-spacing:.12em;color:var(--ally-gold);font-weight:650}
+.ally-layout .ally-portrait {align-items:flex-end;min-width:0;font-size:1em;border-color:#e7c7929c}
+.ally-portrait img {height:78%;object-position:50% 16%}
+.ally-caption {width:100%;position:relative;padding:9em 1.4em 1.4em;background:linear-gradient(transparent,#0c2029fa 40%,#0c1b26)}
+.ally-caption h3 {font-size:1.95em;margin:.15em 0}
+.ally-caption p {margin-bottom:1em}
+.ally-caption .ally-xp {margin:.9em 0 .25em;color:white}
+.ally-caption .h-3 {height:.55em}
+.ally-panel {display:flex;flex-direction:column;gap:1em;min-width:0;background:linear-gradient(140deg,#20353e,#10232d);border:1px solid var(--ally-line);border-radius:17px;padding:1.25em}
+.ally-order,.ally-path,.ally-painting,.ally-history,.ally-aid,.ally-dialog footer button {
+  border-radius:12px;border:1px solid #ebd6af40;background:#091b2570;padding:.85em;text-align:left;
+}
+.ally-panel button:hover:enabled {border-color:var(--ally-gold)}
+.ally-panel button:focus-visible {outline:2px solid #a6e3f9;outline-offset:1px}
+.ally-order {flex:1;display:flex;align-items:center;gap:.85em}
+.ally-order strong {display:block;font-size:1.28em;margin:.15em 0}
+.ally-order>span,.ally-step>span {width:2.8em;aspect-ratio:1;display:grid;place-items:center;border:1px solid var(--ally-line);border-radius:50%;color:var(--ally-gold);flex:none}
+.ally-order[aria-pressed=true],.ally-path[aria-pressed=true],.ally-painting[data-ready=true] {background:linear-gradient(115deg,#57432c,#332f27);border-color:#eec17a;color:#ffe8bb}
+.ally-order[aria-pressed=true]>span {background:#f4cd8d;color:#49381f}
+.ally-order[aria-pressed=true] p {color:#e9e3d1}
+.ally-training {justify-content:space-between}
+.ally-history {font-size:.9em;padding:.5em .8em;border-radius:8px;color:#f7e9ca}
+.ally-step {display:flex;gap:.65em;align-items:flex-start}
+.ally-aid {padding:.55em;align-items:center}
+.ally-aid svg {display:inline;height:1em;width:1em;color:var(--ally-gold)}
+.ally-hint {height:2.7em;flex:none;padding-top:.8em;border-top:1px solid var(--ally-line);mask-image:linear-gradient(black,transparent);pointer-events:none}
+.ally-hint::after {content:"";margin-top:.7em;width:45%;height:.6em;border-radius:1em;background:#bdd0da5e;filter:blur(3px)}
+.ally-step>span {width:2em;color:#bccbd0}
+.ally-step[data-earned=true]>span {background:#2451478c;border-color:#82d0b867;color:#a3e4c1}
+.ally-step strong {color:#ffedca}
+.ally-painting {padding:0;overflow:hidden;display:grid;align-items:center;grid-template-columns:1fr auto;font-weight:600}
+.ally-painting span {padding:.7em .9em}
+.ally-painting img {width:100%;height:clamp(76px,13vh,152px);object-fit:cover;grid-column:1/-1}
+.ally-painting svg {margin-right:.5em;color:var(--ally-gold)}
+.ally-dialog {margin:auto;max-height:92dvh;width:min(94vw,520px);padding:1.5em;background:#142b35;color:#f6eee1;border-radius:18px;border:1px solid #efcf955e}
+.ally-dialog::backdrop {background:#031016c9;backdrop-filter:blur(5px)}
+.ally-dialog img {width:100%;max-height:34vh;object-fit:cover;border-radius:12px}
+.ally-dialog h3,.ally-dialog p {margin:.65em 0}
+.ally-dialog footer {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.6em;margin-top:1em}
+.ally-path {width:100%;margin:.3em 0}
+.ally-path strong {display:block;color:#ffe8bb}
+.ally-dialog footer button.ally-confirm {background:linear-gradient(#ffe4ad,#dda958);color:#302312;font-weight:650}
+@media(max-height:800px) {
+  .ally-open .adventure-workspace-header,.ally-open .adventure-workspace-tabs {padding-block:8px}
+  .ally-panel {padding:1em;gap:.7em}
+  .ally-painting img {height:10vh}
+}
+@media(max-width:1050px),(max-height:670px) {
+  .adventure-workspace.ally-open {width:100vw}
+  .ally-open .adventure-workspace-content {padding:10px}
+  .ally-layout,.ally-empty .ally-layout {height:auto;grid-template-columns:1fr;gap:12px}
+  .ally-layout .ally-portrait {min-height:430px}
+  .ally-panel {padding:.9em}
+  .ally-caption {padding-top:7em}
+  .ally-painting img {height:125px}
+}

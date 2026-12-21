@@ -59,6 +59,8 @@ export type LanternSignal = typeof CAPTIVE_LANTERN_SIGNALS[number]["id"] | "mean
 export const CHAPTER_5_CHECKS = {
   guardBluff: { stat: "Charm", dc: 11 },
   workshopSneak: { stat: "Agility", dc: 11 },
+  signalSneak: { stat: "Agility", dc: 12 },
+  catchWrapping: { stat: "Agility", dc: 11 },
   culvertGrate: { stat: "Might", dc: 11 },
   receivingPrecision: { stat: "Precision", dc: 11 },
   receivingCharm: { stat: "Charm", dc: 11 },

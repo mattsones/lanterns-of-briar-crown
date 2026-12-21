@@ -42,7 +42,7 @@ export function recovery(state, actions, living, allyItems) {
   const item = pouch.find(id => player.inventory[id] > 0)
   if (!item) return
   const critical = Math.min(state.isBoss ? 23 : 14, Math.floor(player.maxHp * .5))
-  const lowAlly = companion.hp <= 5 && (companion.id !== "moss" || !allyItems || !companion.hp)
+  const lowAlly = companion.recruited && companion.hp <= 5 && (companion.id !== "moss" || !allyItems || !companion.hp)
   const recipient = player.hp <= critical ? "hero" :
     lowAlly && player.hp >= critical + 5 && allyItems < 2 ? "companion" : null
   if (recipient) {

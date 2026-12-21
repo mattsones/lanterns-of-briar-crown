@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Companions and adventures · Lanterns of Briar Crown</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:clamp(14px,1.07vw,18px)/1.4 "Segoe UI",sans-serif;background:#091821;color:#f6eee1;--forest:url(../../assets/scenes/high-fir-trail-v02.webp);--gold:#f6ce88;--mint:#a3e4c1;--line:#e9c98a38;--dim:#bacbd0;--g:clamp(14px,1.45vw,26px)}
+body:before{content:"";position:fixed;inset:-20px;z-index:-1;background:linear-gradient(#13242386,#07141be8),var(--forest) center/cover;filter:blur(11px)}
+main{margin:auto;position:absolute;inset:0;height:min(94dvh,930px);width:min(94vw,1370px);display:grid;grid-template-rows:auto 1fr;box-shadow:0 18px 80px #0008;background:linear-gradient(130deg,#1b3038,#0e1c25);border:1px solid #f2d39452;border-radius:24px;overflow:hidden}
+header,.row,.between,.order,.actions,.slot,.tabs,.choice,.sigil,.meterlabel,.badge,.seal, .tools{display:flex;gap:.78em;align-items:center}
+.between,.meterlabel{justify-content:space-between}
+header{min-height:clamp(82px,12vh,125px);padding:.82em var(--g);gap:1em;background:linear-gradient(90deg,#0e2028 12%,#0c1c24d9 30%,#11232a44 50%,#0c1b23e8 73%,#0d1b24 98%),var(--banner) center 44%/cover;border-bottom:1px solid var(--line)}
+header img{height:clamp(50px,7.6vh,85px);filter:drop-shadow(0 2px 4px #0008)}
+.end{margin-left:auto}
+h1,h2,h3,p,figure{margin:0}
+h1,h2,h3{font:normal 2.24em/1.14 Georgia,serif;color:#fff0d1}
+h2{font-size:1.65em}h3{font-size:1.31em}
+p,.dim{color:var(--dim)}
+small{display:block;text-transform:uppercase;font-size:.75em;font-weight:650;letter-spacing:.145em;color:var(--gold)}
+button,select,input{border:1px solid #ebd6af40;border-radius:11px;color:inherit;background:#fff1d509;font:inherit;font-weight:550;padding:.64em .98em;cursor:pointer}
+select,input{background:#10242e}input{cursor:text;width:100%;margin:.4em 0 .8em}
+button:hover:enabled,select:hover{border-color:var(--gold);background-color:#55442d60}
+button:disabled{opacity:.48;cursor:default}
+:focus-visible{outline:3px solid #a6e3f9;outline-offset:-3px}
+button[aria-pressed=true]{background:linear-gradient(115deg,#57432c,#332f27);border-color:#eec17a;color:#ffe8bb}
+.primary{background:linear-gradient(#ffe4ad,#dda958);color:#302312;border:1px solid #ffe6b1;font-weight:650}
+.primary:hover:enabled{background:linear-gradient(#fff2c4,#e9b968)}
+.mint{color:var(--mint)}.gold{color:var(--gold)}
+svg{flex:none;width:1.32em;height:1.32em;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.pane{min-width:0;background:linear-gradient(140deg,#20353e,#10232d);border:1px solid var(--line);border-radius:17px;padding:1.28em}
+.party{min-height:0;display:grid;grid-template-columns:.96fr 1.08fr 1fr;gap:var(--g);padding:var(--g)}
+figure{overflow:hidden;min-width:0;position:relative;border-radius:18px;border:1px solid #e7c7929c;background:#10232b;isolation:isolate}
+figure img{height:78%;width:100%;object-position:50% 16%;object-fit:cover;position:absolute;z-index:-2}
+figure:after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 28%,#09202c38 42%,#0c2029f9 68%,#0c1b26);z-index:-1}
+figcaption{position:absolute;bottom:0;left:0;right:0;padding:1.45em}
+figcaption h2{font-size:1.94em;margin:.16em 0 .25em}
+figcaption p{font-size:.95em;color:#e2e4df;margin-bottom:1em}
+.meterlabel{font-size:.91em;margin:.85em 0 .37em;color:#e2ecea}
+.bar{height:.55em;background:#060f16;border-radius:7px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#389477,#8be5b6);border-radius:7px}
+.bar.xp i{background:linear-gradient(90deg,#407e9e,#8fcbe6)}
+.stack{display:flex;flex-direction:column;gap:clamp(10px,1.6vh,19px);min-height:0}
+.order{width:100%;text-align:left;flex:1;gap:.9em;min-height:0;background:#091b2570;padding:.88em;font-weight:400;border-radius:14px}
+.sigil{width:2.85em;aspect-ratio:1;justify-content:center;background:#eac7830d;border-radius:50%;border:1px solid #efc5894a;color:var(--gold);flex:none}
+.sigil svg{width:1.65em;height:1.65em}
+.order>div{flex:1}
+.order h3{margin:.19em 0}
+.order p,.training p{font-size:.92em;line-height:1.38}
+.order[aria-pressed=true] p{color:#e9e3d1}
+.order[aria-pressed=true] .sigil{background:#f4cd8d;color:#49381f}
+.order small{font-size:.7em}
+.hint{font-size:.86em;line-height:1.4;color:var(--dim)}
+.training{justify-content:space-between}
+.step{display:flex;gap:.8em;align-items:flex-start}
+.badge{flex:none;justify-content:center;width:2.05em;height:2.05em;border:1px solid #d4e2e73b;border-radius:50%;color:var(--dim);font-size:.92em}
+.done .badge{background:#2451478c;border-color:#82d0b867;color:var(--mint)}
+.step b{display:block;margin-bottom:.18em;color:#ffedca;font-weight:600}
+.lesson{display:block;text-align:left;padding:0;border-radius:12px;background:#09172066;overflow:hidden;width:100%}
+.lesson img{width:100%;height:clamp(70px,11.5vh,133px);object-fit:cover;object-position:50% 46%;display:block}
+.lesson .between{padding:.64em .8em}
+.lesson small{font-size:.68em;margin-bottom:.2em;color:var(--mint)}
+.lesson .gold{font-size:1.3em}
+.training>button:not(.lesson){width:100%}
+.tabs{gap:4px;border-radius:12px;padding:3px;border:1px solid var(--line);background:#091721b0}
+.tabs button{padding:.45em 1.45em;border-color:transparent}
+.saves{min-height:0;padding:var(--g);display:grid;grid-template-rows:auto 1fr;gap:1.6vh}
+.tools{gap:.65em}
+.tools button{display:flex;gap:.6em;align-items:center;font-size:.92em}
+.tools svg{color:var(--gold)}
+.slots{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(5,1fr);gap:clamp(7px,1.18vh,15px) 1.12vw;min-height:0}
+.slot{padding:.55em .9em .55em .55em;background:linear-gradient(115deg,#213a43,#142932);border:1px solid #f4cf8b30;border-radius:14px;min-height:0;min-width:0;text-align:left;gap:1em}
+.slot:not(.empty):hover{background:linear-gradient(100deg,#29444f,#19333a)}
+.thumb{height:100%;width:22%;flex:none;object-fit:cover;display:block;border-radius:9px;position:relative;overflow:hidden;border:1px solid #f2d3964d;background-size:cover;background-position:center}
+.thumb span{display:block;background:#091820d9;border:1px solid #e9c78547;position:absolute;bottom:.3em;left:.35em;font-size:.76em;padding:.13em .48em;border-radius:6px;color:#ffe0a2}
+.summary{min-width:0;flex:1}
+.summary h3{font-size:1.26em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.summary p{font-weight:400;color:#e0e9e4;font-size:.92em;margin:.2em 0}
+.summary .time{font-size:.81em;color:#a9c0c6;font-weight:400}
+.slot .go{color:var(--gold);font-size:.92em;margin-left:auto;white-space:nowrap}
+.empty{background:#0a192253;border:1px dashed #c6d4d23d;color:#aabec2}
+.empty .thumb{display:grid;place-items:center;border:0;background:#d4e6da06;font:1.44em Georgia,serif;color:#b1c5c6}
+.empty .summary{font-weight:400}
+.empty:disabled{opacity:.69}
+dialog{border-radius:20px;border:1px solid #efcf955e;box-shadow:0 14px 65px #0008;background:linear-gradient(145deg,#203841,#0e2029);color:inherit;width:min(95vw,530px);padding:1.65em;max-height:94vh}
+dialog::backdrop{background:#031016c9;backdrop-filter:blur(6px)}
+dialog h2{margin:.22em 0 .6em}
+dialog p{margin:.65em 0 1em}
+dialog img{width:100%;max-height:32vh;object-fit:cover;border-radius:12px}
+dialog button{margin-top:.5em}
+dialog .actions{margin-top:1em;justify-content:flex-end}
+.choice{display:block;width:100%;text-align:left;padding:1em}
+.choice p{font-weight:400;margin:.33em 0 0}
+.wide{grid-column:1/-1}
+.candidates{display:grid;grid-template-columns:repeat(3,1fr);gap:1em;flex:1;min-height:0}
+.candidates figure img{height:100%}
+.candidates figure:after{background:linear-gradient(transparent 40%,#0c1b26 91%)}
+.candidates figcaption p{margin-bottom:0}
+@media(max-height:780px){body{--g:14px}.pane,figcaption{padding:1em}.stack{gap:10px}.order{padding:.75em}.lesson img{height:76px}.slot{padding:.42em .75em .42em .42em}header{min-height:76px;padding:.6em 1em}.saves{gap:10px}.summary p{margin:.14em 0}}
+@media(max-width:1099px),(max-height:674px){main{position:relative;margin:2vh auto;height:auto}.party,.slots,.candidates{grid-template-columns:1fr;grid-template-rows:auto}.slot{min-height:104px}.thumb{height:86px}.order{min-height:100px}figure{min-height:520px}.lesson img{height:160px}header,.tools,.between{flex-wrap:wrap}.tools{margin-left:0}}
+@media(max-width:640px){main{width:97vw}.party,.saves{padding:10px}.slot{gap:.55em}.thumb{width:17%}.summary p{font-size:.8em}.summary h3{font-size:1.08em}.slot .go{font-size:.8em}header img{display:none}h1{font-size:1.8em}.row{flex-wrap:wrap}.end{margin-left:0}.tabs button{padding:.4em .7em}header select{max-width:52vw}}
+</style>
+<main><header id="head"></header><div id="screen"></div></main>
+<dialog id="modal"></dialog>
+<script>
+const $=id=>document.getElementById(id);
+const modal=$("modal");
+const crest='<img src="../../assets/icons/ui/briar-crown-primary-mark-v01.png" alt="">';
+const button=(action,label,cls="")=>'<button class="'+cls+'" data-do="'+action+'">'+label+'</button>';
+const icon=path=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+path+'"/></svg>';
+const icons=[icon("M4 3l3 1 12 12-3 3L4 7zM13 20l7-7M18 18l3 3M14 7l3-3 3-1-1 4-3 3M4 14l6 6M3 21l5-5"),icon("M12 2l8 3v6c0 5-4 9-8 11-4-2-8-6-8-11V5zM12 6v11M8 10h8"),icon("M12 2l3 7 7 3-7 3-3 7-3-7-7-3 7-3zM4 3v4M2 5h4M20 17v4M18 19h4")];
+function popup(html){modal.innerHTML=html;if(!modal.open)modal.showModal()}
+const cancel=button("cancel","Cancel");
+const esc=s=>s.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
+const friends=[
+ {name:"Tilda Quickstep",role:"Skirmisher",hp:16,portrait:"../../assets/portraits/characters/tilda-portrait-v02.webp",lesson:"../../assets/scenes/tilda-clasp-lesson-v01.webp",
+ story:"Fast-talking, quick-moving, and good at being where trouble is not.",orders:[["Quick Feint","Strike the selected enemy for 1d6 + 1 damage."],["Spoil the Timing","Reduce the enemy’s next attack by 2."],["Pocket Tricks","Deal 1d4 damage and grant you 2 Guard."]],
+ first:"The first Spoil the Timing each battle reduces damage by 3.",four:"The first time Tilda switches targets with Quick Feint each battle, she deals 2 extra damage.",
+ clasp:"The Second Thought",effect:"Turn your first partial dodge each battle into a full dodge.",quote:"“See? No snagging on fences. That took three attempts.”",materials:"Seal-Cloth, Thorn Scraps and Treated Root Fiber",
+ paths:[["Duelist","The first Quick Feint against a wounded foe each battle deals 2 extra damage."],["Trickrunner","The first Pocket Tricks each battle also reduces the target’s next attack by 2."]]},
+ {name:"Rowan Reedshield",role:"Guardian",hp:20,portrait:"../../assets/portraits/characters/rowan-portrait-v03.webp",lesson:"../../assets/scenes/rowan-clasp-lesson-v01.webp",
+ story:"Steady, protective, and serious about keeping ordinary people safe.",orders:[["Linebreaker","Strike the selected enemy for 1d4 + 2 damage."],["Shielding Step","Grant you 4 Guard for the next enemy turn."],["Steadying Support","Restore 2 HP each to you and Rowan."]],
+ first:"The first Shielding Step each battle gives you 5 Guard.",four:"Linebreaker strips 1 extra Guard on contact.",
+ clasp:"Guardian’s Knot",effect:"Grant 4 temporary Guard when your conscious companion first falls below half HP each battle.",quote:"“Leave a little iron for the one walking beside you.”",materials:"2 Treated Root Fiber, Boar Bristles and a Sentry Plate",
+ paths:[["Bulwark","The first Shielding Step each battle also grants Rowan 2 Guard."],["Banner Guard","The first Steadying Support each battle restores 2 extra HP to both travelers."]]},
+ {name:"Moss Fenmere",role:"Sage",hp:17,portrait:"../../assets/portraits/characters/moss-portrait-v02.webp",lesson:"../../assets/scenes/moss-clasp-lesson-v01.webp",
+ story:"Quiet, observant, and calm around old magic.",orders:[["Subtle Pressure","Strike the selected enemy for 1d4 + 1 damage."],["Quiet Ward","Grant you 3 Guard for the next enemy turn."],["Field Mending","Restore 4 HP to you and 2 HP to Moss."]],
+ first:"The first Quiet Ward each battle gives you 4 Guard.",four:"The first Field Mending each battle clears Shaken and prevents it on the following enemy turn.",
+ clasp:"The Last Light",effect:"Survive a lethal blow with 1 HP once per rest.",quote:"“A stone holds a little warmth long after sunset.”",materials:"2 Moonmint, a Bubblecap Mushroom and Seal-Cloth",
+ paths:[["Wayhealer","The first Field Mending each battle restores 3 extra HP to whoever is missing more."],["Veilseer","The first Subtle Pressure each battle also reduces the target’s next attack by 2."]]}
+];
+let who=0,level=3,order=[2,1,2],paths=[null,null,null],pick=null;
+const xp=[0,8,31,69,94,120],next=[0,20,45,75,120];
+const option=(value,label,active)=>'<option value="'+value+'" '+(active===value?'selected':'')+'>'+label+'</option>';
+const head=(kicker,title,extras)=>crest+'<div><small>'+kicker+'</small><h1>'+title+'</h1></div><div class="row end">'+extras+button("close","Close")+'</div>';
+function portrait(f,counters){
+ const hp=f.hp-(level===1?2:0),now=hp-3;
+ return '<figure><img alt="" src="'+f.portrait+'"><figcaption><small>'+f.role+(counters?' · Level '+level:'')+'</small><h2>'+f.name+'</h2><p>'+f.story+'</p>'+(counters?'<div class="meterlabel">Health <b>'+now+' / '+hp+' HP</b></div><div class="bar"><i style="width:'+100*now/hp+'%"></i></div><div class="meterlabel">'+(next[level]?(next[level]-xp[level])+' XP to level '+(level+1):'Maximum level')+'<b>'+xp[level]+(next[level]?' / '+next[level]:'')+' XP</b></div><div class="bar xp"><i style="width:'+100*xp[level]/(next[level]||120)+'%"></i></div>':'')+'</figcaption></figure>';
+}
+function party(){
+ const f=friends[who],path=f.paths[paths[who]];
+ document.body.style.setProperty("--banner",'url(../../assets/scenes/bramblecross-welcome-v03.webp)');
+ $("head").innerHTML=head("Adventure menu","Companion",'<label><small>View example</small><select id="who" aria-label="Example companion">'+friends.map((o,i)=>option(i,o.name,level?who:-1)).join("")+option(-1,"Before recruitment",level?who:-1)+'</select></label>'+(level?'<label><small>Level</small><select id="level" aria-label="Example level">'+[1,2,3,4,5].map(n=>option(n,"Level "+n,level)).join("")+'</select></label>':''));
+ $("screen").className="party";
+ if(!level){
+ $("screen").innerHTML='<section class="stack wide"><h2>Who will walk with you?</h2><p>Visit the inn in Bramblecross and talk to the three travelers. You can invite one to join you.</p><div class="candidates">'+friends.map(a=>portrait(a,false)).join("")+'</div></section>';return
+ }
+ const step=(n,title,detail)=>'<div class="step '+(n<=level?'done':'')+'"><span class="badge">'+n+'</span><div><b>'+title+'</b><p>'+detail+'</p></div></div>';
+ const lesson=level>=3?button('lesson','<img src="'+f.lesson+'" alt=""><div class="between"><div><small>Level 3 · Clasp learned</small>'+f.clasp+'</div><span class="gold">›</span></div>','lesson'):step(3,"Clasp lesson","Rest together at level 3 to learn a unique cloak clasp.");
+ const pending=level===5&&!path;
+ const choice=button('paths',pending?'Choose specialization':path?'View '+path[0]:'Preview specializations',pending?'primary':'');
+ $("screen").innerHTML=portrait(f,true)+'<section class="stack pane"><h2>Battle orders</h2>'+f.orders.map(([name,desc],i)=>'<button data-do="order'+i+'" aria-pressed="'+(order[who]===i)+'" class="order"><span class="sigil">'+icons[i]+'</span><div><small>'+["Attack","Defend","Support"][i]+(i===order[who]?" · Active":"")+'</small><h3>'+name+'</h3><p>'+desc+'</p></div></button>').join("")+'<p class="hint">You can change orders during your turn in battle without spending an action.</p></section><section class="stack pane training"><div class="between"><h2>Training</h2><small>'+(pending?"Choice ready":level===5?"Complete":"Level "+level+" of 5")+'</small></div>'+(pending?choice:'')+step(2,f.orders[1][0],"+2 maximum HP. "+f.first)+lesson+step(4,f.orders[who===2?2:0][0],f.four)+step(5,path?path[0]:"Specialization",path?path[1]:"Choose a permanent path for "+f.name.split(" ")[0]+".")+(pending?'':choice)+'</section>';
+}
+function specialize(){
+ const f=friends[who],chosen=paths[who],canPick=level===5&&chosen===null;
+ popup('<small>'+f.name+' · Level 5</small><h2>Specialization</h2><p>'+(level<5?"At level 5 you can choose one of these paths.":canPick?"Select a path, then confirm. This choice is permanent.":"Your chosen path is permanent.")+'</p>'+f.paths.map(([name,desc],i)=>'<button class="choice" data-do="path'+i+'" aria-pressed="'+((chosen??pick)===i)+'" '+(canPick?'':'disabled')+'><h3>'+name+'</h3><p>'+desc+'</p></button>').join("")+'<div class="actions">'+button("cancel",canPick?"Decide later":"Close")+(canPick&&pick!==null?button("confirmPath","Confirm "+f.paths[pick][0],"primary"):"")+'</div>');
+}
+const art=["../../assets/maps/hearthhollow-gameplay-map-v04.webp","../../assets/scenes/bramblecross-welcome-v03.webp","../../assets/maps/westroot-trail-map-v04.webp","../../assets/scenes/westroot-arrival-scene-v01.webp","../../assets/scenes/listening-mile-first-hood-scene-v01.webp","../../assets/maps/briarhold-approach-v05.webp","../../assets/maps/rainroot-high-trail-v02.webp","../../assets/maps/root-cellar-map-v01.webp"];
+const sample=(name,place,pic,ch,hero,race,lv,ally,time)=>({name,place,pic,ch,hero,race,lv,ally,time});
+let slots,mode="load",selected=0;
+const live=sample("Westroot","Westroot",3,3,"Liam","Tideborn",3,"Tilda","Now");
+const checkpoint={...live,name:"Westroot · First Gate",time:"Today, 8:32 PM"};
+function reset(){
+ slots=[sample("Before the bell","Westroot",3,3,"Liam","Tideborn",3,"Tilda","Today, 8:27 PM"),
+ sample("The old trail","Westroot Trail",2,2,"Liam","Tideborn",2,"Tilda","Today, 7:48 PM"),
+ sample("Below Bramblecross","Old Root Cellar",7,1,"Liam","Tideborn",2,"Tilda","Yesterday, 9:14 PM"),
+ sample("First morning","Hearthhollow",0,1,"Liam","Tideborn",1,"Solo","Yesterday, 8:02 PM"),
+ sample("The way home","High Trail",6,5,"Wren","Sylvan",5,"Moss","Dec 12, 6:11 PM"),
+ sample("Outside the walls","Briarhold",5,5,"Wren","Sylvan",4,"Moss","Dec 12, 5:23 PM"),
+ sample("A quiet mile","Listening Mile",4,4,"Wren","Sylvan",4,"Moss","Dec 11, 7:02 PM"),null,null,null];
+ paths=[null,null,null];order=[2,1,2];who=0;level=3
+}
+const detail=s=>s.hero+" · "+s.race+" · Lv "+s.lv+" · "+s.ally;
+function saves(){
+ const save=mode==="save";
+ document.body.style.setProperty("--banner","url("+art[3]+")");
+ $("head").innerHTML=head("Lanterns of Briar Crown","Saved adventures",'<div class="tabs"><button data-do="load" aria-pressed="'+!save+'">Load</button><button data-do="save" aria-pressed="'+save+'">Save</button></div>');
+ $("screen").className="saves";
+ const disk=icon("M12 3v12M7 10l5 5 5-5M4 15v5h16v-5"),upload=icon("M12 16V3M7 8l5-5 5 5M4 15v5h16v-5");
+ $("screen").innerHTML='<div class="between"><div><small>'+(save?"Saving now":"Latest checkpoint")+'</small><b>'+(save?live.hero+' · '+live.race+' · Level '+live.lv+' · '+live.place:checkpoint.name+' <span class="dim"> · '+checkpoint.time+'</span>')+'</b></div><div class="tools">'+(save?button("disk",disk+"Save to disk"):button("disk",upload+"Load from disk")+button("checkpoint","Load checkpoint"))+'</div></div><div class="slots">'+slots.map((s,i)=>{
+ const num=String(i+1).padStart(2,"0");
+ return '<button data-do="slot'+i+'" class="slot '+(!s?'empty':'')+'" '+(!s&&!save?'disabled':'')+'>'+(s?'<div class="thumb" style="background-image:url('+art[s.pic]+')"><span>Ch. '+s.ch+'</span></div><div class="summary"><h3>'+num+' · '+esc(s.name)+'</h3><p>'+detail(s)+'</p><div class="time">'+s.place+' · '+s.time+'</div></div><div class="go">'+(save?'Overwrite':'Load')+' ›</div>':'<div class="thumb">'+num+'</div><span class="summary">Empty slot</span>'+(save?'<span class="go">Save here +</span>':''))+'</button>'
+ }).join("")+'</div>';
+}
+function slot(i){
+ selected=i;const s=i===-1?checkpoint:slots[i],save=mode==="save";
+ const old=s?'<img alt="" src="'+art[s.pic]+'"><h3 style="margin-top:.5em">'+esc(s.name)+'</h3><p>'+detail(s)+'<br>Chapter '+s.ch+' · '+s.place+' · '+s.time+'</p>':'';
+ popup('<small>'+(i===-1?'Latest checkpoint':'Slot '+(i+1))+'</small><h2>'+(save?s?"Replace this adventure?":"Name this adventure":"Continue from here?")+'</h2>'+old+(save?'<label>Save name<input id="name" maxlength="40" value="'+esc(s?.name||live.name)+'"></label><p>'+detail(live)+' · '+live.place+'</p>':'<p>Loading replaces your current progress since the last save.</p>')+'<div class="actions">'+cancel+button('commit',save?s?'Overwrite slot '+(i+1):'Save adventure':'Load adventure','primary')+'</div>');
+ if(save){$("name").focus();$("name").select()}
+}
+function draw(){if(location.hash==="#saves"||location.hash==="#save"){mode=location.hash.slice(1)==="save"?"save":"load";saves()}else party()}
+function navigate(hash){modal.close();if(location.hash!==hash)location.hash=hash;else draw()}
+document.onchange=e=>{
+ if(e.target.id==="who"){if(+e.target.value<0)level=0;else{who=+e.target.value;level=level||3}}
+ if(e.target.id==="level")level=+e.target.value;
+ if(["level","who"].includes(e.target.id)){party();$(e.target.id).focus()}
+};
+document.onclick=e=>{
+ const el=e.target.closest("button");if(!el?.dataset.do)return;
+ const a=el.dataset.do,f=friends[who];
+ if(a==="close")popup('<small>Explore the mockups</small><h2>Lanterns of Briar Crown</h2><p>Sample companions and save slots only. Nothing here changes your game or accesses files.</p><div class="row">'+button("companion","Companion")+button("saves","Load")+button("save","Save")+'</div><div class="actions">'+button("reset","Reset examples")+button("cancel","Return")+'</div>');
+ else if(a==="cancel")modal.close();
+ else if(a==="reset"){reset();modal.close();draw()}
+ else if(["companion","save","saves","load"].includes(a))navigate("#"+(a==="load"?"saves":a));
+ else if(a?.startsWith("order")){order[who]=+a.at(-1);party();document.querySelector('[data-do="'+a+'"]').focus()}
+ else if(a==="lesson")popup('<small>Clasp recipe · Learned</small><h2>'+f.clasp+'</h2><img alt="" src="'+f.lesson+'"><p><i>'+f.quote+'</i></p><strong>'+f.effect+'</strong><p>'+f.materials+'</p>'+button("cancel","Back to training"));
+ else if(a==="paths"){pick=null;specialize()}
+ else if(a.startsWith("path")){pick=+a.at(-1);specialize();document.querySelector('[data-do="'+a+'"]').focus()}
+ else if(a==="confirmPath"){paths[who]=pick;modal.close();party()}
+ else if(a.startsWith("slot"))slot(+a.at(-1));
+ else if(a==="checkpoint")slot(-1);
+ else if(a==="disk")popup('<small>Adventure file</small><h2>'+(mode==="save"?"Save to disk":"Load from disk")+'</h2><p>'+(mode==="save"?"In the game this saves a separate copy of your adventure to a file.":"In the game this opens a file picker for a saved adventure.")+' This example leaves your files untouched.</p>'+button("cancel","Back to slots"));
+ else if(a==="commit"){
+ if(mode==="save"){
+ slots[selected]={...live,name:$("name").value.trim()||live.name};modal.close();saves();document.querySelector('[data-do="slot'+selected+'"]').focus()
+ }else{
+ const s=selected===-1?checkpoint:slots[selected];popup('<small>Sample adventure loaded</small><h2>'+esc(s.name)+'</h2><img src="'+art[s.pic]+'" alt=""><p>'+detail(s)+' · '+s.place+'</p>'+button("cancel","Back to slots"))
+ }
+ }
+};
+document.onkeydown=e=>{if(e.key==="Enter"&&e.target.id==="name")modal.querySelector('[data-do="commit"]').click()};
+window.onhashchange=()=>{modal.close();draw()};
+reset();draw();
+</script></html>

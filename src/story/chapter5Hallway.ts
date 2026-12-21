@@ -31,7 +31,7 @@ export function getChapter5HallwayParagraphs(s: Chapter5SaveState, companion?: C
       ? "With the stamping press quiet, you can hear the nearer man's sleeve drag over the timber. From the receiving passage the foreman calls for the screens to be fitted before first light. One bearer mutters that Captain Voss can carry the next case himself. The foreman makes him repeat the words, and for a few breaths the whole passage waits."
       : `${hasChapter5Visited(s, "workshop") ? "The workshop press lands below you" : "Another heavy blow lands in the lower workroom"}, making the loose tally boards shiver against your coat. The foreman calls through the outer passage: the screens must be fitted and the sealed packets aboard before Captain Voss brings the prisoners out. The nearer bearer nods toward the load, waiting for the next blow before lifting his end.`,
     companionBeat,
-    "When the men lift again, their boots and the case's loose iron bands will cover a few careful steps to the wall recess. You can move with that noise, or keep the rack between you and the lamp until the load has passed.",
+    "A strip of seal-cloth trails from a loose iron band, just long enough to catch. When the men lift again, the rattle will cover a few careful steps to the wall recess. You can move with that noise, or keep the rack between you and the lamp until the load has passed.",
   ].filter(Boolean);
 }
 

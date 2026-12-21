@@ -1,3 +1,4 @@
+import { desktopReview } from "./helpers/desktopReview";
 import { expect, test } from "@playwright/test";
 
 test("player title, saved adventures and character creation have no developer controls", async ({page}) => {
@@ -9,7 +10,7 @@ test("player title, saved adventures and character creation have no developer co
   await checkCopy();
   await page.getByRole("button", {name:"Close",exact:true}).click();
   await page.getByRole("button", {name:"New Adventure"}).click();
-  await expect(page.getByText("Your hero", {exact:true})).toBeVisible();
+  await expect(page.getByRole("heading", {name:"Create your hero"})).toBeVisible();
   await checkCopy();
   await page.getByRole("button", {name:"Begin Chapter 1"}).click();
   await expect(page.getByTestId("open-adventure-menu")).toBeVisible();
@@ -49,16 +50,18 @@ test("starts a new adventure and passes built-in QA checks", async ({
   const heroToken = page.getByTestId("hero-token");
   await expect(mapStage).toBeVisible();
   await expect(mapStatusOverlay).toBeVisible();
-  await expect(mapStatusOverlay).toHaveCSS("position", "absolute");
-  await expect(mapStatusOverlay).toHaveCSS("pointer-events", "none");
+  await expect(mapStatusOverlay).toHaveCSS("position", "static");
+  await expect(mapStatusOverlay).toHaveCSS("pointer-events", "auto");
   const mapBox = await mapStage.boundingBox();
   const statusBox = await mapStatusOverlay.boundingBox();
   expect(mapBox).not.toBeNull();
   expect(statusBox).not.toBeNull();
   expect(statusBox!.y).toBeGreaterThanOrEqual(mapBox!.y);
-  expect(statusBox!.y + statusBox!.height).toBeLessThan(mapBox!.y + mapBox!.height);
+  expect(statusBox!.y).toBeGreaterThanOrEqual(mapBox!.y + mapBox!.height);
   await expect(mapStage.getByTestId("map-background")).toBeVisible();
+  await page.getByRole("button", {name: "Settings"}).click();
   await expect(page.getByRole("checkbox", { name: "Show map markers" })).toBeChecked();
+  await page.keyboard.press("Escape");
   await expect(mapStage.locator('[data-map-marker="home_door"]')).toBeVisible();
   await expect(heroToken).toBeVisible();
   await expect(heroToken.getByTestId("hero-token-art")).toBeVisible();
@@ -129,18 +132,22 @@ test("starts a new adventure and passes built-in QA checks", async ({
   );
   await page.getByRole("button", { name: "Enter" }).click();
   await expect(page.getByText("Potion Shed", { exact: true })).toBeVisible();
+  await desktopReview(page,"crafting");
   await expect(page.getByText("What it does", { exact: true })).toHaveCount(0);
   await expect(page.getByText("Restores 10 HP", { exact: true })).toBeVisible();
   await expect(page.getByText("Restores 6 HP", { exact: true })).toBeVisible();
   await expect(page.getByText("Restores 4 HP", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Close", exact: true }).click();
 
+  await page.getByRole("button", {name: "Save & load"}).click();
   await page.getByRole("button", { name: "Save Slot" }).click();
-  await expect(page.getByText("Save Slots")).toBeVisible();
+  await expect(page.getByText("Saved adventures")).toBeVisible();
+  await desktopReview(page,"saves");
   await page.getByRole("button", { name: "Close" }).click();
 
+  await page.getByRole("button", {name: "Save & load"}).click();
   await page.getByRole("button", { name: "Load Slot" }).click();
-  await expect(page.getByText("Load Save Slot")).toBeVisible();
+  await expect(page.getByText("Saved adventures")).toBeVisible();
   await page.getByRole("button", { name: "Close" }).click();
 
   await page.getByTestId("open-adventure-menu").click();
@@ -223,4 +230,119 @@ test("starts a new adventure and passes built-in QA checks", async ({
     page.getByRole("button", { name: "Stand and fight." }),
   ).toBeVisible();
   expect(runtimeErrors).toEqual([]);
+});
+
+test("creator compares starting HP and portraits before starting Chapter 1", async ({ page }, info) => {
+  test.setTimeout(90000);
+  await page.goto("/");
+  await page.getByRole("button", { name: "New Adventure" }).click();
+  const races = page.getByRole("group", { name: "Race", exact: true }).getByRole("button");
+  const portrait = page.getByTestId("hero-artwork").locator("img");
+  const begin = page.getByRole("button", { name: "Begin Chapter 1" });
+  await expect(races).toHaveCount(8);
+  await expect(page.locator("#health")).toHaveText("30 HP");
+  await page.getByRole("button", { name: /^Vitality/ }).focus();
+  await expect(page.locator("#help")).toContainText("2 to your maximum HP");
+  await races.first().press("ArrowRight");
+  await expect(races.nth(1)).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Reset hero" }).click();
+  await page.getByLabel("Name", { exact: true }).fill("Rowan");
+  const images = new Set();
+  for (const gender of ["Male", "Female"]) {
+    await page.getByLabel("Gender").selectOption(gender);
+    await races.first().click();
+    const origins = page.getByRole("group", { name: "Human heritage" }).getByRole("button");
+    for (const choice of [...await origins.all(), ...(await races.all()).slice(1)]) {
+      await choice.click();
+      images.add(await portrait.evaluate(async img => {
+        await (img as HTMLImageElement).decode();
+        return (img as HTMLImageElement).src;
+      }));
+    }
+  }
+  expect(images.size).toBe(22);
+  for (const [width, height] of [[1280,720], [1366,768], [1440,900], [1920,1080], [390,844]]) {
+    await page.setViewportSize({ width, height });
+    for (const race of await races.all()) {
+      await race.click();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      if (width >= 1280) {
+        expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(height);
+        await expect(begin).toBeInViewport({ ratio: 1 });
+      }
+    }
+    await races.filter({ hasText: "Mossback" }).click();
+    await page.getByRole("button", { name: /^Vitality/ }).focus();
+    await expect(page.locator("#health")).toHaveText("32 HP");
+    if (width === 1280) await page.screenshot({ path: info.outputPath("creator.png") });
+  }
+  expect(await page.evaluate(() => localStorage.getItem("liams-game-prototype-v2"))).toBeNull();
+  await begin.click();
+  await expect(page.getByText("Rowan has always known Hearthhollow")).toBeVisible();
+});
+
+test("saved adventures protect overwrites and load selected slots", async ({page}, info) => {
+  test.setTimeout(60000);
+  const click = (name: string) => page.getByRole("button", {name, exact:true}).click();
+  const open = async () => { await click("Save & load"); await click("Save Slot"); };
+  const slots = page.locator("[data-save-slot]");
+  const modal = page.getByRole("dialog",{name:"Saved adventures"});
+  await page.goto("/");
+  await click("New Adventure");
+  await click("Begin Chapter 1");
+  await click("Step into the morning");
+  await open();
+  await expect(slots).toHaveCount(10);
+  await slots.first().click();
+  await page.getByLabel("Save name").fill("Hearthhollow morning");
+  await click("Save adventure");
+  await open();
+  await expect(slots.first()).toContainText("Hearthhollow morning");
+  await slots.first().click();
+  await page.getByLabel("Save name").fill("Discard this");
+  await click("Cancel");
+  await expect(slots.first()).toContainText("Hearthhollow morning");
+  await slots.first().click();
+  await page.getByLabel("Save name").fill("The first bell");
+  await click("Overwrite slot 1");
+  await open();
+  await click("Load");
+  await expect(slots.first()).toContainText("The first bell");
+  await expect(slots.last()).toBeDisabled();
+  await expect(slots.last()).toBeInViewport({ratio:1});
+  await page.screenshot({path:info.outputPath("live-saves.png")});
+  await page.setViewportSize({width:390,height:844});
+  expect(await modal.evaluate(e=>e.scrollWidth-e.clientWidth)).toBeLessThanOrEqual(1);
+  await slots.first().click();
+  await click("Load adventure");
+  await expect(modal).toHaveCount(0);
+  await expect(page.locator(".mobile-adventure-bar")).toBeVisible();
+});
+
+test("keyboard focus stays in the adventure menu and returns to its opener", async ({ page }) => {
+  await page.goto("/");
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  await button("New Adventure").click();
+  await button("Begin Chapter 1").click();
+  await button("Step into the morning").click();
+  const opener = button("Open inventory");
+  await opener.click();
+  const menu = page.getByTestId("adventure-workspace");
+  const close = button("Close Adventure Menu");
+  await expect(close).toBeFocused();
+  await menu.getByRole("button", { name: "Companion", exact: true }).click();
+  await close.focus();
+  await page.keyboard.press("Shift+Tab");
+  await expect(menu.getByRole("button", { name: "Recipes", exact:true })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(close).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(opener).toBeFocused();
+  await button("Save & load").click();
+  await button("Save Slot").click();
+  await page.locator("[data-save-slot]").first().click();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", {name:"Saved adventures"})).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(button("Save & load")).toBeFocused();
 });

@@ -18,6 +18,19 @@ export function getDerivedStats(player?: Partial<Player> | null) {
   return stats;
 }
 
+// Saves before equipment Vitality stored only permanent HP. Track the portion
+// already included so reloading and swapping preserve earned HP at every level.
+export function syncEquipmentHp(player: Player): Player {
+  const equipmentHpBonus = Object.values(player.equipment).reduce(
+    (total, id) => total + (id ? ITEM_DB[id]?.bonuses?.Vitality ?? 0 : 0) * 2,
+    0,
+  );
+  const previous = player.equipmentHpBonus ?? 0;
+  if (previous === equipmentHpBonus) return player;
+  const maxHp = player.maxHp - previous + equipmentHpBonus;
+  return { ...player, equipmentHpBonus, maxHp, hp: Math.min(player.hp, maxHp) };
+}
+
 export function formatBonuses(bonuses: Partial<StatBlock> = {}) {
   return Object.entries(bonuses).map(([stat, value]) => `${stat} +${value}`).join(" • ");
 }

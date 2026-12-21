@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lanterns of Briar Crown · Battle layout study</title>
+<style>
+*{box-sizing:border-box}body{--line:#cba77050;--gold:#efc785;--cream:#fff1d5;--mint:#97e0bd;--sky:#a6d8ed;--ink:#101d26;margin:0;color:#eee9dc;background:#10181c;font:clamp(14px,1.04vw,17px)/1.35 "Segoe UI",sans-serif}
+body:before{content:"";position:fixed;inset:-10px;z-index:-1;background:linear-gradient(180deg,#0e1419aa,#09151ace 56%,#08131bfc),var(--scene) center/cover;filter:blur(5px)}
+button,select{color:inherit;background:none;border:0;font:inherit;cursor:pointer;padding:0}button:disabled{cursor:default}button:focus-visible,select:focus-visible{outline:3px solid #9ae7fb;outline-offset:2px}
+main{width:min(96%,1620px);height:min(100dvh,1120px);margin:auto;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:clamp(12px,2vh,22px);padding:clamp(12px,2.3vh,30px) 0}
+header,.row,.title,.side,.panelhead,.vitals,.health,.phase,.choose,.party article,.choice,.lead,.menu{display:flex;align-items:center;gap:12px}
+header{padding:0 3px 12px;border-bottom:1px solid var(--line);justify-content:space-between}
+h1,h2,h3,p{margin:0}h1,h2,h3,.serif{color:var(--cream);font:600 1.32em/1.14 Georgia,serif}h1{font-size:clamp(26px,2.32vw,40px)}h3{font-size:clamp(17px,1.34vw,23px)}
+small,.label{font:600 .76em/1.25 "Segoe UI",sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--gold)}
+.title img{height:clamp(43px,6vh,70px);width:auto;filter:drop-shadow(0 2px 4px #000)}
+.phase{padding:7px 15px;background:#122d29de;border:1px solid #80c8aa66;color:var(--mint);border-radius:25px;font-weight:600}
+.phase:before{content:"";height:8px;width:8px;border-radius:10px;background:#a1f0ba;box-shadow:0 0 10px #59d495}
+.round{color:#dfd2bb;border-right:1px solid #ffffff44;padding-right:12px}
+.menu{border:1px solid #e3c58555;border-radius:10px;padding:7px 10px;background:#09161cc4}
+select{font-size:.95em}option{background:#142129}svg{width:1.25em;height:1.25em;vertical-align:middle;flex:none}
+#reset{color:var(--gold);padding-left:10px;border-left:1px solid var(--line)}
+.board{display:grid;grid-template-columns:minmax(0,3fr) minmax(280px,1fr);gap:clamp(14px,1.5vw,28px);min-height:0}
+.arena{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:clamp(9px,1.6vh,18px);min-height:0}
+.panelhead{justify-content:space-between;color:#c8c7c4}.panelhead span{font-size:.88em}
+.panelhead h2{display:flex;align-items:center;gap:10px;font-size:1.19em}.panelhead svg{color:var(--gold)}
+.enemies,.party,.skills{display:grid;gap:clamp(9px,1vw,18px);min-height:0;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.enemy{position:relative;display:flex;flex-direction:column;border-radius:16px;border:1px solid #988a6caa;text-align:left;background:linear-gradient(#26323a,#121e28);box-shadow:0 5px 14px #05090b55;transition:border .13s,box-shadow .13s}
+.enemy:hover:enabled{border-color:#ffe1a2}
+.enemy[aria-pressed=true]{border-color:#ffdc8e;box-shadow:0 0 0 2px #dcab58,0 0 25px #ffcb5821;background:linear-gradient(#463729,#2e2923)}
+.paint{position:relative;flex:1;min-height:0;overflow:hidden;border-radius:15px 15px 0 0;background:#1b242c}
+.paint>img{width:100%;height:100%;position:absolute;object-fit:cover;object-position:50% 23%}
+.paint:after{content:"";position:absolute;inset:0;box-shadow:inset 0 -22px 23px -15px #08080adc;pointer-events:none}
+.target,.guard{position:absolute;display:flex;align-items:center;gap:5px;z-index:1;font-size:.78em;font-weight:650;padding:5px 9px;top:9px;border-radius:7px}
+.target{left:9px;color:#362410;background:#ffdf99;box-shadow:0 2px 8px #0005}
+.guard{right:9px;background:#0d2536ec;color:#b1e5fd;border:1px solid #90d7fa77}
+.detail{display:grid;gap:9px;padding:clamp(11px,1vw,17px)}
+.health{display:flex;gap:8px;font-size:.85em;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.track{flex:1;height:8px;background:#040a0f90;border-radius:6px;overflow:hidden;box-shadow:0 1px #ffffff12}
+.track span{display:block;height:100%;background:linear-gradient(90deg,#b55c4b,#ec9972);border-radius:inherit}
+.intent{border-top:1px solid #fff2;padding-top:9px;display:flex;gap:7px;align-items:center;color:#ecceb0;font-size:.95em}.intent svg{color:#dda668}
+.enemy:disabled{filter:grayscale(1);opacity:.55}
+.party article,.events,.actionbox,dialog{background:linear-gradient(120deg,#192c36fa,#101d26fa);border:1px solid #b6c3bf42;border-radius:16px}
+.party article{padding:clamp(9px,1.3vh,16px);gap:14px}.party img{height:clamp(64px,8.6vh,100px);aspect-ratio:1;border-radius:50%;border:1px solid #baa06d;object-fit:cover;object-position:top;background:radial-gradient(#69553a,#1e2725)}
+.party article>div{flex:1}.party .track span{background:linear-gradient(90deg,#379a81,#8ad8ab)}.party .health{margin:4px 0}.party p{color:#b4c5cc;font-size:.86em}
+.vitals{justify-content:space-between}.vitals span{color:var(--sky);font-size:.9em}
+.events{display:flex;flex-direction:column;min-height:0;padding:clamp(15px,1.35vw,24px);gap:12px;background:linear-gradient(135deg,#18232be8,#101b24f5);border-color:var(--line)}
+.events h2{padding-bottom:13px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:9px}.events h2 svg{color:var(--gold)}
+#journal{overflow-y:auto;scrollbar-color:#617177 transparent;min-height:0;padding-right:5px;scrollbar-width:thin}
+#journal small{display:flex;align-items:center;gap:8px;margin-bottom:7px}#journal small:after{content:"";height:1px;background:var(--line);flex:1}
+#journal section+section{margin-top:16px}#journal p{display:grid;grid-template-columns:20px 1fr;gap:9px;line-height:1.45;color:#d2d9d8;padding:6px 0;font-size:.94em}#journal p svg{margin-top:2px}
+#journal section+section{opacity:.76}#journal b{color:var(--cream);font-weight:600}
+.actionbox{padding:clamp(12px,1.2vw,21px);border-color:#d0ad695e;background:linear-gradient(155deg,#192c32,#101c29)}
+.choose{margin-bottom:12px}.choose h2{font-size:1.3em}.choose .left{color:var(--gold);display:flex;align-items:center;gap:7px;border-left:1px solid var(--line);padding-left:14px}
+.hint{margin-left:auto;color:#bfcccb;font-size:.88em}
+.skills button{border:1px solid #aba59065;background:linear-gradient(#314045aa,#202f37);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px;position:relative;text-align:left}
+.skills button:hover:enabled,dialog button:hover:enabled{background:linear-gradient(#594a32,#3e392c);border-color:var(--gold)}
+.skills button:disabled{opacity:.56}.skills img{height:clamp(36px,5.4vh,62px);width:clamp(36px,5.4vh,62px);object-fit:contain;filter:drop-shadow(0 3px 4px #0006)}
+.skills .serif{font-size:clamp(16px,1.16vw,21px)}.skills .choice{gap:9px;flex:1}
+.skills b{font-size:.93em;color:var(--gold);font-weight:600}.skills .support b{color:var(--mint)}
+.skills p{color:#c5d1d3;font-size:.86em}.skills .support{background:linear-gradient(#274543bf,#18302e);border-color:#77b9a64a}
+.skills .items{background:linear-gradient(#423749,#2b2939);border-color:#cdabd652}
+kbd{font:500 12px "Segoe UI";margin-left:auto;color:#e3e7e5;border-radius:5px;background:#090e1755;border:1px solid #ffffff35;padding:0 5px}
+.solo .enemy{display:grid;grid-template-columns:1.22fr 1fr;min-height:0;overflow:hidden}
+.solo .paint{height:100%;border-radius:0;background:#ead5ac}.solo .paint:before{content:"";position:absolute;inset:-18px;background:var(--boar) center/cover;filter:blur(14px);opacity:.7}.solo .paint>img{object-fit:contain;object-position:center;mask-image:linear-gradient(90deg,transparent 7%,black 24%,black 76%,transparent 93%)}
+.solo .detail{align-self:center;padding:7%;gap:15px}.solo h3{font-size:clamp(26px,2.5vw,40px)}.solo .intent{font-size:1.16em;font-weight:600}
+.solo .detail p{color:#d4ccb9;max-width:38ch}.solo .target{display:none}
+#enemies.solo .enemy{border:1px solid #b49b68;background:linear-gradient(120deg,#393433,#1d282f);box-shadow:none}
+dialog{margin:auto;color:inherit;width:min(440px,92vw);border-color:#d7b063;padding:24px}
+dialog::backdrop{background:#040a10c9}dialog h2{margin-bottom:10px}dialog p{margin:10px 0}dialog button{border:1px solid #ffffff44;padding:10px 13px;border-radius:10px;flex:1}dialog button:disabled{opacity:.4}dialog .row{margin-bottom:16px}
+#finish{background:#6c5430;border:1px solid var(--gold);color:var(--cream);padding:22px;font:600 1.5em Georgia;text-align:center;align-items:center}
+@media(max-height:800px) and (min-width:1000px){
+main{padding:12px 0;gap:12px}header{padding-bottom:9px}.arena{gap:10px}.detail{padding:10px;gap:6px}.intent{padding-top:6px}.skills button{padding:9px;gap:5px}.choose{margin-bottom:9px}.party article{padding:8px 11px}.actionbox{padding:12px}.solo .detail{gap:9px}
+}
+@media(max-width:1090px),(max-height:659px){
+body{overflow:auto}main{height:auto;max-height:none}.board{display:flex;flex-direction:column}.events{order:2;max-height:210px}.arena{grid-template-rows:auto auto auto}.enemies{grid-template-columns:repeat(2,1fr);grid-auto-flow:row}.enemies.solo{grid-template-columns:1fr}.paint{height:190px;flex:auto}.solo .paint{min-height:250px}.skills{grid-template-columns:repeat(3,1fr);grid-auto-flow:row}.hint{display:none}header,.side,.choose{flex-wrap:wrap}}
+@media(max-width:650px){
+header{justify-content:center}.side{justify-content:center}.party{grid-auto-flow:row}.skills{grid-template-columns:repeat(2,1fr)}.solo .enemy{display:flex}.solo .paint{min-height:180px}.target{font-size:0}.phase{font-size:12px}.panelhead span{font-size:12px}.detail{padding:8px}.skills .choice{flex-direction:column;align-items:start}.choose{gap:5px}.guard{right:4px}}
+.skills .warn{border-color:#eb9673;background:linear-gradient(#533730,#352728)}.warn p,.warn b{color:#ffd1ad}.skills .opening{border-color:#8ce4b5;background:linear-gradient(#244940,#1e3334)}.opening p{color:#b3f3ce}
+#order{max-width:100%;color:var(--gold);border:1px solid var(--line);padding:2px 6px;border-radius:6px;background:#12212a}
+</style></head>
+<body><main>
+<header><div class="title"><img src="../../assets/icons/ui/briar-crown-primary-mark-v01.png" alt=""><div><small id="place"></small><h1 id="heading"></h1></div></div>
+<div class="side"><div class="phase"><span class="round" id="round"></span><span id="turn">Your turn</span></div>
+<div class="menu"><select id="mode" aria-label="Preview encounter"><option value="boss">Four enemies</option><option value="boar">One enemy</option><option value="anticipated">Anticipated hit</option></select><button id="reset" title="Restart encounter" aria-label="Restart encounter"></button></div></div></header>
+<div class="board"><div class="arena"><div class="panelhead"><h2 id="enemytitle"></h2><span id="help"></span></div>
+<div class="enemies" id="enemies"></div><div class="party" id="party"></div></div>
+<aside class="events"><h2 id="recent"></h2><div id="journal" tabindex="0" role="log" aria-label="Battle log"></div></aside></div>
+<footer class="actionbox"><div class="choose"><h2 id="prompt">Choose an action</h2><span id="target" class="left"></span><span class="hint" id="hint"></span></div><div class="skills" id="skills"></div></footer>
+</main><dialog id="bag" aria-label="Battle pouch"></dialog>
+<script>
+const $=id=>document.getElementById(id), art='../../assets/';
+const paths={
+target:'M12 2v5m0 10v5M2 12h5m10 0h5 M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0 M12 11v2',
+guard:'M12 2 3 6v6q1 6 9 10 8-4 9-10V6Z',
+sword:'m4 20 5-5m-5-3 8 8M8 13 18 3l4-1-1 5-10 10',
+book:'M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15',
+heart:'M12 21 3 12C-3 4 8 0 12 7c4-7 15-3 9 5Z',
+reset:'M3 10a9 9 0 1 1 2 8M3 4v6h6',
+spark:'M12 2q1 9 10 10-9 1-10 10Q11 13 2 12 11 11 12 2Z'
+}
+function icon(key,color='currentColor'){return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="'+color+'" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="'+paths[key]+'"/></svg>'}
+$('recent').innerHTML=icon('book')+'Battle log';$('reset').innerHTML=icon('reset');
+const moves=[
+ ['Strike','turnipwood-blade-icon-v01','1d8 + 5','A dependable blow.'],
+ ['Focus Step','ui/level-up-finesse-v04','1d6 + 4','Harder to dodge.'],
+ ['Pebbleknock Slam','pebbleknock-hammer-icon-v02','1d10 + 3','Breaks Guard on hit.'],
+ ["Roadwarden’s Resolve",'warden-chain-icon-v01','+6 HP · +5 Guard','Ready every 5 turns.'],
+ ['Rootbread Respite','rootbread-charm-icon-v01','+8 HP · +6 Guard','Ready every 4 turns.'],
+ ['Items','healing-fizzpop-icon-v01','','Use a healing item.']
+];
+const attackNames=[['False Order','Commanding Seal'],['Root Snare','Briar Sweep'],['Guard the Ledger','Thornseal Bash'],['Thornseal Bash','Guard the Ledger'],['Wild Charge','Briar Burst']];
+const enemy=(name,file,max,hp,guard,type)=>({name,file,max,hp,guard,type});
+let order;
+let solo,foes,target,hp,max,ally,round,history,cool,bag,end,guard,shaken,trial;
+const events=(...a)=>history.unshift([round,a]);
+const log=(kind,text)=>[kind,text];
+const selected=()=>foes[target];
+const living=()=>foes.filter(f=>f.hp>0);
+const intent=f=>attackNames[f.type][(round-1)%2];
+function init(){
+ order='Defend';
+ solo=$('mode').value==='boar';
+ document.body.style.setProperty('--boar','url("'+art+'portraits/enemies/bramble-boar-v01.webp")');
+ document.body.style.setProperty('--scene','url("'+art+(solo?'maps/hearthhollow-gameplay-map-v04.webp':'scenes/crown-table-v04.webp')+'")');
+ $('place').textContent=solo?'Chapter 1 · Hearthhollow':'Chapter 5 · Briarhold';
+ $('heading').textContent=solo?'The Village Gate':'The Crown Table';
+ foes=solo?[enemy('Bramble Boar','bramble-boar-v01',24,24,0,4)]:[
+ enemy('Bracken Voss','bracken-voss-v01',44,33,4,0),
+ enemy('Thornroot Sentry','thornroot-sentry-v01',32,26,0,1),
+ enemy('Thornseal Guard I','thornseal-guard-v02',22,22,0,2),
+ enemy('Thornseal Guard II','thornseal-guard-v02',22,14,4,3)];
+ hp=solo?30:36;max=solo?30:50;ally=18;round=solo?1:3;history=[];target=guard=shaken=0;trial=$('mode').value==='anticipated';cool={};bag=[2,1];end=false;
+ if(solo) events(log('spark','The <b>Bramble Boar</b> lowers its head. You move first.'));
+ else {
+ round=1;events(log('sword','Liam hits <b>Bracken Voss</b> for 11 damage.'),log('guard','Rowan shields Liam from the guards.'),log('sword','The Sentry catches Liam in its roots.'));
+ round=2;events(log('sword','Liam strikes <b>Thornroot Sentry</b> for 6 damage.'),log('guard','<b>Rowan</b> grants 4 Guard with Shielding Step.'),log('sword','Briar Sweep hits Liam for 5 damage.'),log('guard','Thornseal Guard II grants <b>Bracken</b> 4 Guard.'));
+ round=3;
+ if(trial){
+   foes[0].last=2;foes[0].anticipated=2;foes[1].hp=32;foes[3].hp=22;foes[0].hp=25;
+   history[0][1][0]=log('sword','Liam uses <b>Passage Gatehook</b> again for 8 damage.');
+   history[1][1][0]=log('sword','Liam hits Bracken with <b>Passage Gatehook</b> for 11 damage.');
+   events(log('spark','Bracken expects the hook. It can strip just 1 Guard. <b>Focus Step</b> can slip past all 4.'));
+ }
+ }
+ render()
+}
+function bar(n,m){return '<div class="health"><div class="track"><span style="width:'+100*n/m+'%"></span></div>'+n+' / '+m+' HP</div>'}
+function member(name,img,n,m,desc,status){
+ return '<article><img src="'+art+'portraits/'+img+'" alt=""><div><div class="vitals"><h3>'+name+'</h3><span>'+status+'</span></div>'+bar(n,m)+'<p>'+desc+'</p></div></article>'
+}
+function render(){
+ $('round').textContent='Round '+round;$('turn').textContent=end?(hp?'Victory':'Defeat'):'Your turn';
+ $('enemytitle').innerHTML=icon('sword')+(solo?'Opponent':'Enemies · '+living().length+' standing');
+ $('help').textContent=solo||end?'':'Select a target · Click or use ← →';
+ $('enemies').className='enemies'+(solo?' solo':'');
+ $('enemies').innerHTML=foes.map((f,i)=>'<button type="button" class="enemy" data-foe="'+i+'" aria-pressed="'+(target===i&&!end)+'" '+(!f.hp||end?'disabled':'')+'>'+
+ '<div class="paint"><img alt="" src="'+art+'portraits/enemies/'+f.file+'.webp">'+
+ (i===target&&!end?'<span class="target">'+icon('target')+'Target</span>':'')+(f.guard&&f.hp?'<span class="guard">'+icon('guard')+f.guard+' Guard</span>':'')+'</div>'+
+ '<div class="detail">'+(solo?'<small>At the town gate</small>':'')+'<h3>'+f.name+'</h3>'+bar(f.hp,f.max)+
+ '<div class="intent">'+icon(intent(f)==='Guard the Ledger'?'guard':'sword')+(f.hp?(end?'Battle over':intent(f)):'Defeated')+'</div>'+
+ (solo&&!end?'<p>'+(round%2?'The boar charges straight through your defenses, ignoring 2 Guard.':'A burst of briars leaves you Shaken. Your next attack loses 1 damage.')+'</p>':'')+'</div></button>').join('');
+ $('party').innerHTML=member('Liam','player/human-rainroot-male-v01.png',hp,max,solo?'Human · Level 1':'Human · Level 4',shaken?'Shaken −'+shaken:'')+
+ (solo?'':member('Rowan Reedshield','characters/rowan-portrait-v03.webp',ally,20,ally?'<select id="order" aria-label="Companion orders" '+(end?'disabled':'')+'>'+['Attack: Linebreaker','Defend: Shielding Step','Support: Steadying Support'].map(label=>'<option '+(label.startsWith(order)?'selected':'')+'>'+label+'</option>').join('')+'</select>':'Downed',ally?'Guardian':''));
+ $('journal').innerHTML=history.map(([n,rows])=>'<section><small>Round '+n+'</small>'+rows.map(([k,t])=>'<p>'+icon(k,({guard:'#9ac8eb',heart:'#93dcad',sword:'#e5a179',spark:'#eac37b'})[k])+'<span>'+t+'</span></p>').join('')+'</section>').join('');
+ $('journal').scrollTop=0;
+ $('prompt').textContent=end?'Battle over':'Choose an action';
+ $('target').innerHTML=end?'':icon('target')+selected().name;
+ $('hint').textContent=end?'':shaken?'Shaken · −'+shaken+' on your next attack':solo?'Use the number keys to act.':trial&&selected().anticipated===2?'Anticipated · Switch moves to break through.':selected().guard&&trial?'Passage Gatehook breaks through Guard.':selected().guard?'Guard absorbs '+selected().guard+' damage. Pebbleknock Slam breaks through.':({
+ 'Root Snare':'Root Snare can weaken your next attack.',
+ 'Thornseal Bash':'Thornseal Bash ignores 2 Guard.',
+ 'Guard the Ledger':'This guard protects an ally instead of attacking.',
+ 'Commanding Seal':'Bracken will raise his defenses.',
+ 'False Order':'False Order can weaken your next attack.',
+ 'Briar Sweep':'Briar Sweep ignores 2 Guard.'
+ })[intent(selected())];
+ $('skills').innerHTML=end?'<button id="finish">Restart encounter</button>':moves.map(([name,file,formula,detail],i)=>{
+ if(solo&&[3,4].includes(i))return '';
+ let path=file.includes('/')?file:'items/'+file;
+ if(solo&&i<3)formula=['1d6 + 4','1d4 + 3','1d10 + 2'][i];
+ if(i===2&&trial){name='Passage Gatehook';path='items/gatewright-hookblade-icon-v01';formula='1d10 + 4'}
+ if(i===5)formula=(bag[0]+bag[1])+' in pouch';
+ const anticipated=selected().anticipated===i;
+ const opening=i===1&&selected().last!=null&&selected().last!==i&&selected().guard&&[0,2,3].includes(selected().type);
+ if(opening)detail='Opening · bypass Guard';
+ if(anticipated)detail=trial&&i===2?'Half power · strips 1 Guard':'Anticipated · half power';
+ return '<button data-move="'+i+'" '+(cool[i]?'disabled':'')+' class="'+(anticipated?'warn':opening?'opening':i===5?'items':i>2?'support':'')+'"><div class="choice"><img alt="" src="'+art+'icons/'+path+'.png"><span class="serif">'+name+'</span></div><div class="row" style="width:100%"><b>'+(cool[i]?'Ready in '+cool[i]:formula)+'</b><kbd>'+(solo&&i===5?4:i+1)+'</kbd></div><p>'+detail+'</p></button>'
+ }).join('');
+}
+function apply(i,who=0,dose=0){
+ if(end||cool[i])return;
+ let rows=[],f=selected();
+ if(i===5||i===3||i===4){
+ const amount=i===5?[10,6][dose]:i===3?6:8;
+ if(i===5)bag[dose]--;else{guard=i===3?5:6;cool[i]=i===3?5:4}
+ const gain=Math.min(amount,who?20-ally:max-hp);
+ if(who)ally+=gain;else hp+=gain;
+ rows.push(log('heart',(who?'Rowan':'Liam')+' recovers '+gain+' HP'+(guard?' and gains '+guard+' Guard':'')+'.'))
+ }else{
+ let power=(solo?[7,5,8]:[10,8,11])[i];
+ const trained=[0,2,3].includes(f.type), anticipated=f.anticipated===i;
+ if(anticipated)power=Math.floor(power/2);
+ if(i===1&&trained&&f.last!=null&&f.last!==i)f.guard=0;
+ f.anticipated=trained&&f.last===i?i:null;f.last=i;
+ if(i===2)f.guard=trial&&anticipated?Math.max(0,f.guard-1):0;
+ const damage=Math.min(f.hp,Math.max(0,power-shaken-f.guard));f.hp-=damage;shaken=0;
+ rows.push(log('sword',(i===2&&trial?'Passage Gatehook':moves[i][0])+' hits <b>'+f.name+'</b> for '+damage+' damage.'+(!f.hp?' '+f.name+' falls.':'')))
+ }
+ foes.forEach(f=>f.guard=0);
+ if(living().length){
+ if(!solo&&ally&&order==='Attack'){
+ const foe=selected()?.hp?selected():living()[0],hit=Math.min(4,foe.hp);
+ foe.hp-=hit;rows.push(log('sword','Rowan uses Linebreaker for '+hit+' damage.'))
+ }else if(!solo&&ally&&order==='Support'){
+ hp=Math.min(max,hp+2);ally=Math.min(20,ally+2);rows.push(log('heart','Rowan restores up to 2 HP to each of you.'))
+ }else if(!solo&&ally){guard=Math.max(guard,4);rows.push(log('guard','Rowan grants 4 Guard.'))}
+ for(const e of living()){
+ if(intent(e)==='Guard the Ledger'){
+ e.guard=4;living()[0].guard=4;rows.push(log('guard',e.name+' raises the ledger shield.'));continue}
+ if(['False Order','Root Snare','Briar Burst'].includes(intent(e)))shaken=solo?1:2;
+ const damage=Math.max(1,(solo?5:6)-Math.max(0,guard-(['Briar Sweep','Thornseal Bash','Wild Charge'].includes(intent(e))?2:0)));
+ if(ally&&!solo&&e.type===3)ally=Math.max(0,ally-damage);
+ else hp=Math.max(0,hp-damage);
+ rows.push(log('sword',intent(e)+' deals '+damage+' damage.'));
+ if(intent(e)==='Commanding Seal'){e.guard=5;const a=living().find(x=>x!==e);if(a)a.guard=5}
+ }
+ }
+ guard=0;events(...rows.reverse());end=!hp||!living().length;
+ if(!end){round++;if(!f.hp)target=foes.findIndex(e=>e.hp);for(const k of Object.keys(cool))if(+k!==i)cool[k]=Math.max(0,cool[k]-1)}
+ render()
+}
+function choose(i){
+ if(end||cool[i])return;
+ if(i!==5)return apply(i);
+ const d=$('bag');
+ d.innerHTML='<h2>Battle pouch</h2><p>Using an item takes your turn.</p>'+['Healing Fizzpop','Trail Snack'].map((name,j)=>'<p>'+name+' × '+bag[j]+' · +'+[10,6][j]+' HP</p><div class="row">'+['Liam','Rowan'].slice(0,solo?1:2).map((n,k)=>'<button data-dose="'+j+'" data-who="'+k+'" '+(!bag[j]||(k?ally===20:hp===max)?'disabled':'')+'>Give to '+n+'</button>').join('')+'</div>').join('')+'<button id="cancel">Cancel</button>';
+ d.showModal()
+}
+document.onclick=e=>{
+ const b=e.target.closest('button');if(!b)return;
+ const {foe,move,dose,who}=b.dataset;
+ if(foe!=null){target=+foe;render();$('enemies').children[target].focus({preventScroll:true})}
+ if(move!=null)choose(+move);
+ if(b.id==='finish'||b.id==='reset')init();
+ if(b.id==='cancel')$('bag').close();
+ if(dose!=null){$('bag').close();apply(5,+who,+dose)}
+};
+$('party').onchange=e=>{order=e.target.value.split(':')[0];e.target.blur()};
+document.onkeydown=e=>{
+ if(e.repeat||e.altKey||e.ctrlKey||$('bag').open||e.target.tagName==='SELECT'||end)return;
+ if(['ArrowLeft','ArrowRight'].includes(e.key)){
+ e.preventDefault();const list=living(),next=(list.indexOf(selected())+(e.key==='ArrowLeft'?-1:1)+list.length)%list.length;
+ target=foes.indexOf(list[next]);render();$('enemies').children[target].focus({preventScroll:true})
+ }else if(/^[1-6]$/.test(e.key))$('skills').children[+e.key-1]?.click()
+};
+$('mode').onchange=()=>{init();$('mode').blur()};init()
+</script></body></html>

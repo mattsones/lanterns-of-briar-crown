@@ -1,0 +1,97 @@
+
+.save-window * { box-sizing:border-box }
+.save-window { margin:0; font:clamp(14px,1.07vw,18px)/1.4 "Segoe UI",sans-serif; background:#091821; color:#f6eee1; --forest:url(../../assets/scenes/high-fir-trail-v02.webp); --gold:#f6ce88; --mint:#a3e4c1; --line:#e9c98a38; --dim:#bacbd0; --g:clamp(14px,1.45vw,26px) }
+.save-window { margin:auto; position:absolute; inset:0; height:min(94dvh,930px); width:min(94vw,1370px); display:grid; grid-template-rows:auto 1fr; box-shadow:0 18px 80px #0008; background:linear-gradient(130deg,#1b3038,#0e1c25); border:1px solid #f2d39452; border-radius:24px; overflow:hidden }
+.save-window header,.save-window .row,.save-window .between,.save-window .order,.save-window .actions,.save-window .slot,.save-window .tabs,.save-window .choice,.save-window .sigil,.save-window .meterlabel,.save-window .badge,.save-window .seal,.save-window .tools { display:flex; gap:.78em; align-items:center }
+.save-window .between,.save-window .meterlabel { justify-content:space-between }
+.save-window header { min-height:clamp(82px,12vh,125px); padding:.82em var(--g); gap:1em; background:linear-gradient(90deg,#0e2028 12%,#0c1c24d9 30%,#11232a44 50%,#0c1b23e8 73%,#0d1b24 98%),var(--banner) center 44%/cover; border-bottom:1px solid var(--line) }
+.save-window header img { height:clamp(50px,7.6vh,85px); filter:drop-shadow(0 2px 4px #0008) }
+.save-window .end { margin-left:auto }
+.save-window h1,.save-window h2,.save-window h3,.save-window p,.save-window figure { margin:0 }
+.save-window h1,.save-window h2,.save-window h3 { font:normal 2.24em/1.14 Georgia,serif; color:#fff0d1 }
+.save-window h2 { font-size:1.65em }
+.save-window h3 { font-size:1.31em }
+.save-window p,.save-window .dim { color:var(--dim) }
+.save-window small { display:block; text-transform:uppercase; font-size:.75em; font-weight:650; letter-spacing:.145em; color:var(--gold) }
+.save-window button,.save-window select,.save-window input { border:1px solid #ebd6af40; border-radius:11px; color:inherit; background:#fff1d509; font:inherit; font-weight:550; padding:.64em .98em; cursor:pointer }
+.save-window select,.save-window input { background:#10242e }
+.save-window input { cursor:text; width:100%; margin:.4em 0 .8em }
+.save-window button:hover:enabled,.save-window select:hover { border-color:var(--gold); background-color:#55442d60 }
+.save-window button:disabled { opacity:.48; cursor:default }
+.save-window :focus-visible { outline:3px solid #a6e3f9; outline-offset:-3px }
+.save-window button[aria-pressed=true] { background:linear-gradient(115deg,#57432c,#332f27); border-color:#eec17a; color:#ffe8bb }
+.save-window .primary { background:linear-gradient(#ffe4ad,#dda958); color:#302312; border:1px solid #ffe6b1; font-weight:650 }
+.save-window .primary:hover:enabled { background:linear-gradient(#fff2c4,#e9b968) }
+.save-window .mint { color:var(--mint) }
+.save-window .gold { color:var(--gold) }
+.save-window svg { flex:none; width:1.32em; height:1.32em; stroke:currentColor; stroke-width:1.65; stroke-linecap:round; stroke-linejoin:round; fill:none }
+.save-window .tabs { gap:4px; border-radius:12px; padding:3px; border:1px solid var(--line); background:#091721b0 }
+.save-window .tabs button { padding:.45em 1.45em; border-color:transparent }
+.save-window .saves { min-height:0; padding:var(--g); display:grid; grid-template-rows:auto 1fr; gap:1.6vh }
+.save-window .tools { gap:.65em }
+.save-window .tools button { display:flex; gap:.6em; align-items:center; font-size:.92em }
+.save-window .tools svg { color:var(--gold) }
+.save-window .slots { display:grid; grid-template-columns:1fr 1fr; grid-template-rows:repeat(5,1fr); gap:clamp(7px,1.18vh,15px) 1.12vw; min-height:0 }
+.save-window .slot { padding:.55em .9em .55em .55em; background:linear-gradient(115deg,#213a43,#142932); border:1px solid #f4cf8b30; border-radius:14px; min-height:0; min-width:0; text-align:left; gap:1em }
+.save-window .slot:not(.empty):hover { background:linear-gradient(100deg,#29444f,#19333a) }
+.save-window .thumb { height:100%; width:22%; flex:none; object-fit:cover; display:block; border-radius:9px; position:relative; overflow:hidden; border:1px solid #f2d3964d; background-size:cover; background-position:center }
+.save-window .thumb span { display:block; background:#091820d9; border:1px solid #e9c78547; position:absolute; bottom:.3em; left:.35em; font-size:.76em; padding:.13em .48em; border-radius:6px; color:#ffe0a2 }
+.save-window .summary { min-width:0; flex:1 }
+.save-window .summary .slot-name { font-size:1.26em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.save-window .summary .party-line { font-weight:400; color:#e0e9e4; font-size:.92em; margin:.2em 0 }
+.save-window .summary .time { font-size:.81em; color:#a9c0c6; font-weight:400 }
+.save-window .slot .go { color:var(--gold); font-size:.92em; margin-left:auto; white-space:nowrap }
+.save-window .empty { background:#0a192253; border:1px dashed #c6d4d23d; color:#aabec2 }
+.save-window .empty .thumb { display:grid; place-items:center; border:0; background:#d4e6da06; font:1.44em Georgia,serif; color:#b1c5c6 }
+.save-window .empty .summary { font-weight:400 }
+.save-window .empty:disabled { opacity:.69 }
+.save-window dialog { border-radius:20px; border:1px solid #efcf955e; box-shadow:0 14px 65px #0008; background:linear-gradient(145deg,#203841,#0e2029); color:inherit; width:min(95vw,530px); padding:1.65em; max-height:94vh }
+.save-window dialog::backdrop { background:#031016c9; backdrop-filter:blur(6px) }
+.save-window dialog h2 { margin:.22em 0 .6em }
+.save-window dialog p { margin:.65em 0 1em }
+.save-window dialog img { width:100%; max-height:32vh; object-fit:cover; border-radius:12px }
+.save-window dialog button { margin-top:.5em }
+.save-window dialog .actions { margin-top:1em; justify-content:flex-end }
+.save-window { padding:0; max-width:none; max-height:none; }
+.save-window:not([open]) { display:none }
+.save-window::backdrop { background:#08171ba8; backdrop-filter:blur(10px) }
+.save-window .slot-name { display:block; font:1.26em/1.14 Georgia,serif; color:#fff0d1 }
+.save-window .party-line,.save-window .time,.save-window .save-context b { display:block; white-space:nowrap; text-overflow:ellipsis; overflow:hidden }
+.save-window .save-context { min-width:0 }
+.save-window .tools { flex:none }
+.save-window details { position:relative }
+.save-window details div { position:absolute; right:0; width:240px; background:#13232a; z-index:2; padding:1em; }
+.save-window dialog { margin:auto; overflow-wrap:anywhere }
+.save-window dialog img { margin-bottom:.8em }
+.save-window [role=status] { color:var(--gold) }
+@media(max-height:780px){
+ .save-window { --g:14px }
+ .save-window header { min-height:76px; padding:.6em 1em }
+ .save-window .saves { gap:10px }
+ .save-window .slot { padding:.42em .75em .42em .42em }
+}
+@media(max-width:1099px),(max-height:674px){
+ .save-window { height:auto; max-height:96dvh; overflow:auto; display:block }
+ .save-window .slots { grid-template-columns:1fr; grid-template-rows:auto }
+ .save-window .slot { min-height:104px }
+ .save-window .thumb { height:86px }
+ .save-window header,.save-window .tools,.save-window .between { flex-wrap:wrap }
+ .save-window header { position:sticky; top:0; z-index:3; background-color:#10232b }
+ .save-window .tools { flex:auto }
+}
+@media(max-width:640px){
+ .save-window { width:97vw }
+ .save-window .saves { padding:10px }
+ .save-window .slot { gap:.55em }
+ .save-window .thumb { width:17% }
+ .save-window .summary .party-line,.save-window .summary .time { font-size:.8em; white-space:normal; overflow-wrap:anywhere }
+ .save-window .summary .slot-name { font-size:1.08em }
+ .save-window .slot .go { font-size:.8em }
+ .save-window header img { display:none }
+ .save-window h1 { font-size:1.8em }
+ .save-window .row { flex-wrap:wrap }
+ .save-window .end { margin-left:0 }
+ .save-window .tabs button { padding:.4em .7em }
+ .save-window .actions { flex-wrap:wrap }
+ .save-window .tools button { padding:.6em }
+}

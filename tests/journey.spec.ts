@@ -1,3 +1,4 @@
+import { desktopReview } from "./helpers/desktopReview";
 import { journey3 } from "./helpers/journey3";
 import { journey4 } from "./helpers/journey4";
 import { journey5 } from "./helpers/journey5";
@@ -20,12 +21,26 @@ test("illustrated adventure from New Adventure through Bramblecross", async ({ p
         [...document.images].filter((img) => img.getClientRects().length).map((img) => img.decode()),
       );
     });
+    await desktopReview(page,name);
     await page.screenshot({ path: info.outputPath(name + ".png"), fullPage: true });
   };
-  await page.goto("/", { timeout: 60000, waitUntil: "domcontentloaded" });
+  await page.goto(process.env.LIAMS_PORTABLE_URL || "/", { timeout: 60000, waitUntil: "domcontentloaded" });
   await test.step("Hearthhollow and Lantern Road", async () => {
-    await act("New Adventure", "Begin Chapter 1", "Step into the morning");
+    await desktopReview(page,"title");
+    await act("New Adventure");
+    await desktopReview(page,"creation");
+    await act("Begin Chapter 1");
+    if (process.env.DESKTOP_REVIEW) await page.getByRole("button",{name:"Step into the morning"}).waitFor();
+    await desktopReview(page,"onboarding");
+    await act("Step into the morning");
     await snapshot("01-hearthhollow");
+    if (process.env.DESKTOP_REVIEW) {
+      await page.getByRole("button", {name: "Save & load"}).click();
+      await page.getByRole("button",{name:"Save Slot", exact:true}).click();
+      await page.getByText("Saved adventures",{exact:true}).waitFor();
+      await desktopReview(page,"save-player");
+      await page.getByRole("button",{name:"Close",exact:true}).click();
+    }
     await act(
       "ruu",
       "Enter",
@@ -35,18 +50,26 @@ test("illustrated adventure from New Adventure through Bramblecross", async ({ p
       /^I'll help/,
       "rrrr",
       "Enter",
+      /Pebbleknock Hammer/,
       "Buy • 15g",
       "Close",
     );
     await tick();
     await page.getByTestId("open-adventure-menu").click();
+    if (process.env.DESKTOP_REVIEW) {
+      for (const label of ["Character","Quests","Equipment","Battle Pouch","Companion","Recipes","Inventory"]) {
+        await page.locator(".adventure-workspace-backdrop").getByRole("button",{name:label,exact:true}).first().click();
+        await tick();
+        await desktopReview(page,label.replace(" ","-"));
+      }
+    }
     await act("Inventory");
     await tick();
     await page
       .getByTestId("inventory-item-card")
       .filter({ hasText: "Pebbleknock Hammer" })
-      .getByRole("button", { name: "Equip", exact: true })
       .click();
+    await page.getByRole("button",{name:"Equip",exact:true}).click();
     await act("Close Adventure Menu", "ddllldddd", /^Stand and fight before/);
     await fight();
     await act(
@@ -93,7 +116,8 @@ test("illustrated adventure from New Adventure through Bramblecross", async ({ p
       "Enter",
       "Talk",
       /^People are in/,
-      /^Welcome to/,
+      "Welcome Rowan to the Team",
+      "Close Adventure Menu",
     );
     await act(
       "rrrru",
@@ -140,15 +164,16 @@ test("illustrated adventure from New Adventure through Bramblecross", async ({ p
   );
   await test.step("Restore the Westroot signs and defeat the Roadwatcher", async () => {
     await act(/^Leave without/, /^Walk the Westroot Trail with Mara/);
+    await desktopReview(page,"trail");
     await page.getByTestId("open-adventure-menu").click();
     await act("Companion");
-    await page.getByLabel("Companion battle order").selectOption("Defend Me");
+    await page.getByLabel("Companion battle order").getByRole("button",{name:/^Defend/}).click();
     await act("Inventory");
     await page
       .getByTestId("inventory-item-card")
       .filter({ hasText: "Warden Chain" })
-      .getByRole("button", { name: "Equip", exact: true })
       .click();
+    await page.getByRole("button",{name:"Equip",exact:true}).click();
     await act("Close Adventure Menu");
     const toDoor = "rrrrrrrrrrddrrrrdddlllluu";
     await act("rrrrrrrruu", toDoor, /^Approach the No/, /^Back to the threshold/, "Step back.", "u");

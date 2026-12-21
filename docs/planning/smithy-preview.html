@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tasmine’s Smithy · Equipment preview</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#071319;color:#efece2;font:15px/1.4 'Segoe UI',system-ui,sans-serif;min-height:100vh;background-image:radial-gradient(ellipse at top,#24413e,transparent 73%)}button{cursor:pointer;color:inherit;font:inherit;border:1px solid #ffffff24;background:#ffffff06;border-radius:12px;transition:.15s}button:hover:not(:disabled){background-color:#ffffff12;border-color:#edc37c}button:focus-visible{outline:3px solid #ffd485;outline-offset:2px}button:disabled{opacity:.52;cursor:default}img{object-fit:contain;filter:drop-shadow(0 4px 4px #0006)}
+main{width:min(1050px,96vw);margin:clamp(10px,3vh,36px) auto;border-radius:24px;overflow:hidden;border:1px solid #cfad684a;background:#0d1c23;box-shadow:0 25px 75px #0007}
+header{position:relative;display:flex;align-items:center;padding:24px 32px;gap:20px;background:linear-gradient(90deg,#0e1b21 12%,#0e1b21e0 32%,#0e1b2126 62%,#0e1b21ef 94%),url('../../assets/scenes/lower-gate-smithy-scene-v01.webp') 88% 26%/70% auto no-repeat;border-bottom:1px solid #deb66c55}
+h1,h2,p{margin:0}h1,h2,.title{font:normal 30px/1.15 Georgia,serif;color:#fff0ce}h1{font-size:36px}h2{font-size:25px}header img{width:74px;height:74px}small,.cap{font-weight:700;letter-spacing:1.75px;text-transform:uppercase;font-size:11px;color:#dfbc7d}header small{display:block;margin-bottom:5px}
+.money{margin-left:auto;background:#11191ae6;padding:9px 15px;border:1px solid #a4894e80;border-radius:22px;font-weight:650;color:#ffda89;white-space:nowrap}.coin{display:inline-block;width:15px;height:15px;background:#b07b35;border:2px solid #f1cd79;box-shadow:inset 0 0 0 2px #8e5627;border-radius:100%;vertical-align:-2px;margin-right:6px}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:18px 24px 0}nav button,.row,.slot,.recipe{display:flex;align-items:center;gap:13px;text-align:left;padding:10px 14px}nav img,.slot img{width:43px;height:43px}b,strong{display:block;font-weight:650}em{display:block;font:normal 13px/1.5 'Segoe UI',sans-serif;color:#b1c1c1}
+button[aria-pressed=true]{background:linear-gradient(105deg,#24493e,#183836);border-color:#79c9a4;box-shadow:inset 0 0 0 1px #91caa310}
+.layout{display:grid;grid-template-columns:36% 1fr;gap:20px;padding:18px 24px 22px}
+aside,article{border:1px solid #ffffff19;border-radius:18px;padding:20px;background:#14262e}
+aside{background:radial-gradient(ellipse 68% 43% at 50% 26%,#51452876,transparent),#102128;text-align:center}
+.hero{position:relative;height:178px;margin:4px 0 12px;display:grid;place-items:center}
+.hero:before,.hero:after{content:'';position:absolute;inset:6px auto;width:164px;border-radius:100%;border:1px solid #cdab6270}.hero:after{inset:0 auto;width:176px;border-color:#cdab622e}
+.hero img{height:174px;width:174px;transform:rotate(17deg);position:relative;z-index:1;filter:drop-shadow(0 9px 7px #0009)}
+.stats{font-size:14px;margin:9px 0 19px;color:#9cdbbf}
+.slot{width:100%;margin-top:9px;background:#08181e9e;min-height:71px}.slot img,.empty{border:1px solid #a4b6a833;background:#0002;border-radius:10px;padding:3px}.empty{width:43px;height:43px;display:grid;place-items:center;font-size:23px;color:#b2deca;border-style:dashed}.end{margin-left:auto;font-size:20px;color:#b8c5ba}
+article{padding:23px;display:flex;flex-direction:column;gap:15px}
+.line{display:flex;align-items:center;justify-content:space-between;gap:8px}.line span{color:#b8ccc8;font-size:13px}
+.recipe{width:100%;min-height:78px;margin-top:8px;padding:11px 13px;gap:12px}.recipe:first-child{margin-top:0}.recipe img{width:48px;height:48px}.recipe b{font-family:Georgia,serif;font-size:19px;font-weight:normal;color:#fff0ce}.recipe em{font-size:14px;color:#ced9d9;margin-top:2px}.radio{margin-left:auto;border:1px solid #82948e;flex:none;border-radius:50%;height:21px;width:21px;color:transparent;display:grid;place-items:center;font-weight:bold;font-size:14px}
+[aria-pressed=true] .radio{color:#102d2b;background:#9dddb9;border-color:transparent}
+.materials{border-block:1px solid #ffffff1f;padding:12px 0}.row{padding:5px 0;gap:9px}.row img{width:28px;height:28px}.row b{margin-left:auto;color:#a1e1bc}.row b.lack,.warn{color:#ffbf94}.methods{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:auto}
+.methods button{background:#254845;border-color:#4c8d78;padding:12px 5px;color:#c2f3d7}.methods button+button{background:#433723;border-color:#9f814e;color:#ffe1a3}
+.methods b{font-size:16px}.methods em{color:inherit;margin-top:4px}.muted{font-size:13px;color:#b7c7c8}footer{display:flex;align-items:center;justify-content:space-between;color:#b1c1c1;font-size:13px;padding:0 25px 17px;gap:16px}footer button{padding:6px 13px;white-space:nowrap}
+dialog{background:#14282e;color:#ecede6;border:1px solid #b19157;border-radius:18px;padding:23px;width:min(420px,92vw)}dialog::backdrop{background:#030b11cb}dialog p{margin:14px 0}dialog button{padding:10px 18px}dialog .yes{background:#23614f;color:#e2ffec}.notice{padding:12px 20px;background:#25443b;color:#c8f0d9;text-align:center}.salvage{background:#101d24;padding:16px;border-radius:12px;line-height:1.6}.salvage p{margin-top:8px}
+@media(max-width:760px){body{font-size:14px}main{border-radius:16px;margin:7px auto}header{padding:14px;gap:10px;background-size:auto,100% auto}header img{width:37px;height:42px}header small{font-size:9px;margin-bottom:3px}h1{font-size:23px}.money{font-size:13px;padding:6px 9px}nav{padding:9px 10px 0;gap:5px}nav button{flex-direction:column;gap:2px;padding:5px 1px;font-size:12px}nav img{width:30px;height:30px}nav em{display:none}.layout{grid-template-columns:1fr;gap:9px;padding:9px 10px}aside,article{padding:12px;border-radius:14px}.gear{display:flex;align-items:center;gap:12px;text-align:left}.hero,.hero img{width:62px;height:62px;margin:0}.hero:before,.hero:after{display:none}.stats{margin:4px 0 0;font-size:12px}.gear small{display:none}h2{font-size:21px}.slots{display:grid;grid-template-columns:1fr 1fr;gap:6px}.slot{font-size:12px;min-height:53px;padding:6px;gap:6px}.slot img,.empty{width:30px;height:30px;flex:none}.slot .end{display:none}.slot em{font-size:11px}.recipe{min-height:60px;padding:8px;gap:8px}.recipe img{width:35px;height:35px}.recipe b{font-size:16px}.recipe em{font-size:13px;line-height:1.32}article{gap:11px}.line span{font-size:12px}.materials{padding:8px 0}.row{padding:3px 0}.methods b{font-size:14px}.methods em{font-size:12px}.methods button{padding:10px 2px}footer{font-size:11px;padding:4px 12px 12px}.cap{font-size:10px}.radio{width:18px;height:18px}}
+aside .gear{position:relative;padding-top:18px}#change{position:absolute;inset:0;background:transparent;border-color:transparent;z-index:2}#change:hover{border-color:#deb775}#change span{position:absolute;top:0;right:0;border:1px solid #b19157;color:#ffe1a3;background:#332d22;border-radius:19px;font-size:13px;padding:4px 10px}#picker button{width:100%;margin-top:7px}#picker img{width:48px;height:48px}
+@media(max-width:760px){aside .gear{padding-top:24px}aside .gear small{display:block;font-size:10px}}
+</style></head>
+<body><main><header><img src="../../assets/icons/ui/level-up-craft-v02.png" alt=""><div><small>Westroot · Lower Gate</small><h1>Tasmine’s Smithy</h1></div><div class="money"><i class="coin"></i><span id="gold"></span></div></header>
+<div id="status" role="status"></div><nav aria-label="Choose equipment"></nav><div class="layout"><aside></aside><article></article></div>
+<footer><span>Interactive preview · Sample inventory only. Your game saves are untouched.</span><button id="reset">Reset preview</button></footer></main>
+<dialog><h2 id="prompt"></h2><div id="message"></div><div class="line"><button id="cancel">Cancel</button><button class="yes" id="confirm"></button></div></dialog>
+<dialog id="picker" aria-labelledby="picker-title"><h2 id="picker-title"></h2><p>Working on an item in your pack leaves it there.</p><div id="options"></div><form method="dialog"><button>Cancel</button></form></dialog>
+<script>
+const $=s=>document.querySelector(s), goldEl=$('#gold'), dialog=$('dialog')
+const art={hatchet:'old-hatchet-icon-v01',blade:'turnipwood-blade-icon-v01',friend:'friendmaker-cloak-icon-v01',
+hammer:'pebbleknock-hammer-icon-v02',vest:'briarweave-vest-icon-v01',helmet:'apprentice-kettle-helm-icon-v01',cloak:'giggleleaf-cloak-icon-v01',
+fiber:'lios-courier-knot-icon-v01',bristles:'rainroot-tusker-bristles-icon-v01',plate:'ironroot-ribplate-icon-v01',thorn:'briar-chain-link-v01',cloth:'eddens-blue-watch-cloth-icon-v01',mint:'moonmint-icon-v01',leaf:'silverleaf-icon-v01',pin:'lantern-pin-icon-v01',chain:'warden-chain-icon-v01',hook:'gatewright-hookblade-icon-v01',bell:'stormbell-charm-icon-v01',helm:'old-waykeeper-helm-icon-v01'}
+const names={fiber:'Treated Root Fiber',bristles:'Boar Bristles',plate:'Sentry Plate',thorn:'Thorn Scraps',cloth:'Seal-Cloth',mint:'Moonmint',leaf:'Silverleaf'}
+const img=id=>'<img src="../../assets/icons/items/'+art[id]+'.png" alt="">'
+const gear=[
+['Weapon','hammer','Pebbleknock Hammer','Might +2  ·  Grit +1',['Grip','Head']],
+['Armor','vest','Briarweave Vest','Guard +1  ·  Vitality +1',['Plating','Lining']],
+['Helmet','helmet','Apprentice Kettle Helm','Guard +1  ·  Craft +1',['Reinforcement','Padding']],
+['Cloak','cloak','Giggleleaf Cloak','Agility +1  ·  Charm +1',['Fabric','Clasp']]]
+const recipes=[
+[['Rootbound Grip','fiber','Reduce the damage penalty from Shaken by 2.',{fiber:2,bristles:1},8],['Counterbalanced Grip','chain','Deal 2 extra damage after using your racial move.',{fiber:1,plate:1},11]],
+[['Gatebreaker Fitting','hook','Strip 3 extra points of temporary Guard on a hit.',{plate:2,thorn:1},11],['Thornbound Head','thorn','Deal 2 extra damage to a foe without temporary Guard.',{thorn:2,fiber:1},11]],
+[['Ironroot Reinforcement','plate','Reduce the first incoming hit by 2 damage.',{plate:2,fiber:1},11]],
+[['Bristle Padding','bristles','Halve the extra damage from critical hits.',{bristles:2,fiber:1},8],['Silverleaf Lining','leaf','Healing items restore 2 more HP.',{leaf:2,cloth:1},11]],
+[['Sentry Browplate','helm','Start each battle with 4 temporary Guard.',{plate:2},11]],
+[['Moonmint Cushioning','mint','Recover 2 HP per defeated enemy, up to 4 HP per battle.',{mint:2,cloth:1},8]],
+[['Silentweave','cloth','Gain +1 on concealment checks.',{cloth:2,bristles:1},11],['Briarproof Weave','vest','Take 1 less damage from thorns and splinters.',{bristles:2,fiber:1},8]],
+[['The Second Thought','pin','Tilda’s lesson · Turn your first partial dodge into a full dodge.',{cloth:1,thorn:1,fiber:1},11]]]
+const pack=[
+[['hatchet','Old Hatchet','Might +1','Head'],['blade','Turnipwood Blade','Might +1 · Precision +1','Blade'],['hammer','Pebbleknock Hammer','Might +2 · Grit +1','Head']],
+[['plate','Ironroot Ribplate','Guard +2 · Vitality +2 · Grit +1']],
+[['helm','Old Waykeeper Helm','Guard +2 · Instinct +2 · Will +1']],
+[['friend','Friendmaker Cloak','Charm +1 · Heart +1']]]
+let copy
+const base=(i,n=copy[i])=>n>=0 ? 8+i*10+n*2 : i*2
+function selected(i,n=copy[i]){
+if(n<0)return gear[i]
+const [icon,name,stats,end]=pack[i][n]
+return [gear[i][0],icon,name,stats,[gear[i][4][0],end||gear[i][4][1]]]
+}
+let item,slot,pick,gold,bag,fits
+function reset(){copy=[-1,-1,-1,-1];item=slot=pick=0;gold=38;bag={fiber:4,bristles:2,plate:1,thorn:2,cloth:3,mint:2,leaf:1};fits={1:{which:0,paid:{plate:2,thorn:1}}};render()}
+const press=(type,i,label,on)=>'<button class="'+type+'" data-type="'+type+'" data-i="'+i+'" aria-pressed="'+on+'">'+label+'</button>'
+function render(note=''){
+const source=copy[item]>=0
+const g=selected(item),key=item*2+slot,instance=base(item)+slot,fit=fits[instance],r=recipes[key][fit?.which??pick],sal=!!fit,dc=r[4],cost=dc===8?(sal?3:5):(sal?6:12),materials=sal?fit.paid:r[3],ok=sal||Object.entries(materials).every(([k,n])=>bag[k]>=n)
+const chance=dc===8?92:58
+goldEl.textContent=gold+' gold'
+$('#status').innerHTML=note?'<div class="notice">'+note+'</div>':''
+$('nav').innerHTML=gear.map((_,i)=>selected(i)).map((x,i)=>press('gear',i,img(x[1])+'<span><b>'+x[0]+'</b><em>'+[fits[base(i)],fits[base(i)+1]].filter(Boolean).length+' of 2 slots filled</em></span>',item===i)).join('')
+$('aside').innerHTML='<div class="gear"><div class="hero">'+img(g[1])+'</div><div><small>'+(source?'In pack · ':'Equipped ')+g[0]+'</small><h2>'+g[2]+'</h2><div class="stats">'+g[3]+'</div></div><button id="change" aria-haspopup="dialog"><span>Change item ›</span></button></div><div class="slots">'+g[4].map((s,i)=>{
+let idx=item*2+i,entry=fits[base(item)+i],mod=entry&&recipes[idx][entry.which]
+return press('slot',i,(mod?img(mod[1]):'<span class="empty">+</span>')+'<span><em>'+s+'</em><b>'+(mod?mod[0]:'Empty slot')+'</b></span><span class="end">›</span>',slot===i)}).join('')+'</div>'
+$('article').innerHTML='<div class="line"><h2>'+(sal?'Salvage': 'Enhance')+' '+g[4][slot].toLowerCase()+'</h2><span>Craft 4</span></div>'+
+(sal?'<div class="salvage"><div class="row">'+img(r[1])+'<b style="margin:0">'+r[0]+'</b></div><p>'+r[2]+'</p><p>Salvaging removes this modification. Your '+g[2]+' and its other slot stay intact.</p></div>':
+'<div>'+recipes[key].map((x,i)=>press('recipe',i,img(x[1])+'<span><b>'+x[0]+'</b><em>'+x[2]+'</em></span><span class="radio">✓</span>',pick===i)).join('')+'</div>')+
+'<div class="materials"><div class="line"><div class="cap">'+(sal?'Recoverable materials':'Materials')+'</div><span>'+(sal?'Success / Full return':'Have / Need')+'</span></div>'+
+Object.entries(materials).map(([k,n])=>'<div class="row">'+img(k)+names[k]+'<b class="'+(!sal&&bag[k]<n?'lack':'')+'">'+(sal?Math.floor(n/2):bag[k])+' / '+n+'</b></div>').join('')+
+(!Object.keys(materials).length?'<p>All materials were already returned.</p>':'')+'</div>'+
+'<p class="muted">'+(!ok?'<span class="warn">Gather the missing materials to continue.</span>':sal?'A miss returns nothing. An exceptional roll or Tasmine returns everything shown.':'A miss costs 1 '+names[Object.keys(materials)[0]]+'. An exceptional roll returns all materials.')+'</p>'+
+'<div class="methods"><button id="self" '+(!ok?'disabled':'')+'><b>'+(sal?'Salvage':'Craft')+' myself</b><em>'+chance+'% success · DC '+dc+'</em></button><button id="smith" '+(!ok||gold<cost?'disabled':'')+'><b>Ask Tasmine · '+cost+'g</b><em>'+(gold<cost?'Not enough gold':sal?'Full recovery':'Guaranteed fit')+'</em></button></div>'
+$('#change').onclick=()=>{
+$('#picker-title').textContent='Choose '+g[0].toLowerCase()
+$('#options').innerHTML=[-1,...pack[item].keys()].map(n=>{
+const x=selected(item,n),mods=x[4].map((_,i)=>fits[base(item,n)+i]).map((f,i)=>f&&recipes[item*2+i][f.which][0]).filter(Boolean)
+return '<button class="row" data-copy="'+n+'" aria-pressed="'+(copy[item]===n)+'">'+img(x[1])+'<span><em>'+(n<0?'Equipped':'In pack')+'</em><b>'+x[2]+'</b><em>'+(mods.join(' · ')||'2 empty slots')+'</em></span></button>'
+}).join('')
+document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>{
+$('#picker').close()
+if(copy[item]===+b.dataset.copy)return
+copy[item]=+b.dataset.copy;slot=pick=0;render();$('#change').focus({preventScroll:true})
+})
+$('#picker').showModal()
+}
+document.querySelectorAll('[data-type]').forEach(btn=>btn.onclick=()=>{const i=+btn.dataset.i,type=btn.dataset.type;if(type==='gear'){item=i;slot=pick=0}else if(type==='slot'){slot=i;pick=0}else pick=i;render();document.querySelector('[data-type="'+type+'"][data-i="'+i+'"]').focus({preventScroll:true})})
+function ask(smith){
+$('#prompt').textContent=(sal?'Salvage ':'Fit ')+r[0]+'?'
+$('#message').innerHTML='<p>'+(source?'In my pack · ':'Equipped · ')+g[2]+' · '+g[4][slot]+'</p><p>'+(smith?'Tasmine charges '+cost+' gold. '+(sal?'She returns every material still in the fitting.':'She fits the modification using your materials.'):
+'Roll 2d6 + 4 against '+dc+'. A total of '+(dc+5)+' or more returns all materials. '+(sal?'A miss removes the fitting and returns nothing.':'A miss costs 1 '+names[Object.keys(materials)[0]]+'.'))+'</p><p class="muted">This changes the sample inventory only.</p>'
+$('#confirm').textContent=smith?'Pay '+cost+' gold':'Roll 2d6'
+$('#confirm').onclick=()=>{
+const die=()=>Math.floor(Math.random()*6)+1,roll=smith?0:die()+die()+4,pass=smith||roll>=dc,full=smith||roll>=dc+5
+const paid={},delta=[]
+if(smith)gold-=cost
+for(const [k,n] of Object.entries(materials)){
+let q=sal?(full?n:pass?Math.floor(n/2):0):(!smith&&full?0:pass?-n:-1)
+bag[k]+=q;if(q<0)paid[k]=-q;if(q)delta.push((q>0?'+':'')+q+' '+names[k]);if(!pass&&!sal)break
+}
+if(sal){delete fits[instance];pick=0}else if(pass)fits[instance]={which:pick,paid}
+dialog.close()
+render((smith?'Tasmine · −'+cost+'g': 'Rolled '+roll+' · '+(full?'Exceptional':pass?'Success':'Miss'))+' · '+r[0]+(sal?' removed':pass?' fitted':' unchanged')+' · '+(delta.join(', ')||(sal?'No materials recovered':'All materials returned')))
+};dialog.showModal()
+}
+$('#self').onclick=()=>ask(false);$('#smith').onclick=()=>ask(true)
+}
+$('#cancel').onclick=()=>dialog.close();$('#reset').onclick=reset;reset()
+</script></body></html>

@@ -1,0 +1,105 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tales of the road · Study</title><style>
+*{box-sizing:border-box}body{margin:0;color:#ede9d9;font:clamp(15px,1.1vw,18px)/1.45 "Segoe UI",sans-serif;background:#091720}
+body:before{content:"";position:fixed;inset:-16px;z-index:-1;background:linear-gradient(#0c1b2280,#08151cdd),var(--scene) center/cover;filter:blur(10px)}
+h1,h2,p{margin:0}h1,h2{font:normal clamp(30px,2.6vw,44px)/1.12 Georgia,serif;color:#fff0cd}h2{font-size:clamp(24px,1.95vw,34px)}
+button,input{font:inherit;color:inherit;border:1px solid #ffffff30;background:#ffffff09;border-radius:10px;padding:10px 14px}button{cursor:pointer}button:disabled{opacity:.45;cursor:default}button:hover:enabled{border-color:#edcb85;background-color:#e6be701a}
+button[aria-pressed=true],button.primary{background:linear-gradient(125deg,#254740,#183634);color:#acedd1;border-color:#77c9ad}
+button:focus-visible,input:focus-visible{outline:2px solid #eec885;outline-offset:-2px}
+small{font-size:.74em;letter-spacing:.16em;font-weight:650;text-transform:uppercase;color:#ecc789}
+main{margin:3vh auto;border:1px solid #dbba784f;border-radius:22px;box-shadow:0 16px 50px #0006;background:linear-gradient(120deg,#1b3039,#101b26);overflow:hidden}
+header,nav,.row{display:flex;align-items:center;gap:12px}header{background:linear-gradient(90deg,#0e1b21 12%,#0e1b21ce 32%,#0e1b2136 58%,#0e1b21f9 89%),var(--scene) 65% 43%/cover;border-bottom:1px solid #e4c17855;padding:clamp(16px,2.7vh,32px) 28px}
+img{object-fit:contain;filter:drop-shadow(0 3px 4px #0005)}.end{margin-left:auto}.gold{color:#f3ce87}.muted{color:#aec3ca}strong{color:#ffebc4}button{font-weight:600}
+body{--scene:url('../../assets/scenes/rootmarket-uneasy-arrival-scene-v01.webp')}
+main{max-width:1360px;width:94%;height:min(94dvh,980px);display:grid;grid-template-rows:auto auto minmax(0,1fr)}
+nav{padding:16px 24px 0;gap:8px}nav span{color:#b1c8c7;font-size:.86em;margin-left:6px}input{min-width:100px;width:22%;background:#0e1d26}
+#layout{display:grid;grid-template-columns:1.42fr 1fr;min-height:0;gap:18px;padding:16px 24px 22px}
+#list,aside{overflow:auto;scrollbar-color:#557579 transparent;scrollbar-width:thin}
+#list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;align-content:start;padding-right:8px}
+#list button{display:flex;align-items:center;text-align:left;gap:10px;min-height:clamp(75px,10vh,100px);padding:10px;background:#ffffff05;border-radius:14px;font-weight:600}
+#list button[aria-pressed=true]{border-color:#ebc276;background:linear-gradient(130deg,#4c4031,#312e29);color:#ffedc8}
+#list button:hover{border-color:#ffe2a4}
+#list img{width:clamp(38px,3.7vw,58px);height:50px}
+#list button span span{display:block;color:#b8cdd1;font-size:.84em;font-weight:400}
+#list .worn{color:#98dfbd}#list b{color:#f6d495;margin-left:auto;white-space:nowrap}
+aside{border-radius:18px;border:1px solid #c6ab7555;background:linear-gradient(#14262f,#0c1923);display:flex;flex-direction:column;gap:14px;padding:clamp(16px,1.65vw,26px)}
+#art{background:radial-gradient(closest-side,#e9ac4436,transparent);height:clamp(90px,16vh,175px);width:100%;flex:none}
+aside p{color:#d5dede}#attributes{display:flex;flex-wrap:wrap;gap:10px;color:#99e3c2}
+.info{border-top:1px solid #ffffff22;padding-top:12px}.info img{height:34px;width:34px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}.actions button{flex:auto}
+#notice:empty{display:none}#notice{color:#9ce5c5;font-size:.89em;min-height:1.4em}
+@media(max-height:800px){aside{gap:9px}#art{height:90px}header{padding:14px 24px}#layout{padding-bottom:14px}}
+@media(max-width:1020px){#list{grid-template-columns:1fr}#layout{grid-template-columns:1fr 1.2fr}nav{flex-wrap:wrap}nav button{padding:8px}input{flex:1}}
+@media(max-width:700px){main{width:98%;margin:1vh auto;height:98dvh}header{padding:10px;gap:7px}header .muted{display:none}h1{font-size:22px}nav{padding:8px;gap:4px}nav button{font-size:13px;padding:5px}nav span{display:none}#layout{grid-template-columns:39% 1fr;padding:5px;gap:4px}#list{padding:0}#list button{display:block;font-size:13px;padding:6px;overflow-wrap:anywhere}#list img{display:block;height:32px}aside{padding:9px;font-size:14px}h2{font-size:19px}.actions button{padding:7px}#art{height:68px}}
+
+@media(min-width:701px){
+ .hero{display:flex;align-items:center;gap:12px}
+ .hero #art{width:clamp(84px,8.6vw,124px);height:clamp(85px,12vh,124px)}
+ #notice:empty{display:none}
+ aside{gap:clamp(8px,1.4vh,16px)}
+ .actions button{padding:8px}
+}
+@media(max-height:800px) and (min-width:701px){
+ aside{padding:16px;gap:8px}
+ .hero #art{height:80px}
+}
+</style><main>
+<header><div><small>Liam · Level 4</small><h1>Inventory</h1></div><span id="hp" class="end"></span><span class="gold">78 gold</span><button id="reset">Reset</button></header>
+<nav aria-label="Categories"></nav>
+<div id="layout"><div id="list"></div><aside></aside></div></main>
+<script>
+const items=[{"id":"gatewright_hookblade","name":"Gatewright Hookblade","rarity":"Rare","slot":"weapon","description":"A Westroot gatewright's short hooked blade, balanced for clearing roots, catching shields, and working in narrow tunnels.","bonuses":{"Might":2,"Precision":2,"Craft":1},"skills":["keeper_gatehook"],"icon":"⚒️","src":"icons/items/gatewright-hookblade-icon-v01.png"},{"id":"pebbleknock_hammer","name":"Pebbleknock Hammer","rarity":"Uncommon","slot":"weapon","description":"A squat hammer with an extremely satisfying thunk.","bonuses":{"Might":2,"Grit":1},"skills":["pebbleknock_slam"],"icon":"🔨","src":"icons/items/pebbleknock-hammer-icon-v02.png"},{"id":"gatewright_hookblade","name":"Gatewright Hookblade","rarity":"Rare","slot":"weapon","description":"A Westroot gatewright's short hooked blade, balanced for clearing roots, catching shields, and working in narrow tunnels.","bonuses":{"Might":2,"Precision":2,"Craft":1},"skills":["keeper_gatehook"],"icon":"⚒️","src":"icons/items/gatewright-hookblade-icon-v01.png"},{"id":"old_waykeeper_helm","name":"Old Waykeeper Helm","rarity":"Rare","slot":"helm","description":"A discarded brass-and-leather road helm from the Old Keeper Road. Its swept ear guards turn small changes in a tunnel's echo into an early warning.","bonuses":{"Guard":2,"Instinct":2,"Will":1},"icon":"🪖","src":"icons/items/old-waykeeper-helm-icon-v01.png"},{"id":"briar_vest","name":"Briarweave Vest","rarity":"Uncommon","slot":"armor","description":"A roadwarden vest stitched with thorn-resistant lining.","bonuses":{"Guard":1,"Vitality":1},"icon":"🥋","src":"icons/items/briarweave-vest-icon-v01.png"},{"id":"giggleleaf_cloak","name":"Giggleleaf Cloak","rarity":"Uncommon","slot":"cloak","description":"A bright cloak that makes sneaking feel cheerful.","bonuses":{"Agility":1,"Charm":1},"icon":"🍃","src":"icons/items/giggleleaf-cloak-icon-v01.png"},{"id":"warden_chain","name":"Warden Chain","rarity":"Rare","slot":"trinket1","description":"A heavy chain-token pulled from the cellar guardian.","bonuses":{"Guard":1,"Will":1,"Grit":1},"skills":["rootbind"],"icon":"⛓️","src":"icons/items/warden-chain-icon-v01.png"},{"id":"turnipwood_blade","name":"Turnipwood Blade","rarity":"Uncommon","slot":"weapon","description":"A surprisingly respectable sword carved from enchanted rootwood.","bonuses":{"Might":1,"Precision":1},"skills":["rootcut_lunge"],"icon":"🗡️","src":"icons/items/turnipwood-blade-icon-v01.png"},{"id":"kettle_helm","name":"Apprentice Kettle Helm","rarity":"Common","slot":"helm","description":"Protective, practical, and a little soup-adjacent.","bonuses":{"Guard":1,"Craft":1},"icon":"⛑️","src":"icons/items/apprentice-kettle-helm-icon-v01.png"},{"id":"friendmaker_cloak","name":"Friendmaker Cloak","rarity":"Uncommon","slot":"cloak","description":"A bright cloak that makes helpful people trust you faster.","bonuses":{"Charm":1,"Heart":1},"icon":"🧥","src":"icons/items/friendmaker-cloak-icon-v01.png"},{"id":"lantern_pin","name":"Lantern Pin","rarity":"Uncommon","slot":"trinket2","description":"A polished pin worn by dependable roadwardens.","bonuses":{"Will":1,"Heart":1},"skills":["roadwarden_resolve"],"icon":"📌","src":"icons/items/lantern-pin-icon-v01.png"},{"id":"healing_fizzpop","name":"Healing Fizzpop","rarity":"Crafted","type":"consumable","description":"Restores HP and turns your hair mint green for a while. Worth it.","effectText":"Use: Restore 10 HP","icon":"🧪","src":"icons/items/healing-fizzpop-icon-v01.png","heal":10},{"id":"trail_snack","name":"Trail Snack","rarity":"Common","type":"consumable","description":"A crunchy pocket snack that restores a bit of HP.","effectText":"Use: Restore 6 HP","icon":"🥨","src":"icons/items/trail-snack-icon-v01.png","heal":6},{"id":"fizzberry_handpie","name":"Fizzberry Handpie","rarity":"Uncommon","type":"consumable","description":"A flaky pocket pie with suspiciously energetic berries inside.","effectText":"Use: Restore 8 HP","icon":"🥧","src":"icons/items/fizzberry-handpie-icon-v01.png","heal":8},{"id":"bubbleburst_tonic","name":"Bubbleburst Tonic","rarity":"Crafted","type":"consumable","description":"A fizzy brew that pops loudly and heals a little.","effectText":"Use: Restore 4 HP","icon":"🫧","src":"icons/items/bubbleburst-tonic-icon-v01.png","heal":4},{"id":"silver_fizzpop","name":"Silver Fizzpop","rarity":"Crafted","type":"consumable","description":"Hesta's stronger brew, made by steeping Silverleaf in a Healing Fizzpop.","effectText":"Use: Restore 20 HP","icon":"🧪","src":"icons/items/silver-fizzpop-icon-v01.png","heal":20},{"id":"thorn_scraps","name":"Thorn Scraps","rarity":"Common","type":"ingredient","description":"Short iron-hard thorns. Best carried points inward.","icon":"🌵","src":"icons/items/thorn-scraps-v02.webp"},{"id":"boar_bristles","name":"Boar Bristles","rarity":"Common","type":"ingredient","description":"A tuft of stiff bristles caught on the village gate. A smith can bind them under a grip to keep it from slipping.","icon":"🪮","src":"icons/items/boar-bristles-v01.webp"},{"id":"treated_root_fiber","name":"Treated Root Fiber","rarity":"Common","type":"ingredient","description":"Supple strands from beneath a skulk's shell. Strong enough to bind a weapon grip.","icon":"🧵","src":"icons/items/treated-root-fiber-v01.webp"},{"id":"sentry_plate","name":"Sentry Plate","rarity":"Uncommon","type":"ingredient","description":"A thin plate pried from a paper sentry, still warm around the rivets.","icon":"🛡️","src":"icons/items/sentry-plate-v02.webp"},{"id":"seal_cloth","name":"Seal-Cloth","rarity":"Common","type":"ingredient","description":"Clean strips cut away from a forged seal. Soft enough to quiet a buckle.","icon":"🧣","src":"icons/items/seal-cloth-v01.webp"},{"id":"moonmint","name":"Moonmint","rarity":"Common","type":"ingredient","description":"Cool, bright leaves used in cheerful tonics.","icon":"🌿","src":"icons/items/moonmint-icon-v01.png"},{"id":"bubblecap","name":"Bubblecap Mushroom","rarity":"Common","type":"ingredient","description":"A mushroom that literally bubbles when squeezed.","icon":"🍄","src":"icons/items/bubblecap-mushroom-icon-v01.png"},{"id":"silverleaf","name":"Silverleaf","rarity":"Rare","type":"ingredient","description":"A bundle of pale-backed leaves from the high fir trail. Hesta knows how to steep it in a Healing Fizzpop.","icon":"🌿","src":"icons/items/silverleaf-icon-v01.png"},{"id":"cargo_transfer_tag","name":"Cargo Transfer Tag","rarity":"Story","type":"story","description":"A battered true-courier tag recovered from false Willow cargo. Its route notch points west toward a listening road.","icon":"🏷️","src":"icons/items/cargo-transfer-tag-icon-v02.png"},{"id":"willowmark_lens","name":"Willowmark Lens","rarity":"Story","type":"story","description":"Ada's brass inspection lens, useful for spotting copied seals and altered cargo marks.","icon":"🔍","src":"icons/items/willowmark-lens-icon-v01.png"},{"id":"folded_map_scrap","name":"Folded Map Scrap","rarity":"Story","type":"story","description":"The two-sided Survey Station sheet. Its completed road-crew mark identifies the Old Keeper Road shutter Lio's captors chose.","icon":"🗺️","src":"icons/items/folded-map-scrap-icon-v01.png"},{"id":"no_handle_token","name":"No-Handle Token","rarity":"Story","type":"story","description":"A small bronze door-token from the first Westroot threshold. One face is smooth where a pull-ring should be.","icon":"🚪","src":"icons/items/no-handle-token-icon-v01.png"}];
+const $=id=>document.getElementById(id),cats=['All','Equipment','Healing','Materials','Story'];
+const type=x=>x.slot?1:x.heal?2:x.type==='ingredient'?3:4;
+let cat=0,sel=0,qty,worn,hp,pouch,q='';
+const list=$('list'),detail=document.querySelector('aside'),nav=document.querySelector('nav');
+const skillNotes={
+ keeper_gatehook:"1d10 + 1 + (Might + Precision) ÷ 3, rounded down. Breaks temporary Guard before damage. If anticipated, it hits at half power and strips 1 Guard.",
+ pebbleknock_slam:"1d10 + Might ÷ 2, rounded down. Breaks temporary Guard before damage. If anticipated, it hits at half power and strips 1 Guard.",
+ rootcut_lunge:"1d8 + 1 + Precision ÷ 2, rounded down. Critical hits deal double damage.",
+ rootbind:"Will · Weakens the enemy’s next attack.",
+ roadwarden_resolve:"Heart + Will · Restores health and grants Guard. Five-turn cooldown."
+};
+const attr=x=>Object.entries(x.bonuses||{}).map(([a,b])=>a+' +'+b).join(' · ');
+const icon=i=>'<img src="../../assets/'+items[i].src+'" alt="">';
+function reset(){
+ qty=items.map((x,i)=>x.heal?[4,5,2,1,2][i-11]:x.type==='ingredient'?1+i%5:1);
+ worn=[1,3,4,5,6,10];hp=[29,14];pouch=[11,12];cat=sel=0;q='';
+ render();list.scrollTop=0;
+}
+function status(i){
+ const x=items[i],slot=pouch.indexOf(i);
+ if(x.slot)return (worn.includes(i)?'Equipped':'In pack')+(i===0?' · Thornbound Edge':i===2?' · Unmodified':i===1?' · Rootbound Grip':'');
+ return slot>=0?'Pouch '+(slot+1)+' · +'+x.heal+' HP':x.heal?'+'+x.heal+' HP':x.type==='story'?'Story item':'Crafting material';
+}
+function render(message='',keepSearch=false){
+ const scroll=list.scrollTop, focus=document.activeElement?.dataset.action;
+ $('hp').textContent='Liam '+hp[0]+'/50 HP';
+ if(!keepSearch)nav.innerHTML=cats.map((c,i)=>'<button data-cat="'+i+'" aria-pressed="'+(i===cat)+'">'+c+'<span>'+items.filter((x,j)=>qty[j]&&(!i||type(x)===i)).length+'</span></button>').join('')+'<input type="search" aria-label="Search inventory" placeholder="Search inventory" class="end">';
+ const visible=items.map((x,i)=>i).filter(i=>qty[i]&&(!cat||type(items[i])===cat)&&(items[i].name+' '+status(i)).toLowerCase().includes(q.toLowerCase()));
+ if(!visible.includes(sel))sel=visible[0];
+ list.innerHTML=visible.map(i=>'<button data-i="'+i+'" aria-pressed="'+(sel===i)+'">'+icon(i)+'<span>'+items[i].name+'<span class="'+(worn.includes(i)?'worn':'')+'">'+status(i)+'</span></span>'+(items[i].slot||type(items[i])===4?'':'<b>×'+qty[i]+'</b>')+'</button>').join('')||'No matching items.';
+ list.scrollTop=scroll;
+ if(sel==null){detail.innerHTML=message||'Try another category or search.';return}
+ const x=items[sel],other=worn.find(i=>items[i].slot===x.slot),equipped=worn.includes(sel);
+ const btn=(id,text,disabled=false)=>'<button data-action="'+id+'" '+(disabled?'disabled':'')+' class="primary">'+text+'</button>';
+ const gear= x.slot?'<div id="attributes">'+attr(x)+'</div>'+(x.skills?'<div><small>'+(x.slot==='weapon'?'Weapon skill':'Skill')+'</small><p>'+x.skills.map(v=>v==='keeper_gatehook'?'Passage Gatehook':v.split('_').map(w=>w[0].toUpperCase()+w.slice(1)).join(' ')).join(', ')+'</p><p>'+skillNotes[x.skills[0]]+'</p></div>':'')+(sel===0?'<p><strong>Thornbound Edge</strong> · +2 damage against enemies without temporary Guard.</p>':sel===1?'<p><strong>Rootbound Grip</strong> · Restores up to 2 damage lost to Shaken.</p>':'')+(!equipped&&other!=null?'<div class="info"><small>Currently equipped</small><div class="row">'+icon(other)+'<div>'+items[other].name+'<p>'+attr(items[other])+'</p></div></div></div>':''):'';
+ detail.innerHTML='<small>'+x.rarity+' · '+(x.slot||cats[type(x)])+'</small><div class="hero">'+icon(sel).replace('<img','<img id="art"')+'<div><h2>'+x.name+'</h2><div class="gold">'+status(sel)+(type(x)===2||type(x)===3?' · '+qty[sel]+' owned':'')+'</div></div></div><p>'+x.description+'</p>'+gear+
+ (x.heal?'<div class="info"><small>Party health</small><p>Liam '+hp[0]+'/50 &nbsp; · &nbsp; Rowan '+hp[1]+'/22</p></div>':'')+
+ '<div class="actions">'+(x.slot?btn('equip',equipped?'Equipped':'Equip',equipped):x.heal?btn('0','Use on Liam',hp[0]===50)+btn('1','Give to Rowan',hp[1]===22):'')+'</div>'+
+ (x.heal?'<div class="info"><small>Battle pouch · Select a slot to replace</small><div class="actions">'+pouch.map((j,k)=>btn('slot'+k,(k+1)+' · '+(j==null?'Empty':items[j].name),j===sel)).join('')+'</div></div>':'')+'<div id="notice" role="status"></div>';
+ $('notice').textContent=message;
+ if(focus) (detail.querySelector('[data-action="'+focus+'"]:enabled')||list.querySelector('[aria-pressed=true]'))?.focus({preventScroll:true});
+}
+nav.onclick=e=>{const b=e.target.closest('button');if(!b)return;cat=+b.dataset.cat;q='';sel=null;render();detail.scrollTop=0;list.scrollTop=0;nav.children[cat].focus()};
+nav.oninput=e=>{q=e.target.value;render('',true);list.scrollTop=0};
+list.onclick=e=>{const b=e.target.closest('button');if(!b)return;sel=+b.dataset.i;render('',true);list.querySelector('[aria-pressed=true]').focus({preventScroll:true});detail.scrollTop=0};
+detail.onclick=e=>{
+ const a=e.target.dataset.action;if(!a)return;
+ const x=items[sel];let msg;
+ if(a==='equip'){worn=worn.filter(i=>items[i].slot!==x.slot).concat(sel);msg=x.name+' equipped.'}
+ else if(a.startsWith('slot')){pouch=pouch.map(i=>i===sel?null:i);pouch[+a[4]]=sel;msg='Pouch updated.'}
+ else {const i=+a,gain=Math.min([50,22][i]-hp[i],x.heal);hp[i]+=gain;msg=(i?'Rowan':'Liam')+' gained '+gain+' HP.';if(!--qty[sel])pouch=pouch.map(i=>i===sel?null:i)}
+ render(msg);nav.querySelector('input').value=q;
+};
+$('reset').onclick=reset;reset();
+</script></html>

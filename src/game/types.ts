@@ -119,6 +119,7 @@ export type GameFlags = {
   crownDoorGuardDefeated: boolean;
   crownDenAlertLevel: number;
   crownDenPatrolDefeated: boolean;
+  crownDenPatrolHide?: SkillCheckResult;
   crownDenPatrolEscaped: boolean;
   crownDenHoundFreed: boolean;
   crownDenHoundDefeated: boolean;
@@ -200,6 +201,7 @@ export type GameFlags = {
   witnessStoneSequenceSolved: boolean;
   willowCargoExposed: boolean;
   cargoAmbushPrepared: boolean;
+  cargoCover?: SkillCheckResult;
   cargoRunnerCaptured: boolean;
   cargoRunnerEscaped: boolean;
   chapterThreeClear: boolean;
@@ -285,6 +287,9 @@ export type Player = {
   baseStats: StatBlock;
   inventory: Inventory;
   equipment: Equipment;
+  equipmentHpBonus?: number;
+  equipmentCrafting?: import("./equipmentCrafting").EquipmentCrafting;
+  lastLightSpent?: boolean;
   battlePouch: BattlePouch;
   checkpointLabel: string;
   [key: string]: unknown;
@@ -305,6 +310,10 @@ export type Companion = {
   role: string | null;
   futurePath: string | null;
   futurePathOptions: unknown[] | null;
+  levelUpFrom?: number;
+  claspLessonPending?: boolean;
+  specializationPending?: boolean;
+  rewardedMilestones?: string[];
   [key: string]: unknown;
 };
 
@@ -364,6 +373,7 @@ export type RollResult = {
 };
 
 export type SkillCheckResult = {
+  assistance?: { name: string; d4: number; replaced: 0 | 1 | null };
   stat: string;
   dc: number;
   roll: number;

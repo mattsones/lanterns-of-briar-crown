@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Briarhold · Scene and map study</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0c1b20;color:#f6efdf;font:clamp(14px,1.07vw,18px)/1.4 "Segoe UI",sans-serif;--gold:#f4ce8d;--line:#e1c3853b;--mint:#a6e7c5}
+body:before{content:"";position:fixed;inset:-14px;z-index:-1;background:linear-gradient(110deg,#09181972,#0a191dec 85%),linear-gradient(transparent,#08151bed),url(../../assets/scenes/upper-records-room-v02.webp) center/cover;filter:blur(8px)}
+main{margin:auto;width:97%;max-width:1840px;height:min(100dvh,1210px);padding:2.1vh 0;display:grid;grid-template-rows:auto 1fr;gap:1.8vh}
+header,.row,nav,.portrait,.buttons,.info,footer,button,.brand{display:flex;align-items:center;gap:.65em}
+header,.row,footer{justify-content:space-between}
+.brand img{height:clamp(56px,7.7vh,96px);filter:drop-shadow(0 4px 6px #100a03)}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{font:normal 1.55em/1.1 Georgia,serif;color:#fff0cd}
+h1{font-size:clamp(31px,2.65vw,50px);text-shadow:0 2px 10px #121111}
+small{display:block;text-transform:uppercase;color:var(--gold);letter-spacing:.155em;font-size:.76em;font-weight:700}
+button{cursor:pointer;font:inherit;font-weight:550;color:inherit;border-radius:11px;border:1px solid #f8e0aa38;background:#12242aca;padding:.65em .95em;justify-content:center}
+button:hover,button:focus-visible{border-color:var(--gold);color:var(--gold);background-color:#36423b}
+button:focus-visible{outline:2px solid #ffdfa5;outline-offset:2px}
+svg{width:1.25em;height:1.25em;stroke:var(--gold);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.board{display:grid;grid-template-columns:minmax(0,1fr) clamp(326px,25vw,460px);gap:1.2vw;min-height:0}
+aside,footer,dialog,.painting{box-shadow:0 12px 30px #020d1440;border-radius:20px;border:1px solid var(--line);background:linear-gradient(145deg,#1b3036fa,#0e1c25fc)}
+.travel{display:flex;flex-direction:column;gap:1.5vh;min-width:0;min-height:0}
+.painting{min-height:0;flex:1;display:grid;place-items:center;overflow:hidden;container-type:size;background:linear-gradient(#0e1d23c9,#0e1b22de),url(../../assets/maps/westroot-hub-map-v01.webp) center/cover;border-color:#e7c789a6}
+#map{width:min(100cqw,177.7778cqh);aspect-ratio:16/9;position:relative;background:url(../../assets/maps/westroot-hub-map-v01.webp) center/100% 100%;box-shadow:0 0 36px #0009}
+.pin,.dot{position:absolute;transform:translate(-50%,-50%);border-radius:50%;padding:0;aspect-ratio:1}
+.pin{width:5%;border:2px solid #e6d9b9;box-shadow:0 2px 8px #000b;overflow:hidden;background:#2b2117}
+.pin img,.face img{width:100%;height:100%;object-fit:cover}
+#hero{width:6%;border:3px solid #ffdf63;box-shadow:0 0 0 4px #172026b5,0 0 20px #ffd15b99;transition:left .18s,top .18s;background:#163844;pointer-events:none}
+#hero img,.human img{height:315%;width:auto;position:absolute;top:-9%}
+.dot{width:2.85%;background:none;border:0}
+.dot:after{content:"";width:26%;aspect-ratio:1;border:2px solid #20160cbd;border-radius:50%;background:#fff0cbcc}
+.dot.near:after{background:#fff1b9;width:42%;box-shadow:0 0 8px #ffe099}
+.dot:hover:after{width:58%}
+.hidden .dot:not(.near):after{opacity:0}
+footer{padding:clamp(12px,1.8vh,24px) 1.25em;min-height:11vh}
+footer small{margin-bottom:4px}
+#update{color:#e0e7e0}
+.buttons{gap:.38em}
+.buttons button{padding:0;min-width:2.85em;height:2.85em;background:#ffffff0c;font-size:1em}
+.buttons button:disabled{opacity:.42;cursor:default}
+.buttons button:not(:disabled):hover{border-color:var(--gold)}
+.buttons #inspect,.primary{background:linear-gradient(#ffe4ac,#d9aa62);color:#332510;border-color:#ffe4af;min-width:6.2em}
+aside{display:flex;flex-direction:column;justify-content:space-between;padding:clamp(14px,1.3vw,26px);gap:1vh}
+aside button{width:100%;text-align:left}
+.plain{background:none;border:none;padding:0;display:block;font-weight:400}
+.objective{background:linear-gradient(120deg,#23554b9e,#16353a);border:1px solid #99d8b63b;border-radius:14px;padding:1em}
+.objective small{color:var(--mint)}
+.objective h2{margin:.32em 0;font-size:1.38em}
+.objective p,.muted{color:#c5d4d3;font-size:.9em}
+.face{position:relative;display:flex;justify-content:center;align-items:center;width:4.3em;aspect-ratio:1;overflow:hidden;flex:none;border-radius:50%;border:1px solid #dcb77695;background:radial-gradient(#73604b,#172634)}
+.human{width:5.2em}
+.details{flex:1}
+.info{font-size:.85em;color:#bacdcd}
+.gold{color:var(--gold)}
+.bar{border-radius:8px;height:.47em;background:#050f17;margin:4px 0;overflow:hidden}
+.bar:after{content:"";display:block;height:100%;width:var(--value);background:linear-gradient(90deg,#328f77,#80d9b4);border-radius:8px}
+.xp:after{background:linear-gradient(90deg,#467b9c,#93c7e1)}
+h3{font-size:1.24em}
+hr{margin:0;border:0;border-top:1px solid var(--line)}
+#stats{display:grid;grid-template-columns:repeat(3,1fr);gap:.36em .5em;margin-top:.65em}
+#stats div{display:flex;justify-content:space-between;align-items:center;gap:3px;color:#c6d4d5;background:#08171e87;padding:.42em .46em;border-radius:6px;font-size:.85em}
+#stats b{color:#fff0d1;font-size:1.1em}
+#menu{background:linear-gradient(120deg,#554730,#453826);color:#ffe0a5;border-color:#efbc7366;justify-content:space-between}
+kbd{font:inherit;font-size:.8em;border:1px solid #fff3;padding:1px 6px;border-radius:5px}
+dialog{color:inherit;padding:1.6em;width:min(450px,90vw)}
+dialog::backdrop{background:#040e15af;backdrop-filter:blur(5px)}
+dialog p{margin:1em 0;color:#cedcda}
+dialog button{width:100%;margin-top:.5em}
+@media(max-height:780px){aside{padding:14px}.objective{padding:.8em}#stats div{padding:.35em .5em}}
+@media(max-width:1080px),(max-height:660px){main{height:auto}.board{grid-template-columns:1fr}.painting{flex:none;aspect-ratio:16/9}aside{gap:18px}header,nav,footer{flex-wrap:wrap}nav{gap:5px}nav button{padding:.6em}.buttons{font-size:13px}}
+@media(prefers-reduced-motion:reduce){#hero{transition:none}}
+
+.reading{display:grid;grid-template-rows:auto 1fr auto;min-height:0;border-radius:20px;border:1px solid var(--line);background:linear-gradient(140deg,#20373e,#0d202a);overflow:hidden}
+.switch,.turn,.receipt,.reward,.gain,.controls{display:flex;align-items:center;gap:.7em}
+.switch,.turn,.gain{padding:1em 1.3em;border-bottom:1px solid var(--line)}
+.switch button[aria-pressed=true]{background:linear-gradient(120deg,#554730,#453826);border-color:var(--gold);color:#ffdfa8}
+.switch .status{margin-left:auto;color:var(--mint);font-weight:550}
+.switch button{padding:.5em 1.3em}
+#page{display:grid;grid-template-columns:43% 1fr;align-items:center;gap:1.55em;padding:1.55em;min-height:0;overflow:auto}
+#zoom{width:100%;padding:0;overflow:hidden;background:none;position:relative}
+#zoom img{width:100%;height:auto;display:block}
+#zoom span{position:absolute;bottom:7px;right:7px;background:#071921cc;border-radius:8px;padding:.28em .6em}
+#words{font:normal clamp(17px,1.3vw,24px)/1.6 Georgia,serif;color:#f6eedc;max-width:46ch}
+#words p{margin:.75em 0}
+.turn{border:0;border-top:1px solid var(--line);justify-content:space-between}
+#advance{margin-left:auto;display:flex;gap:.7em}
+#advance button{padding:.72em 1.2em}
+.turn button:disabled{opacity:.38}
+#room{display:grid;place-items:center;container-type:size;min-height:0;background:linear-gradient(#101c24bf,#101c24db),url(../../assets/maps/briarhold-records-v06.webp) center/cover}
+#map{background:url(../../assets/maps/briarhold-records-v06.webp) center/100% 100%;aspect-ratio:1;width:min(100cqh,100cqw)}
+#map .pin{width:8.8%;cursor:default}
+#map #hero{width:10%}#map #hero img{left:50%;transform:translateX(-50%)}#back[hidden]{display:none}#map .dot{display:grid;place-items:center}#room{background:radial-gradient(#334241,#0d1b24)}
+#map .dot{width:5%;cursor:default}
+#room[hidden],#page[hidden]{display:none}
+#big{width:min(92vw,1350px);padding:.75em}#big img{width:100%;max-height:76vh;object-fit:contain}
+#victory{width:min(92vw,620px);padding:0}
+#victory h2{font-size:2em}
+#victory section{padding:1.5em 1.7em;background:linear-gradient(90deg,#0d1f28 10%,#10232ca6),url(../../assets/maps/root-cellar-map-v01.webp) center/cover}
+#victory section p{color:#fff0d7;margin:.6em 0 0}
+.receipt{padding:1.3em 1.6em;align-items:stretch;flex-direction:column}
+.gain{justify-content:space-between;padding:.35em .25em .9em;color:var(--mint)}
+.reward{padding:.55em 1em;background:#07182166;border-radius:12px}
+.reward img{width:3.9em;height:3.9em;object-fit:contain}
+.reward b{color:var(--gold);margin-left:auto}
+.reward p{margin:0}
+#victory button{margin-top:.6em}
+body.loot:before{background:linear-gradient(#0c1c2277,#09151bba),url(../../assets/maps/root-cellar-map-v01.webp) center/cover}
+body.loot main{visibility:hidden}
+@media(max-width:1080px),(max-height:660px){#room{height:70vh}#page{grid-template-columns:1fr}#zoom{max-width:480px;margin:auto}.turn,.switch,#advance{flex-wrap:wrap}}
+</style>
+<main>
+<header>
+<div class="brand"><img alt="" src="../../assets/icons/ui/briar-crown-primary-mark-v01.png"><div><small>Chapter 5 · Briarhold</small><h1>False Ledger Room</h1></div></div>
+<nav>
+<button data-panel="Quests"><svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15"/></svg>Quests</button>
+<button data-panel="Inventory"><svg viewBox="0 0 24 24"><path d="M4 20V10a8 7 0 0 1 16 0v10q0 2-2 2H6q-2 0-2-2ZM9 4q3-6 6 0M7 21v-8h10v8M9 9h6"/></svg>Inventory</button>
+<button data-panel="Save &amp; load"><svg viewBox="0 0 24 24"><path d="M3 3h14l4 4v14H3zM7 3v6h9V3M7 21v-8h10v8"/></svg>Save &amp; load</button>
+<button data-panel="Settings"><svg viewBox="0 0 24 24"><path d="M3 6h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="6" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg>Settings</button>
+</nav>
+</header>
+<div class="board">
+
+<section class="reading">
+<div class="switch"><button id="scene" aria-pressed="true">Scene</button><button id="showMap" aria-pressed="false">Map</button><span class="status">◆ &nbsp; Quiet</span></div>
+<div id="page"><div><button id="zoom" aria-label="Enlarge illustration"><img src="../../assets/scenes/upper-records-room-v02.webp" alt="A records officer watches the clerk at her desk."><span>⤢</span></button></div><div><small id="chapter"></small><div id="words" aria-live="polite"></div></div></div>
+<div id="room" hidden><div id="map">
+<span class="dot" style="left:24.7%;top:24.5%"></span><span class="dot" style="left:32%;top:81%"></span>
+<span class="pin" style="left:55%;top:30%"><img alt="Records officer" src="../../assets/portraits/characters/records-officer-v02.webp"></span>
+<span class="pin" style="left:47%;top:30%"><img alt="Clerk" src="../../assets/portraits/characters/sella-reedmere-v03.webp"></span>
+<span id="hero" class="pin" style="left:15.6%;top:62.3%"><img alt="Liam" src="../../assets/portraits/player/human-rainroot-male-v01.png"></span>
+</div></div>
+<div class="turn"><button id="back">‹ &nbsp; Back</button><div id="advance"></div></div>
+</section>
+<aside>
+<button class="plain objective" data-panel="Quests"><div class="row"><small>Current objective</small><span class="gold">↗</span></div><h2>Rescue Lio at Briarhold</h2><p>Search for Lio. Watch the guards, listen at the passage turns, and use cover as you explore.</p></button>
+<button class="plain" data-panel="Character"><div class="portrait">
+<div class="face human"><img alt="" src="../../assets/portraits/player/human-rainroot-male-v01.png"></div>
+<div class="details">
+<div class="row"><h2>Liam</h2><span class="gold">78 gold</span></div>
+<p class="muted">Level 4 · Rainroot Human</p>
+<div class="row info" style="margin-top:.55em">HP <span>42 / 42</span></div><div class="bar" style="--value:100%"></div>
+<div class="row info">XP <span>86 / 150</span></div><div class="bar xp" style="--value:57%"></div>
+</div></div></button>
+<hr>
+<button class="plain" data-panel="Companion"><div class="portrait">
+<div class="face"><img alt="" src="../../assets/portraits/characters/rowan-portrait-v03.webp"></div>
+<div class="details"><h3>Rowan Reedshield</h3><p class="muted">Level 2 · Guardian</p>
+<div class="row info">HP <span>20 / 20</span></div><div class="bar" style="--value:100%"></div></div></div></button>
+<hr>
+<div><div class="row"><small>Attributes</small><button class="plain gold" style="width:auto;font-size:.86em" data-panel="Character">Character ›</button></div><div id="stats"></div></div>
+<button id="menu" data-panel="Adventure Menu">Adventure Menu <kbd>M</kbd></button>
+</aside>
+</div>
+</main>
+<dialog><div class="row"><h2 id="heading"></h2><button style="width:auto;margin:0" onclick="this.closest('dialog').close()" aria-label="Close">×</button></div><div id="content"></div></dialog>
+
+<dialog id="big"><img src="../../assets/scenes/upper-records-room-v02.webp" alt="Upper records room"><button onclick="this.closest('dialog').close()">Back to scene</button></dialog>
+<dialog id="victory">
+<section><small>Victory · Old Root Cellar</small><h2>Broken Shell</h2><p>Under the skulk’s shell you find treated root fiber.</p></section>
+<div class="receipt">
+<div class="gain"><strong style="color:var(--gold)">+10 gold</strong><strong>Liam +16 XP</strong><strong>Rowan +8 XP</strong></div>
+<small>Added to your pack</small>
+<div class="reward"><img alt="" src="../../assets/icons/items/trail-snack-icon-v01.png"><div><h3>Trail Snack</h3><p>Restores 6 HP</p></div><b>× 1</b></div>
+<div class="reward"><img alt="" src="../../assets/icons/items/treated-root-fiber-v01.webp"><div><h3>Treated Root Fiber</h3><p>Smithing material</p></div><b>× 2</b></div>
+<button class="primary" onclick="document.getElementById('victory').close()">Continue</button>
+</div></dialog>
+<script>
+const $=id=>document.getElementById(id);
+const dialog=document.querySelector("dialog");
+let current="1,3";
+const details={
+"Quests":"Search for Lio. Watch the guards, listen at the passage turns, and use cover as you explore.",
+"Inventory":"78 gold · Open the pack to compare equipment, use a remedy or prepare the battle pouch.",
+"Companion":"Rowan Reedshield · Guardian · 20 / 20 HP",
+"Character":"Liam · Level 4 · Rainroot Human · Versatile",
+"Save & load":"Save Slot · Load Slot · Load Checkpoint · Return to title. This layout study never changes your game.",
+"Settings":"Dice, music, effects and map markers would live here.",
+"Adventure Menu":"Choose a section to preview its shortcut.",
+"Equipment":"Review worn gear and fittings.","Battle Pouch":"Prepare healing items for battle.","Recipes":"Review learned recipes and ingredients."
+};
+function openPanel(name){
+ $("heading").textContent=name;
+ $("content").innerHTML="<p>"+details[name]+"</p>";
+ if(name==="Adventure Menu")for(const key of ["Character","Quests","Inventory","Equipment","Battle Pouch","Companion","Recipes"]){
+   const b=document.createElement("button"); b.textContent=key;b.onclick=()=>openPanel(key);$("content").append(b)
+ }
+ if(name==="Settings"){
+   const b=document.createElement("button");
+   const label=()=>b.textContent=$("map").classList.contains("hidden")?"Show map markers":"Hide map markers";
+   b.onclick=()=>{$("map").classList.toggle("hidden");label()};label();$("content").append(b)
+ }
+ if(!dialog.open)dialog.showModal();
+}
+for(const b of document.querySelectorAll("[data-panel]"))b.onclick=()=>openPanel(b.dataset.panel);
+dialog.onclick=e=>{if(e.target===dialog)dialog.close()};
+$("stats").innerHTML="Might Guard Agility Precision Vitality Will Wit Instinct Charm Heart Craft Grit".split(" ").map((s,i)=>"<div>"+s+"<b>"+[7,4,3,5,3,4,4,3,4,3,3,5][i]+"</b></div>").join("");
+
+const pages=[["You slip inside on a clack from the workshop press below, using it to cover the soft scrape of your boot at the threshold. You turn left and crouch with Mara behind the pair of storage crates at the near end of an unused desk. Its lamp is cold. From the aisle end of the crates, you can see the far desk in the pool of lamplight."],["At the desk, a woman works over a page while a records officer stands beside her chair, watching her pen. When she reaches for fresh ink, a short chain draws tight between a cuff on her wrist and an iron staple fixed to the desk. The officer taps his ruler against the edge of her work. “Again. Leave out what I told you to leave out. The escort needs clean copies before the lamps are trimmed.” From the yard, someone calls for the last load's papers. He raises his voice just enough to answer, “When they're signed.” The woman lowers her head and resumes writing, shifting her chained hand so it will not drag across the wet ink."],["The officer glances toward your hiding place. You stop moving while his gaze rests on the stacked crates, waiting until he turns back to correct the woman again. Between your cover and the desk, lamplight falls across the open aisle. Beyond the far end of the spare desk, a receiving tally hangs in a recess along the same wall. A rattle there could draw him away from the captive."],["Rowan settles behind the crates with his shield turned edgewise so it cannot reflect the desk lamp. He watches the officer lean over the woman's shoulder and follows the short chain from her wrist to the desk. “We get him away from her first,” he murmurs. “Stay under this cover until he turns.”"]];
+let idx=0;
+function draw(map=false){
+ $("scene").setAttribute("aria-pressed",!map);$("showMap").setAttribute("aria-pressed",map);
+ $("page").hidden=map;$("room").hidden=!map;$("back").hidden=map;$("back").disabled=idx===0;
+ $("chapter").textContent="Behind the crates · "+(idx+1)+" of "+pages.length;
+ $("words").innerHTML=pages[idx].map(t=>"<p>"+t+"</p>").join("");
+ $("advance").innerHTML=map?'<button class="primary" onclick="draw()">Return to scene · '+(idx+1)+' / '+pages.length+'</button>':idx===pages.length-1?'<button onclick="end()">Rattle the receiving tally to draw the officer away</button><button onclick="end()">Confront the records officer openly · Alerted</button>':'<button class="primary" onclick="idx++;draw()">Next &nbsp; ›</button>';
+}
+function end(){$("heading").textContent="End of example";$("content").innerHTML='<p>No game choice was made.</p><button onclick="dialog.close();location.hash=\'victory\'">View victory example</button>' ;dialog.showModal()}
+$("back").onclick=()=>{idx--;draw()};$("scene").onclick=()=>draw();$("showMap").onclick=()=>draw(true);
+$("zoom").onclick=()=>$("big").showModal();
+document.onkeydown=e=>{if(document.querySelector("dialog[open]")||$("page").hidden)return;if(e.key==="ArrowRight"&&idx<pages.length-1){idx++;draw()}if(e.key==="ArrowLeft"&&idx>0){idx--;draw()}};
+function mode(){const victory=location.hash==="#victory";document.body.classList.toggle("loot",victory);if(victory)$("victory").showModal();else{$("victory").close();draw()}}
+$("victory").onclose=()=>{location.hash="scene"};window.onhashchange=mode;mode();
+</script></html>

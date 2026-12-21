@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Long scenes · Liam’s Game</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0d191d;color:#f4ebd8;font:clamp(17px,1.29vw,21px)/1.6 "Segoe UI",sans-serif}
+body:before{content:"";position:fixed;inset:-25px;background:linear-gradient(#0b1c22a8,#071419f2),var(--painting) center/cover;filter:blur(12px);z-index:-1}
+main{height:100dvh;max-width:1680px;margin:auto;padding:3vh 3vw 5vh;display:flex;flex-direction:column;gap:3vh}
+nav,footer,header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+select,button{font:600 .86em "Segoe UI",sans-serif;background:#15252bd9;color:#eed5a8;border:1px solid #d3b17466;cursor:pointer;border-radius:9px;padding:.7em 1em}
+button:hover:enabled,select:hover{border-color:#ffe29c}
+button:disabled{opacity:.4;cursor:default}
+small{font:600 12px "Segoe UI",sans-serif;text-transform:uppercase;letter-spacing:.19em;color:#edc37e}
+article{display:grid;grid-template-columns:1.13fr 1fr;flex:1;min-height:0;border-radius:22px;overflow:hidden;border:1px solid #e9c27b77;background:linear-gradient(110deg,#233439,#0e1c25);box-shadow:0 20px 80px #0006}
+#painting{border:0;position:relative;background:linear-gradient(0deg,#0d1c22aa,transparent 30%),var(--painting) center/cover;isolation:isolate;border-radius:0;overflow:hidden;cursor:zoom-in}
+#painting:before{content:"";position:absolute;inset:-30px;backdrop-filter:blur(18px);background:#09161d55;z-index:-1}
+#painting img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#painting span{position:absolute;left:20px;bottom:20px;background:#08171ddd;padding:9px 16px;border-radius:10px;color:#ffe7b2}
+section{padding:clamp(22px,3vw,60px);display:flex;flex-direction:column;min-height:0;gap:2.7vh}
+header{border-bottom:1px solid #ecc48245;padding-bottom:2vh}
+h1{font:normal clamp(30px,2.65vw,49px)/1.1 Georgia,serif;color:#ffedca;margin:8px 0 0}
+#prose{overflow:auto;scrollbar-color:#ad9668 transparent;padding-right:10px;flex:1}
+p{max-width:59ch;margin:0 0 1em}p:last-child{margin:0}
+footer{padding-top:2vh;border-top:1px solid #ecc48245}
+#next{color:#272217;background:linear-gradient(#f6d69a,#dbaf67);max-width:65%;padding:.8em 1.4em}
+#count{color:#d6cbb7;font-size:.85em;white-space:nowrap}
+dialog{padding:0;border:1px solid #dfbb76;border-radius:14px;background:#101e25}
+dialog::backdrop{background:#030a10eb}dialog img{display:block;max-width:92vw;max-height:90vh}dialog button{position:absolute;top:10px;right:10px}
+@media(max-width:850px){main{padding:12px;gap:12px}article{grid-template-columns:1fr;grid-template-rows:26% 1fr}section{padding:16px;gap:12px}header,footer{padding:0;border:0}nav small{display:none}select,button{font-size:14px;padding:8px}h1{font-size:24px}footer{gap:5px}#next{max-width:58%;padding:9px}#painting span{bottom:6px;left:6px;padding:5px}body{font-size:16px}}
+</style>
+<main><nav><small>Illustrated scenes</small><select id="scene" aria-label="Sample scene"><option>2 · The Westroot Trail</option><option>3 · The Westward Record</option></select><button id="mode">Read continuously</button></nav>
+<article><button id="painting"><img id="picture" alt=""><span>⤢ &nbsp; View painting</span></button>
+<section><header><div><small id="chapter"></small><h1 id="title"></h1></div></header>
+<div id="prose" aria-live="polite" tabindex="0"></div>
+<footer><button id="back">‹ Back</button><span id="count"></span><button id="next">Next ›</button></footer>
+</section></article></main>
+<dialog><img alt=""><button>Close</button></dialog>
+<script>
+const stories=[["You step through the no-handle gate.","Behind you, the hollow remains: the cracked Crown Sign, the cleaned Lantern Sign, and the open stone door that did not yield to force but opened to truth.","Mara kneels beside Lio's hooked arrow one last time. \"Alive past this point. Do not trust the straight road.\"","She presses her palm to the stone. \"He knew I would find it,\" she says. Then she corrects herself. \"No. He hoped someone would. That is different.\"","\"Let's be someone.\"","\"We are.\"","Ahead, the passage bends downward under the roots. Moss-lanterns glow along the walls. Some are green. Some are gold. Some flicker uncertainly, as if deciding whether to trust you yet.","Far below, something taps stone three times.","Not a threat. Not a welcome. A question.","Mara takes one breath, then another. \"Lio came this way.\"","The old road carries her words forward, under the hill, into Westroot."],["In the Mossgarden, Noma lays the recovered transfer tag beside an older carved gate index and brushes moss from the matching Lower Gate symbol. The carving has been here for generations. The fresh evidence is the clerk's transfer record.","It records the unnamed courier entering alive under guard, then leaving through the Lower Gate during second watch. Lume's checkpoint cup identifies that courier as Lio.","Mara reads the two records together, then closes both hands around the blue string at her wrist. \"Now we know which gate they used. Not yet which road.\"","Noma taps the index beyond the gate mark. \"The Underway has an old survey station below the entrance. Whatever route they chose, they chose it out of sight down there.\"","The westward passage is still dark, but it is no longer an unnamed direction.","Chapter 3 is complete. Bramwell and Noma are ready to walk with you to the Lower Gate, where Tasmine Rootbrace keeps the sealed road into the Underway."]];
+const scenes=[
+ {name:'The Westroot Trail',file:'westroot-threshold-opening-v02',alt:'The open gate leading into Westroot',cuts:[0,3,6,11],end:'Continue'},
+ {name:'The Westward Record',file:'mossgarden-closing-mark-scene-v01',alt:'Mara and Noma studying the record in the Mossgarden',cuts:[0,2,4,6],end:'Continue with Bramwell and Noma to the Lower Gate.'}
+];
+const $=id=>document.getElementById(id), lightbox=document.querySelector('dialog');
+let page=0,continuous=false;
+function display(){
+ const i=$('scene').selectedIndex,s=scenes[i],last=continuous||page===s.cuts.length-2;
+ $('picture').src='../../assets/scenes/'+s.file+'.webp';
+ $('picture').alt=s.alt;
+ document.body.style.setProperty('--painting','url("'+$('picture').src+'")');
+ $('chapter').textContent='Chapter '+(2+i)+(i?' · Mossgarden':' complete');
+ $('title').textContent=s.name;
+ $('mode').textContent=continuous?'Read in pages':'Read continuously';
+ $('prose').replaceChildren(...(continuous?stories[i]:stories[i].slice(s.cuts[page],s.cuts[page+1])).map(str=>{
+ const p=document.createElement('p');p.textContent=str;return p;
+ }));
+ $('prose').scrollTop=0;
+ $('count').textContent=continuous?'':(page+1)+' / '+(s.cuts.length-1);
+ $('back').disabled=!page||continuous;
+ $('next').textContent=last?s.end:'Next   ›';
+ $('next').onclick=()=>{if(last){$('scene').selectedIndex=1-i;page=0}else page++;display()};
+}
+$('back').onclick=()=>{page--;display()};
+$('scene').onchange=()=>{page=0;display()};
+$('mode').onclick=()=>{continuous=!continuous;display()};
+$('painting').onclick=()=>{const img=lightbox.querySelector('img');img.src=$('picture').src;img.alt=$('picture').alt;lightbox.showModal()};
+lightbox.onclick=()=>lightbox.close();
+document.onkeydown=e=>{if(lightbox.open||e.target.tagName==='SELECT'||e.repeat)return;
+ if(e.key==='ArrowRight')$('next').click();if(e.key==='ArrowLeft')$('back').click()};
+display();
+</script></html>

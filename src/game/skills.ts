@@ -3,9 +3,28 @@ import { ITEM_DB } from "../data/items";
 import { SKILL_DB } from "../data/skills";
 import type { Player, StatBlock } from "./types";
 
+function skillScaling(stats: StatBlock, skill) {
+  const attributes: string[] = skill.stats || [];
+  const total = attributes.reduce((sum, stat) => sum + (stats?.[stat] || 0), 0);
+  const divisor = skill.divisor || 2;
+  return { attributes, divisor, base: skill.baseBonus || 0, steps: Math.floor(total / divisor) };
+}
+
 export function getSkillBonus(stats: StatBlock, skill) {
-  const statTotal = (skill.stats || []).reduce((sum: number, stat: string) => sum + (stats?.[stat] || 0), 0);
-  return (skill.baseBonus || 0) + Math.floor(statTotal / (skill.divisor || 2));
+  const { base, steps } = skillScaling(stats, skill);
+  return base + steps;
+}
+
+// The pack previews the same attribute breakpoints used when resolving a hit.
+export function weaponFormula(skill, stats: StatBlock) {
+  const { attributes, divisor, base, steps } = skillScaling(stats, skill);
+  const combined = attributes.length > 1;
+  const term = combined ? "(" + attributes.join(" + ") + ")" : attributes[0];
+  const dice = (skill.count || 1) + "d" + (skill.sides || 6);
+  return {
+    formula: dice + (base ? " + " + base : "") + " + " + term + " ÷ " + divisor,
+    threshold: "Round down. Next +1 damage at " + (steps + 1) * divisor + (combined ? " combined." : " " + term + "."),
+  };
 }
 
 export function getSkillNotation(skill, stats: StatBlock = BASE_STATS) {

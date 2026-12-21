@@ -1,4 +1,7 @@
 export const ITEM_DB = {
+  seal_cloth: { id: "seal_cloth", name: "Seal-Cloth", rarity: "Common", type: "ingredient", description: "Clean strips cut away from a forged seal. Soft enough to quiet a buckle.", icon: "🧣" },
+  thorn_scraps: { id: "thorn_scraps", name: "Thorn Scraps", rarity: "Common", type: "ingredient", description: "Short iron-hard thorns. Best carried points inward.", icon: "🌵" },
+  sentry_plate: { id: "sentry_plate", name: "Sentry Plate", rarity: "Uncommon", type: "ingredient", description: "A thin plate pried from a paper sentry, still warm around the rivets.", icon: "🛡️" },
   eddens_three_door_drawing: { id: "eddens_three_door_drawing", name: "Edden's Three-Door Drawing", rarity: "Story", type: "story", description: "A charcoal drawing of three doors beneath roots. The last shape is rubbed almost smooth where a latch should make sense.", icon: "📜" },
   willowmark_lens: { id: "willowmark_lens", name: "Willowmark Lens", rarity: "Story", type: "story", description: "Ada's brass inspection lens, useful for spotting copied seals and altered cargo marks.", icon: "🔍" },
   broken_false_seal_wax: { id: "broken_false_seal_wax", name: "Broken False Seal Wax", rarity: "Story", type: "story", description: "Cracked red wax from a royal-looking order. The crown impression is close enough to scare people and wrong enough to matter.", icon: "🔴" },
@@ -45,6 +48,8 @@ export const ITEM_DB = {
   bubbleburst_tonic: { id: "bubbleburst_tonic", name: "Bubbleburst Tonic", rarity: "Crafted", type: "consumable", description: "A fizzy brew that pops loudly and heals a little.", effectText: "Use: Restore 4 HP", icon: "🫧" },
   moonmint: { id: "moonmint", name: "Moonmint", rarity: "Common", type: "ingredient", description: "Cool, bright leaves used in cheerful tonics.", icon: "🌿" },
   silverleaf: { id: "silverleaf", name: "Silverleaf", rarity: "Rare", type: "ingredient", description: "A bundle of pale-backed leaves from the high fir trail. Hesta knows how to steep it in a Healing Fizzpop.", icon: "🌿" },
+  boar_bristles: { id: "boar_bristles", name: "Boar Bristles", rarity: "Common", type: "ingredient", description: "A tuft of stiff bristles caught on the village gate. A smith can bind them under a grip to keep it from slipping.", icon: "🪮" },
+  treated_root_fiber: { id: "treated_root_fiber", name: "Treated Root Fiber", rarity: "Common", type: "ingredient", description: "Supple strands from beneath a skulk's shell. Strong enough to bind a weapon grip.", icon: "🧵" },
   tusker_bristles: { id: "tusker_bristles", name: "Rainroot Tusker Bristles", rarity: "Uncommon", type: "ingredient", description: "Coarse bristles snagged on the bark in tusker hollow. Useful for making stiff brushes.", icon: "🪮" },
   bubblecap: { id: "bubblecap", name: "Bubblecap Mushroom", rarity: "Common", type: "ingredient", description: "A mushroom that literally bubbles when squeezed.", icon: "🍄" },
 };
@@ -60,6 +65,8 @@ export const BATTLE_CONSUMABLES = {
 export const SHOP_PRICES = {
   old_hatchet: 6, turnipwood_blade: 12, pebbleknock_hammer: 19, kettle_helm: 10, briar_vest: 16, giggleleaf_cloak: 17,
   brackens_sabre: 34, tusker_bristles: 8,
+  boar_bristles: 4, treated_root_fiber: 4,
+  seal_cloth: 4, thorn_scraps: 4, sentry_plate: 6,
   friendmaker_cloak: 14, stormbell_charm: 18, lantern_pin: 15, warden_chain: 26, healing_fizzpop: 7, trail_snack: 5,
   gatewright_hookblade: 32, gatewright_passage_pike: 30, gatewright_counterweight_maul: 34, ironroot_ribplate: 29, low_arch_roothelm: 23, old_waykeeper_helm: 28, fizzberry_handpie: 9, bubbleburst_tonic: 6, moonmint: 4, bubblecap: 4,
 };
