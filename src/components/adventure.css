@@ -38,7 +38,6 @@
     display:grid; gap:.5rem; background:#12242a; border-radius:14px; border:1px solid var(--travel-line);
     box-shadow:0 12px 30px #020d1480;
   }
-  .travel-pop label { padding:.5em; }
   .chapter-hint { right:auto; width:min(40vw,32rem); padding:1rem; }
   .travel-board > section > div:first-child { display:none; }
   .travel-map .travel-board > section { display:contents; }

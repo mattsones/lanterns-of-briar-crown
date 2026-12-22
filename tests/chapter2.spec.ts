@@ -115,15 +115,17 @@ async function loadChapter2BriefingCheckpoint(page, customize = (_payload: Retur
 test("Bramblecross shows optional entrance dots that use normal adjacent interactions", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await loadChapter2BriefingCheckpoint(page);
-  const toggle = page.getByRole("checkbox", { name: "Show map markers" });
+  const toggle = page.getByRole("button", { name: /^Map Markers (On|Off)$/ });
   const markers = page.locator("[data-map-marker]");
-  await expect(toggle).toBeChecked();
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
   await expect(markers).toHaveCount(7);
   await expect(page.getByRole("img", { name: "Willow Market Door", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Move to Willow Market Door", exact: true })).toHaveCount(0);
-  await toggle.uncheck();
+  await toggle.click();
+  await expect(toggle).toHaveAccessibleName("Map Markers Off");
   await expect(markers).toHaveCount(0);
-  await toggle.check();
+  await toggle.click();
+  await expect(toggle).toHaveAccessibleName("Map Markers On");
   await page.getByRole("button", { name: "Move to Watchhouse Door", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Watchhouse", exact: true })).toBeVisible();
 });
@@ -212,7 +214,7 @@ test("the Bramblecross smithy dot stays usable from the side lane after Chapter 
     payload.flags.chapterTwoClear = true;
   });
   await page.getByRole("button", {name: "Settings"}).click();
-  await expect(page.getByRole("checkbox", { name: "Show map markers" })).toBeChecked();
+  await expect(page.getByRole("button", { name: /^Map Markers (On|Off)$/ })).toHaveAttribute("aria-pressed", "true");
   await page.keyboard.press("Escape");
   await page.locator('[data-map-marker="bramble_smith_door"]').click();
   await expect(page.getByRole("dialog", { name: "Bramblecross Smithy" })).toBeVisible();
@@ -570,7 +572,7 @@ for (const [job, label, flag] of [
     await page.getByRole("button", { name: label }).click();
     await expect(ask).toHaveCount(0);
     await page.getByRole("button", { name: "Step back.", exact: true }).click();
-    await page.getByRole("button", {name: "Save & load"}).click();
+    await page.getByRole("button", {name: "Save & Load"}).click();
     await page.getByRole("button", { name: "Save Slot", exact: true }).click();
     await page.locator("[data-save-slot=\"1\"]").click();
     await page.getByTestId("slot-confirm").click();
@@ -1019,7 +1021,7 @@ for (const outcome of ["ambush", "fight", "retreat"] as const) {
     if (outcome === "retreat") {
       await retreat.click();
       await expect(page.getByRole("heading", { name: "Westroot Trail" })).toBeVisible();
-      await page.getByRole("button", {name: "Save & load"}).click();
+      await page.getByRole("button", {name: "Save & Load"}).click();
       await page.getByRole("button", { name: "Save Slot", exact: true }).click();
       await page.locator("[data-save-slot=\"1\"]").click();
       await page.getByTestId("slot-confirm").click();

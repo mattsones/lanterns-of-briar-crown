@@ -35,7 +35,7 @@ test("illustrated adventure from New Adventure through Bramblecross", async ({ p
     await act("Step into the morning");
     await snapshot("01-hearthhollow");
     if (process.env.DESKTOP_REVIEW) {
-      await page.getByRole("button", {name: "Save & load"}).click();
+      await page.getByRole("button", {name: "Save & Load"}).click();
       await page.getByRole("button",{name:"Save Slot", exact:true}).click();
       await page.getByText("Saved adventures",{exact:true}).waitFor();
       await desktopReview(page,"save-player");

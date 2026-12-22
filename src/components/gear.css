@@ -1,0 +1,77 @@
+.gear-board {
+  --rim:#eace8e3b; --honey:#f6ce87;
+  display:grid;grid-template-columns:22fr 36fr 42fr;gap:clamp(12px,1.25vw,22px);
+  font:clamp(14px,1.1vw,17px)/1.4 "Segoe UI",sans-serif;color:#efe8d9;
+  height:100%; min-height:450px
+}
+.gear-board :is(.gear-art,.gear-slots,.gear-options) {
+  min-width:0;border:1px solid var(--rim);border-radius:20px;background:#10232d;
+}
+.gear-board :is(h3,h4) {font:normal 1.5em/1.15 Georgia,serif;color:#fff1ce;overflow-wrap:anywhere}
+.gear-board h4 {font-size:1.32em}
+.gear-board p {color:#c1d2d4;text-wrap:pretty}
+.gear-board small {display:block;font-size:.76em;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--honey)}
+.gear-board .gear-art {
+  display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;isolation:isolate;
+  background:linear-gradient(#142c3a33,#0b212b99 65%,#0a1c23 94%),url("../../assets/scenes/high-fir-trail-v02.webp") 45% center/cover
+}
+.gear-art .hero-art-frame {width:100%;flex:1;min-height:0;border:0;background:none;box-shadow:none;aspect-ratio:auto}
+.gear-art .hero-art-image {height:100%;width:100%;object-fit:contain;filter:drop-shadow(0 6px 8px #001116c9)}
+.gear-art>div:last-child {text-align:center;padding:1.1em .8em;width:100%}
+.gear-art h3 {font-size:1.8em;margin-bottom:.18em}
+.gear-board.show-pouch .gear-art {background:linear-gradient(#181f22a8,#1d1c17b3 43%,#0b1f27 85%),url("../../assets/scenes/lower-gate-smithy-scene-v01.webp") center/cover}
+.gear-bag {width:126%;max-width:none;filter:drop-shadow(0 7px 12px #160e08cc);transform:rotate(-6deg);margin-block:1em}
+.gear-slots {display:flex;flex-direction:column;gap:1.2em;padding:1em}
+.gear-slots section {display:flex;flex-direction:column;gap:.65em}
+.gear-worn {flex:3}
+.gear-quick {flex:1}
+.gear-slots section>div {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6em;flex:1;grid-auto-rows:1fr}
+.gear-board button {cursor:pointer;border:1px solid var(--rim);border-radius:12px}
+.gear-slots button {text-align:left;display:flex;align-items:center;gap:.65em;padding:.65em;background:#1a333c;min-height:4.6em;overflow-wrap:anywhere}
+.gear-slots button[aria-pressed=true] {border-color:var(--honey);background:linear-gradient(120deg,#594529,#342f27);box-shadow:inset 0 0 0 2px #ffc77013}
+.gear-slots button>span:first-child {display:grid;place-items:center;width:clamp(32px,3.6vw,52px);flex:none}
+.gear-slots button svg {width:1.9em;height:1.9em;stroke-width:1.4;color:#b4c3bf}
+.gear-slots button>span:first-child>span {width:100%;height:auto;aspect-ratio:1}
+.gear-slots b {font-size:.95em;line-height:1.2;display:block;margin-top:.17em;font-weight:600}
+.gear-slots em {font-style:normal;color:#acbcbb}
+.gear-options {display:flex;flex-direction:column;overflow:hidden}
+.gear-options header,.gear-item {display:flex;align-items:center;gap:.8em}
+.gear-options header {padding:1em 1.15em;border-bottom:1px solid var(--rim);background:#1d353e}
+.gear-options header h3 {margin-top:.12em}
+.gear-list {scrollbar-color:#b49359 #081920;scrollbar-width:thin;padding:1em;overflow:auto;display:flex;flex-direction:column;gap:.8em;flex:1}
+.gear-list article {padding:1em;display:grid;gap:.72em;border:1px solid var(--rim);border-radius:15px;background:#19313b}
+.gear-list article[data-current=true] {border-color:#91cfaf80;background:linear-gradient(120deg,#193f40,#172f38)}
+.gear-options button {background:linear-gradient(#ffe0a1,#e6b566);color:#2b1c0c;padding:.6em .85em;font-weight:600;flex:none;white-space:nowrap}
+.gear-options header button,.gear-item button {margin-left:auto}
+.gear-options header button,.gear-options button:disabled {color:#edddbd;background:#ffffff08}
+.gear-options button:disabled {cursor:default;opacity:.68}
+.gear-board button:enabled:hover {border-color:var(--honey);filter:brightness(1.13)}
+.gear-board button:focus-visible {outline:2px solid #a5e6db;outline-offset:2px}
+.gear-fittings {color:var(--honey)}
+.gear-effect {border-top:1px solid #afcebe30;padding-top:.72em;color:#9fe5cb}
+.gear-list .gear-dose {grid-template-columns:auto 1fr auto;align-items:center}
+.gear-dose strong {color:#a1e9c8;font-size:.95em}
+.gear-dose p {font-size:.92em}
+.gear-empty {text-align:center;align-self:center;margin:auto;max-width:30em;padding:1.2em}
+.gear-empty svg {margin:0 auto 1em;width:3em;height:3em;color:var(--honey);stroke-width:1.2}
+.gear-empty p {margin:.65em 0 1.1em}
+@media(min-width:1024px) and (max-height:760px){
+ .gear-slots {gap:.75em;padding:.8em}
+ .gear-slots section {gap:.5em}
+ .gear-list article {padding:.8em}
+}
+@media(max-width:1023px) {
+ .gear-board {grid-template-columns:minmax(0,1fr);height:auto;min-height:0;gap:10px}
+ .show-pouch .gear-worn,.show-gear .gear-quick,.show-gear .gear-art,.gear-quick h3 {display:none}
+ .gear-board.show-pouch .gear-art {flex-direction:row;justify-content:flex-start}
+ .gear-art .gear-bag {width:36%;margin:0 0 0 -2%}
+ .gear-art>div:last-child {text-align:left;padding:.8em}
+ .gear-art h3 {font-size:1.35em}
+ .gear-board .gear-slots,.gear-options header,.gear-list {padding:.7em}
+ .gear-slots button {gap:.5em;padding:.55em}
+ .gear-list {overflow:visible}
+ .gear-list .gear-dose,.gear-item {display:grid;grid-template-columns:auto minmax(0,1fr)}
+ .gear-item button,.gear-dose button {grid-column:1/-1;width:100%}
+ .gear-board h3 {font-size:1.25em}
+ .gear-slots button>span:first-child {width:26px}
+}

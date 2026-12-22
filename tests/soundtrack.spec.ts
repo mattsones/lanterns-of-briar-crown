@@ -34,18 +34,20 @@ test("independent switches persist and music starts only on interaction", async 
   await page.goto("/");
   const track = page.locator("audio");
   await expect(track).toHaveCount(0);
-  await page.getByRole("button", {name: /Music off/}).click();
+  await page.getByRole("button", {name:"Settings"}).click();
+  await page.getByRole("button", {name: /Music Off/}).click();
   await expect(track).toHaveJSProperty("paused", false);
   await expect.poll(() => track.evaluate((a: HTMLAudioElement) => a.currentTime)).toBeGreaterThan(.1);
-  await page.getByRole("button", {name:"Effects off"}).click();
+  await page.getByRole("button", {name:"Effects Off"}).click();
   await page.reload();
   await expect(track).toHaveCount(0);
   await page.getByRole("button", {name:"New Adventure"}).click();
   await expect(track).toHaveJSProperty("paused", false);
-  await page.getByRole("button", {name:/Music on/}).click();
+  await page.getByRole("button", {name:"Settings"}).click();
+  await page.getByRole("button", {name:/Music On/}).click();
   await expect(track).toHaveJSProperty("paused", true);
-  await page.getByRole("button", {name:"Effects on"}).click();
-  await expect(page.getByRole("button", {name:"Effects off"})).toBeVisible();
+  await page.getByRole("button", {name:"Effects On"}).click();
+  await expect(page.getByRole("button", {name:"Effects Off"})).toBeVisible();
 });
 
 test("songbook tracks decode, loop and play one at a time", async ({ page }) => {

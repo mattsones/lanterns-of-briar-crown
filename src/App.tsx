@@ -12,7 +12,6 @@ import {
   AdventureHeader,
   useDesktopAdventure,
   AdventureWorkspace,
-  CharacterWorkspace,
   MobileAdventureBar,
 } from "./components/AdventureShell";
 import { MapStage } from "./components/MapStage";
@@ -31,7 +30,6 @@ import {
   BASE_STATS,
   HERO_GROWTH_OPTIONS,
   RACES,
-  STAT_ORDER,
   getHumanHeritage,
 } from "./data/character";
 import { COMPANION_OPTIONS, getCompanionPronouns } from "./data/companions";
@@ -47,6 +45,7 @@ import { RECIPE_DB } from "./data/recipes";
 import { craftPlan } from "./game/crafting";
 import { SHOP_INVENTORIES } from "./data/shops";
 import { buildQuestJournal } from "./data/quests";
+import { WelcomeScreen, StartSettings } from "./components/WelcomeScreen";
 import { CharacterCreation, initialHeroForm } from "./components/CharacterCreation";
 import {
   damageBattleEnemy,
@@ -180,23 +179,19 @@ import {
   CHAPTER_4_STATION_ARRIVAL,
 } from "./story/chapter4";
 
+const CharacterWorkspace = React.lazy(() => import("./components/JournalTabs").then(module => ({default:module.CharacterWorkspace})));
 const QuestTab = React.lazy(() =>
-  import("./components/tabs").then((module) => ({ default: module.QuestTab })),
+  import("./components/JournalTabs").then((module) => ({ default: module.QuestTab })),
 );
 const InventoryTab = React.lazy(() =>
   import("./components/tabs").then((module) => ({ default: module.InventoryTab })),
 );
-const EquipmentTab = React.lazy(() =>
-  import("./components/tabs").then((module) => ({ default: module.EquipmentTab })),
-);
-const PouchTab = React.lazy(() =>
-  import("./components/tabs").then((module) => ({ default: module.PouchTab })),
-);
+const GearTab = React.lazy(() => import("./components/GearTab"));
 const CompanionTab = React.lazy(() =>
   import("./components/tabs").then((module) => ({ default: module.CompanionTab })),
 );
 const RecipesTab = React.lazy(() =>
-  import("./components/tabs").then((module) => ({ default: module.RecipesTab })),
+  import("./components/JournalTabs").then((module) => ({ default: module.RecipesTab })),
 );
 const DevTab = React.lazy(() =>
   import("./components/tabs").then((module) => ({ default: module.DevTab })),
@@ -299,10 +294,6 @@ const mossgardenClosingMarkScene = new URL(
 ).href;
 const willowmarkSealImage = new URL(
   "../assets/icons/ui/willowmark-seal-v02.png",
-  import.meta.url,
-).href;
-const titleKeyArt = new URL(
-  "../assets/maps/hearthhollow-gameplay-map-v04.webp",
   import.meta.url,
 ).href;
 
@@ -8497,74 +8488,46 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
   );
   const dice = useSkillDice();
   const soundControls = <>
-    <Button aria-pressed={dice.enabled} title="Animate 2d6 skill checks" onClick={dice.toggle}>Dice {dice.enabled ? "on" : "off"}</Button>
+    <Button aria-pressed={dice.enabled} title="Animate 2d6 skill checks" onClick={dice.toggle}>Dice {dice.enabled ? "On" : "Off"}</Button>
     <Button aria-pressed={audio.music} onClick={audio.toggleMusic}>
-      ♪ Music {audio.music ? "on" : "off"}
+      ♪ Music {audio.music ? "On" : "Off"}
     </Button>
     <Button aria-pressed={audio.effects} onClick={audio.toggleEffects}>
-      Effects {audio.effects ? "on" : "off"}
+      Effects {audio.effects ? "On" : "Off"}
     </Button>
   </>;
 
   if (screen === "title")
     return (
-      <div className="storybook-shell min-h-screen p-4 text-white sm:p-6">
-        <div className="mx-auto flex min-h-[85vh] max-w-6xl flex-col items-center justify-center gap-6">
-          <div className="title-book-page w-full overflow-hidden rounded-[2rem] border border-amber-100/20 px-5 py-6 text-center shadow-2xl sm:px-8 sm:py-8">
-            <figure className="title-key-art relative mx-auto mb-7 min-h-64 max-w-4xl overflow-hidden rounded-[1.5rem] border border-amber-100/20">
-              <img src={titleKeyArt} alt="Painted map of Hearthhollow beneath the old forest" className="absolute inset-0 h-full w-full object-cover" />
-              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-transparent to-transparent" />
-              <figcaption className="absolute bottom-4 left-4 right-4 text-left text-sm text-amber-50/80">Every road begins at somebody's front door.</figcaption>
-            </figure>
-            <h1 className="text-4xl font-bold sm:text-6xl">
-              Lanterns of Briar Crown
-            </h1>
-            <p className="mx-auto mt-4 max-w-2xl text-white/80">
-              A funny, heroic fantasy about false roads, brave friends, and finding the truth beneath the thorns.
-            </p>
-            <div className="mt-8 flex flex-wrap justify-center gap-3">
-              <Button
-                className="bg-emerald-500/30"
-                onClick={() => setScreen("create")}
-              >
-                New Adventure
-              </Button>
-              <Button
-                onClick={loadGame}
-                disabled={!parseCheckpointPayload()?.player}
-              >
-                Continue Checkpoint
-              </Button>
-              <Button
-                onClick={openLoadSlotModal}
-              >
-                Load Save Slot
-              </Button>
-              <div className="flex w-full flex-wrap justify-center gap-2">{soundControls}</div>
-              {reviewTools && <>
-              <Button onClick={loadChapter2PlaytestSave}>
-                Begin Chapter 2 Playtest
-              </Button>
-              <Button onClick={loadChapter2CompleteSave}>
-                Begin Chapter 3 Playtest
-              </Button>
-              <Button onClick={() => loadChapter3CompleteSave()}>
-                Begin Chapter 4 Playtest
-              </Button>
-              <Button onClick={async () => {
-                const payload = await loadChapter5PlaytestSave();
-                if (payload) {
-                  const next = { ...buildChapter5SaveState(), started: true };
-                  const nextFlags = { ...buildDefaultFlags(), ...payload.flags, chapterFiveStarted: true };
-                  setChapter5(next);
-                  setFlags(nextFlags);
-                  localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...payload, chapter5: next, flags: nextFlags }));
-                }
-              }}>Begin Chapter 5 Playtest</Button>
-              </>}
-            </div>
-          </div>
-        </div>
+      <>
+        <WelcomeScreen
+          onNew={() => setScreen("create")}
+          onResume={parseCheckpointPayload()?.player ? loadGame : undefined}
+          onLoad={openLoadSlotModal}
+          controls={soundControls}
+        >
+          {reviewTools && <>
+            <Button onClick={loadChapter2PlaytestSave}>
+              Begin Chapter 2 Playtest
+            </Button>
+            <Button onClick={loadChapter2CompleteSave}>
+              Begin Chapter 3 Playtest
+            </Button>
+            <Button onClick={() => loadChapter3CompleteSave()}>
+              Begin Chapter 4 Playtest
+            </Button>
+            <Button onClick={async () => {
+              const payload = await loadChapter5PlaytestSave();
+              if (payload) {
+                const next = { ...buildChapter5SaveState(), started: true };
+                const nextFlags = { ...buildDefaultFlags(), ...payload.flags, chapterFiveStarted: true };
+                setChapter5(next);
+                setFlags(nextFlags);
+                localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...payload, chapter5: next, flags: nextFlags }));
+              }
+            }}>Begin Chapter 5 Playtest</Button>
+          </>}
+        </WelcomeScreen>
         {saveModalMode ? (
           <SaveModal
             mode={saveModalMode}
@@ -8582,7 +8545,7 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
             }}
           />
         ) : null}
-      </div>
+      </>
     );
 
   if (screen === "create") {
@@ -8590,7 +8553,7 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
       <CharacterCreation
         form={createForm}
         onChange={setCreateForm}
-        controls={soundControls}
+        controls={<StartSettings>{soundControls}</StartSettings>}
         onBack={() => setScreen("title")}
         onStart={startGame}
       />
@@ -8922,10 +8885,12 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
               heroXpTarget={heroXpTarget}
               questJournal={questJournal}
               derivedStats={derivedStats}
-              statOrder={STAT_ORDER}
+              openQuests={() => setTab("quests")}
             />
           ) : null}
-          {tab === "quests" ? <QuestTab journal={questJournal} /> : null}
+          {tab === "quests" ? <QuestTab journal={questJournal}
+            area={chapter5.started ? getChapter5AreaName(chapter5) : currentRegionInfo.name}
+            region={!chapter5.started ? region : chapter5.returnedToBramblecross ? "bramblecross" : chapter5.departed ? "trail" : "briarhold"} /> : null}
           {tab === "inventory" ? (
             <InventoryTab
               sections={inventorySections}
@@ -8938,20 +8903,17 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
               useFieldItem={useFieldItem}
             />
           ) : null}
-          {tab === "equipment" ? (
-            <EquipmentTab
+          {tab === "equipment" || tab === "pouch" ? (
+            <GearTab
               player={player}
-              focusSlot={equipmentFocusSlot}
-              setFocusSlot={setEquipmentFocusSlot}
+              tab={tab}
+              setTab={setTab}
+              equipmentFocusSlot={equipmentFocusSlot}
+              setEquipmentFocusSlot={setEquipmentFocusSlot}
+              pouchFocusSlot={pouchFocusSlot}
+              setPouchFocusSlot={setPouchFocusSlot}
               equipItemToSlot={equipItemToSlot}
               unequipSlot={unequipSlot}
-            />
-          ) : null}
-          {tab === "pouch" ? (
-            <PouchTab
-              player={player}
-              focusSlot={pouchFocusSlot}
-              setFocusSlot={setPouchFocusSlot}
               assign={assignBattlePouchItem}
               clear={(slot) =>
                 setPlayer((p) => ({
@@ -8973,7 +8935,7 @@ ${success ? CHAPTER_1_STORY.rootCellar.briarCrownStudySuccess : CHAPTER_1_STORY.
               flags={flags}
             />
           ) : null}
-          {tab === "crafting" ? <RecipesTab player={player} /> : null}
+          {tab === "crafting" ? <RecipesTab player={player} chapter5={chapter5} /> : null}
           {reviewTools && tab === "dev" ? (
             <DevTab
               qaResults={qaResults}

@@ -13,7 +13,7 @@ import { ItemIcon } from "./ui";
 import { useModalAccessibility } from "./useModalAccessibility";
 import "./combat.css";
 
-const crest = new URL("../../assets/icons/ui/briar-crown-primary-mark-v01.png",import.meta.url).href;
+const lantern = new URL("../../assets/icons/ui/lantern-v01.png",import.meta.url).href;
 const feather = new URL("../../assets/icons/ui/level-up-finesse-v04.png",import.meta.url).href;
 const paths = {
 target:'M12 2v5m0 10v5M2 12h5m10 0h5 M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0 M12 11v2',
@@ -120,7 +120,7 @@ export function BattleModal({battle,receipt,player,companion,setCompanion,backdr
   return <div className="combat-view" style={{"--scene":"url("+(battleScenes[battle.rewardKey] || backdrop)+")"} as React.CSSProperties} ref={modalRef} role="dialog" aria-modal="true" aria-labelledby="battle-title" tabIndex={-1}>
     <div className="combat-frame">
       <header>
-        <div className="title"><img src={crest} alt=""/><div>
+        <div className="title"><img src={lantern} alt=""/><div>
           <small>{living.length} of {battle.totalEnemies} enemies standing</small>
           <h2 id="battle-title">Battle • {target.name}</h2>
         </div></div>

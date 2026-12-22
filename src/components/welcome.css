@@ -1,0 +1,50 @@
+.welcome {
+  min-height:100dvh; position:relative; display:flex; align-items:center;
+  padding:clamp(36px,6vh,90px) 2.6vw; color:#fff1d0;
+  background:linear-gradient(90deg,#07121cc4,#06121b80 34%,transparent 63%),
+    url("../../assets/scenes/hearthhollow-evening-v01.webp") 52% center/cover no-repeat #101f2d;
+}
+.welcome-book {width:min(35vw,680px); text-align:center; text-shadow:0 3px 14px #03131e}
+.welcome-sign {display:flex; align-items:center; justify-content:center; gap:1rem}
+.welcome-sign::before,.welcome-sign::after {content:"";width:21%;height:1px;background:linear-gradient(90deg,transparent,#ecbf74)}
+.welcome-sign::after {transform:scaleX(-1)}
+.welcome-sign img {height:clamp(72px,13dvh,164px);filter:drop-shadow(0 0 17px #ffaa334a)}
+.welcome h1 {font:normal clamp(40px,4.95vw,98px)/1 Georgia,serif;letter-spacing:-.04em;margin:.22em 0;color:#fff3d5}
+.welcome h1 i {font-size:.65em}
+.welcome h1 span {display:block;color:#ffd58a;white-space:nowrap;font-size:1.21em}
+.welcome p {font:italic clamp(16px,1.44vw,26px)/1.4 Georgia,serif;color:#f3e7d2;text-wrap:balance}
+.welcome nav {width:min(100%,clamp(290px,26vw,440px));margin:clamp(22px,5vh,64px) auto 0;display:grid;gap:12px}
+.welcome nav button,.start-settings>button,.start-options {
+  border:1px solid #e4be776e;background:#0c222ced;box-shadow:0 6px 16px #070f1a6b,inset 0 1px 0 #fff4c416;
+  color:#ffedca; border-radius:12px
+}
+.welcome nav button {display:grid;align-items:center;grid-template-columns:auto 1fr auto;
+  padding:.74em 1em;cursor:pointer;font:normal clamp(18px,1.48vw,25px)/1.2 Georgia,serif}
+.welcome nav button:first-child {color:#35200d;background:linear-gradient(#ffe7a7,#eab467);border-color:#ffdf92;
+  box-shadow:inset 0 0 0 3px #ffda8580,inset 0 0 0 4px #73421055,0 5px 24px #030f1766}
+.welcome nav svg {width:1.1em;height:1.1em}
+.welcome button:hover {filter:brightness(1.15);border-color:#ffe8a3}
+.welcome button:focus-visible {outline:3px solid #b2ebff;outline-offset:3px}
+.start-settings {position:relative;z-index:8}
+.welcome .start-settings {position:absolute;right:clamp(14px,2.7vw,56px);top:clamp(14px,3.8vh,55px)}
+.start-settings>button {cursor:pointer;display:flex;align-items:center;gap:8px;font-weight:600;padding:10px 15px}
+.start-options {display:grid;gap:6px;position:absolute;right:0;top:calc(100% + 8px);width:205px;padding:10px;background:#102732}
+.start-options button,.hero-creation .tools .start-options button {width:100%;margin:0;cursor:pointer;font:600 15px/1.4 "Segoe UI",sans-serif;padding:10px;border:1px solid #f5d39140;border-radius:8px;background:#ffffff06;color:#f9e9c9}
+.start-options button[aria-pressed=true],.hero-creation .tools .start-options button[aria-pressed=true] {background:#65502b;color:#ffe4a7}
+@media(max-width:950px){.hero-creation .start-options {left:0;right:auto}}
+@media(max-width:820px),(max-aspect-ratio:1/1) {
+ .welcome {align-items:flex-end;justify-content:center; padding:clamp(155px,32dvh,470px) 16px 6dvh;
+   background:linear-gradient(180deg,transparent 15%,#07172050 34%,#091b26 64%),url("../../assets/scenes/hearthhollow-evening-v01.webp") 79% top/auto 65% no-repeat #091b26}
+ .welcome-book {width:min(94vw,520px)}
+ .welcome h1 {font-size:clamp(36px,11vw,66px)}
+ .welcome-sign img {height:clamp(68px,10dvh,104px)}
+ .welcome nav {margin-top:24px}
+}
+@media(max-height:540px) and (orientation:landscape) {
+ .welcome {padding:16px 4vw;justify-content:flex-start;align-items:center;background-size:cover}
+ .welcome-book {width:52vw}
+ .welcome h1 {font-size:6vw}
+ .welcome-sign img {height:44px}
+ .welcome nav {margin-top:12px;gap:6px}
+ .welcome nav button {padding:.45em .65em}
+}

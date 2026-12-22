@@ -21,7 +21,7 @@
     "build:portable": "node scripts/build-portable.mjs",
     "audit:assets": "node scripts/audit-assets.mjs",
     "optimize:assets": "node scripts/optimize-assets.mjs",
-    "playtest:chapter1": "playwright test tests/chapter1.spec.ts tests/growth.spec.ts tests/equipmentCopies.spec.ts",
+    "playtest:chapter1": "playwright test tests/chapter1.spec.ts tests/growth.spec.ts tests/equipmentCopies.spec.ts tests/heroNames.spec.ts",
     "playtest:smoke": "playwright test tests/smoke.spec.ts tests/soundtrack.spec.ts",
     "playtest:chapter2": "playwright test tests/chapter2.spec.ts",
     "playtest:chapter3": "playwright test tests/chapter3.spec.ts",

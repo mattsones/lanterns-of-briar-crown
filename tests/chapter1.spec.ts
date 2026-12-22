@@ -307,7 +307,7 @@ for (const outcome of ["clear", "scrape", "protected", "fragile"]) test(`Lantern
   await page.getByRole("button", { name: "Continue Checkpoint" }).click();
   await page.getByTestId("move-right").click();
   await page.getByRole("button", { name: /reach through the thorns/ }).click();
-  await page.getByRole("button", {name: "Save & load"}).click();
+  await page.getByRole("button", {name: "Save & Load"}).click();
   await page.getByRole("button", { name: "Save Slot", exact: true }).click();
   await page.locator("[data-save-slot=\"1\"]").click();
   await page.getByTestId("slot-confirm").click();
@@ -539,9 +539,40 @@ test("the exploration shell keeps the map primary and opens menus in a drawer", 
   await expect(workspace).toBeVisible();
   await expect(page.getByTestId("map-stage")).toBeVisible();
   await workspace.getByRole("button", { name: "Character", exact: true }).click();
-  await expect(workspace.getByText("Full character stats")).toBeVisible();
+  await expect(workspace.getByText("Attributes",{exact:true})).toBeVisible();
   await workspace.getByRole("button", { name: "Close Adventure Menu" }).click();
   await expect(workspace).toHaveCount(0);
+});
+
+test("desktop adventure tabs and save slots share the inventory width", async ({ page }, info) => {
+  await page.addInitScript(
+    ({ key, value }) => window.localStorage.setItem(key, JSON.stringify(value)),
+    { key: STORAGE_KEY, value: buildBramblecrossInvestigationCheckpoint() },
+  );
+  await page.goto("/");
+  await page.getByRole("button", { name: "Continue Checkpoint" }).click();
+  const workspace = page.getByTestId("adventure-workspace");
+  for (const [width, height] of [[1280, 720], [1920, 1080]]) {
+    await page.setViewportSize({width, height});
+    await page.getByRole("button", { name: "Open inventory" }).click();
+    const menuWidth = Math.round(Math.min(width * .96, 1400));
+    for (const name of ["Inventory","Character","Quests","Equipment","Battle Pouch","Companion","Recipes"]) {
+      await workspace.getByRole("button", {name, exact:true}).click();
+      await expect(workspace.getByRole("heading", {name, level:2, exact:true}).first()).toBeVisible();
+      await expect(workspace.getByText(/^Opening adventure menu/)).toHaveCount(0);
+      expect(await workspace.evaluate(el => el.offsetWidth)).toBe(menuWidth);
+      expect(await workspace.locator(".adventure-workspace-content").evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+      if (process.env.MENU_REVIEW) await page.screenshot({path:info.outputPath(name+"-"+width+".png")});
+    }
+    await page.keyboard.press("Escape");
+    await expect.poll(() => page.evaluate(() => document.body.style.overflow)).toBe("");
+    await page.getByRole("button", {name:"Save & Load"}).click();
+    await page.getByRole("button", {name:"Save Slot", exact:true}).click();
+    const slots = page.getByRole("dialog",{name:"Saved adventures"});
+    await expect(slots).toBeVisible();
+    expect(await slots.evaluate(el => el.offsetWidth)).toBe(menuWidth);
+    await page.keyboard.press("Escape");
+  }
 });
 
 test("phone exploration uses a bottom status bar and full-width menu sheet", async ({ page }) => {
@@ -1412,7 +1443,7 @@ for (const tile of ["gate", "fungus", "pond", "home_door"]) {
         Math.random = () => high ? .99 : .01;
       }, { key: STORAGE_KEY, value: checkpoint, high: success });
       const saved = async () => {
-        await page.getByRole("button", {name: "Save & load"}).click();
+        await page.getByRole("button", {name: "Save & Load"}).click();
         await page.getByRole("button", { name: "Save Slot", exact: true }).click();
         await page.locator("[data-save-slot=\"1\"]").click();
         await page.getByTestId("slot-confirm").click();
@@ -1477,7 +1508,7 @@ test("attribute explanations work on the status rail and narrow character menu",
   await page.getByTestId("open-adventure-menu-mobile").click();
   await page.getByRole("button", {name: "Character", exact: true}).click();
   await page.getByRole("button", {name: /^Charm /}).click();
-  await expect(page.getByRole("tooltip")).toContainText("Influence people");
+  await expect(page.locator(".journal-view .source")).toContainText("Influence people");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
 });
 
@@ -1493,9 +1524,11 @@ test("dice use the original check once, remember the preference and skip without
     Math.random=()=>.75;
   },{key:STORAGE_KEY,value:checkpoint});
   await page.goto("/");
-  await page.getByRole("button",{name:"Dice off",exact:true}).click();
+  await page.getByRole("button",{name:"Settings"}).click();
+  await page.getByRole("button",{name:"Dice Off",exact:true}).click();
   await page.reload();
-  await expect(page.getByRole("button",{name:"Dice on",exact:true})).toBeVisible();
+  await page.getByRole("button",{name:"Settings"}).click();
+  await expect(page.getByRole("button",{name:"Dice On",exact:true})).toBeVisible();
   await page.getByRole("button",{name:"Continue Checkpoint"}).click();
   await page.getByRole("button",{name:"Inspect",exact:true}).click();
   await page.getByRole("button",{name:"Harvest the cluster carefully."}).click();

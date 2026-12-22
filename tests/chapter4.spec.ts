@@ -170,19 +170,19 @@ test("the side quest filter remembers completed recruitment across menu visits",
   await page.goto("/");
   await page.getByRole("button", { name: "Load Save Slot" }).click();
   await page.locator('input[type="file"]').setInputFiles("public/saves/chapter-4-complete.json");
-  const filter = page.getByRole("checkbox", { name: "Hide completed" });
+  const filter = page.getByRole("button", { name: /^Open ·/ });
   await page.getByRole("button", { name: /Open Adventure Menu/ }).click();
   const recruitment = page.getByText(/Choose a Traveling Companion/);
   await expect(recruitment).toBeVisible();
   await expect(page.getByText("Tasmine's Lower Gate Smithy")).toHaveCount(0);
-  await filter.check();
+  await filter.click();
   await expect(recruitment).toHaveCount(0);
   await page.getByRole("button", { name: "Inventory", exact: true }).click();
   await expect(filter).toHaveCount(0);
   await page.getByRole("button", { name: "Quests", exact: true }).click();
-  await expect(filter).toBeChecked();
+  await expect(filter).toHaveAttribute("aria-pressed","true");
   await expect(recruitment).toHaveCount(0);
-  await filter.uncheck();
+  await page.getByRole("button",{name:/^Complete ·/}).click();
   await expect(recruitment).toBeVisible();
 });
 

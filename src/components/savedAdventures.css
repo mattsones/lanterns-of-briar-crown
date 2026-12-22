@@ -1,7 +1,7 @@
 
 .save-window * { box-sizing:border-box }
 .save-window { margin:0; font:clamp(14px,1.07vw,18px)/1.4 "Segoe UI",sans-serif; background:#091821; color:#f6eee1; --forest:url(../../assets/scenes/high-fir-trail-v02.webp); --gold:#f6ce88; --mint:#a3e4c1; --line:#e9c98a38; --dim:#bacbd0; --g:clamp(14px,1.45vw,26px) }
-.save-window { margin:auto; position:absolute; inset:0; height:min(94dvh,930px); width:min(94vw,1370px); display:grid; grid-template-rows:auto 1fr; box-shadow:0 18px 80px #0008; background:linear-gradient(130deg,#1b3038,#0e1c25); border:1px solid #f2d39452; border-radius:24px; overflow:hidden }
+.save-window { margin:auto; position:absolute; inset:0; height:min(94dvh,930px); width:var(--desktop-menu-width,min(94vw,1370px)); display:grid; grid-template-rows:auto 1fr; box-shadow:0 18px 80px #0008; background:linear-gradient(130deg,#1b3038,#0e1c25); border:1px solid #f2d39452; border-radius:24px; overflow:hidden }
 .save-window header,.save-window .row,.save-window .between,.save-window .order,.save-window .actions,.save-window .slot,.save-window .tabs,.save-window .choice,.save-window .sigil,.save-window .meterlabel,.save-window .badge,.save-window .seal,.save-window .tools { display:flex; gap:.78em; align-items:center }
 .save-window .between,.save-window .meterlabel { justify-content:space-between }
 .save-window header { min-height:clamp(82px,12vh,125px); padding:.82em var(--g); gap:1em; background:linear-gradient(90deg,#0e2028 12%,#0c1c24d9 30%,#11232a44 50%,#0c1b23e8 73%,#0d1b24 98%),var(--banner) center 44%/cover; border-bottom:1px solid var(--line) }

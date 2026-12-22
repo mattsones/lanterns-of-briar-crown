@@ -43,7 +43,7 @@ for (const preset of [{ name: "desktop", width: 1280, height: 720, mapWidth: 870
     expect(hero.y + hero.height * .7).toBeCloseTo(map.y + (point[1] - layout.bounds[1]) / layout.bounds[3] * map.height, 0);
     await expect(page.getByTestId("ch5-map-paths")).toHaveCount(0);
     await expect(page.getByLabel("Show paths")).toHaveCount(0);
-    await expect(page.getByLabel("Show map markers")).toBeChecked();
+    await expect(page.getByRole("button", { name: /^Map Markers (On|Off)$/ })).toHaveAttribute("aria-pressed", "true");
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await frame(page).screenshot({ path: `test-results/ch5-art-${kind}-${preset.name}.png` });
     expect(errors).toEqual([]);
@@ -52,15 +52,17 @@ for (const preset of [{ name: "desktop", width: 1280, height: 720, mapWidth: 870
 
 test("the marker toggle hides Chapter 5 map dots and keeps directional movement", async ({ page }) => {
   await load(page, start());
-  const toggle = page.getByRole("checkbox", { name: "Show map markers" });
+  const toggle = page.getByRole("button", { name: /^Map Markers (On|Off)$/ });
   await expect(frame(page).locator('[data-ch5-map-node="ridge"] .map-marker-dot')).toBeVisible();
-  await toggle.uncheck();
+  await toggle.click();
+  await expect(toggle).toHaveAccessibleName("Map Markers Off");
   await expect(frame(page).locator(".map-marker-dot")).toHaveCount(0);
   await page.getByRole("button", { name: "Move down", exact: true }).click();
   await expect(frame(page)).toHaveAttribute("data-map-position", "a01");
   await reload(page);
-  await expect(toggle).not.toBeChecked();
-  await toggle.check();
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await toggle.click();
+  await expect(toggle).toHaveAccessibleName("Map Markers On");
   await expect(frame(page).locator('[data-ch5-map-node="ridge"] .map-marker-dot')).toBeVisible();
 });
 

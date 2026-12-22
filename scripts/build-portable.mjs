@@ -1,4 +1,5 @@
 import { build } from "vite";
+import sharp from "sharp";
 import { Script } from "node:vm";
 import { readFile, copyFile, mkdir, readdir, writeFile } from "node:fs/promises";
 
@@ -26,11 +27,15 @@ await mkdir(outDir + "/music", { recursive: true });
 for (const track of await readdir("public/music")) {
   if (track.endsWith(".mp3")) await copyFile("public/music/" + track, outDir + "/music/" + track);
 }
+// Embed the icon so file:// launches don't rely on a separate favicon request.
+const icon = await sharp("assets/icons/ui/lantern-v01.png")
+  .resize(64,64,{fit:"contain",background:"#00000000"}).png().toBuffer();
 await writeFile(outDir + "/Play.html", `<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Lanterns of Briar Crown</title>
+<link rel="icon" type="image/png" sizes="64x64" href="data:image/png;base64,${icon.toString("base64")}">
 <link rel="stylesheet" href="./assets/${styles[0]}">
 </head><body>
 <div id="root">Opening Lanterns of Briar Crown… If the adventure doesn't open, extract the entire ZIP and open Play.html in Edge or Chrome.</div>

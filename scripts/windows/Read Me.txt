@@ -9,21 +9,28 @@ WINDOWS DESKTOP
 Run Lanterns of Briar Crown Setup.exe once. Then open the game on
 your desktop. No administrator account or internet connection is needed.
 
+UPDATING FROM VERSION 1.0.0
+Save to disk and close your game before selecting Update. Keep using
+the same desktop shortcut and browser profile to find your saves.
+Your old game folder and shortcut are backed up beside the new folder
+in %LOCALAPPDATA%\Programs under Lanterns of Briar Crown - v1 backup.
+
 WITHOUT INSTALLING
 Extract the entire ZIP. Open Play.html in Edge or Chrome.
 Keep the assets and music folders beside it. If Windows blocks the installer, use this option.
 
 YOUR ADVENTURE
-Choose New Adventure to begin. You can turn on Music, Effects and Dice
+Choose New Adventure to begin. You can turn on Music, Effects and Dice in Settings
 on the title screen. Use the arrow keys or click a path to walk.
 
-Before you stop, choose Save & load, then Save Slot. Pick an empty slot,
+Before you stop, choose Save & Load, then Save Slot. Pick an empty slot,
 give the save a name and choose Save adventure. Next time, choose
-Load Save Slot. Continue Checkpoint resumes the last automatic checkpoint.
+Load Save Slot. Continue Checkpoint resumes the latest checkpoint.
+Closing the window does not save progress since that checkpoint.
 
 Saves stay with this browser, profile and game location. Avoid private
 browsing. Before changing computers, browsers or folders, choose
-Save & load, then Save Slot, then Save to disk. Keep the file.
+Save & Load, then Save Slot, then Save to disk. Keep the file.
 Choose Load Save Slot and Load from disk to bring it back.
 
 REMOVING THE DESKTOP COPY

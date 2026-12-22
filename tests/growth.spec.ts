@@ -69,7 +69,7 @@ test("Tilda at 69 XP catches up once and retains her level after a named save", 
     await button("Close Adventure Menu").click();
   }
   await checkMenu();
-  await page.getByRole("button", {name: "Save & load"}).click();
+  await page.getByRole("button", {name: "Save & Load"}).click();
   await button("Save Slot").click();
   await page.locator("[data-save-slot=\"1\"]").click();
   await page.getByTestId("slot-confirm").click();
@@ -77,7 +77,7 @@ test("Tilda at 69 XP catches up once and retains her level after a named save", 
   await button("Load Save Slot").click();
   await page.locator("[data-save-slot=\"1\"]").click();
   await page.getByTestId("slot-confirm").click();
-  await expect(button("Save & load")).toBeVisible();
+  await expect(button("Save & Load")).toBeVisible();
   await expect(notice).toHaveCount(0);
   await checkMenu();
 });

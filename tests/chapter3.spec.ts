@@ -808,7 +808,7 @@ test("Auntie Lume shares one warm meal, including on return after a reload", asy
     await expect(page.getByText(/Warm rootbread · Liam \+8 HP · Rowan Reedshield \+2 HP/)).toHaveCount(first ? 1 : 0);
     await page.getByRole("button", { name: "Return to Rootmarket." }).click();
     await page.getByRole("button", { name: "Leave Rootmarket." }).click();
-    await page.getByRole("button", {name: "Save & load"}).click();
+    await page.getByRole("button", {name: "Save & Load"}).click();
     await page.getByRole("button", { name: "Save Slot", exact: true }).click();
     await page.locator("[data-save-slot=\"1\"]").click();
     await page.getByTestId("slot-confirm").click();

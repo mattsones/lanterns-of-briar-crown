@@ -9,7 +9,7 @@ import { formatSaveTimestamp, parseCheckpointPayload } from "../game/save";
 import type { SavePayload, SaveSlot } from "../game/types";
 import "./savedAdventures.css";
 
-const crest = new URL("../../assets/icons/ui/briar-crown-primary-mark-v01.png", import.meta.url).href;
+const lantern = new URL("../../assets/icons/ui/lantern-v01.png", import.meta.url).href;
 const fallback = new URL("../../assets/scenes/westroot-arrival-scene-v01.webp", import.meta.url).href;
 
 function describe(payload: SavePayload) {
@@ -87,7 +87,7 @@ export function SaveModal(props: Props) {
     style={{ "--banner": "url(" + (active?.art || last?.art || fallback) + ")" } as CSSProperties}
     onCancel={event => { if (event.target === root.current) close(); }}>
     <header>
-      <img src={crest} alt="" />
+      <img src={lantern} alt="" />
       <div><small>Lanterns of Briar Crown</small><h1>Saved adventures</h1></div>
       <div className="row end">
         {active && <div className="tabs">

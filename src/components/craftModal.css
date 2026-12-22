@@ -13,7 +13,7 @@
   background:linear-gradient(#14262972,#06131ae3),var(--place) center/cover; filter:blur(9px);
 }
 .brew-bench {
-  width:min(93vw,1320px); min-height:min(96dvh,962px); margin:max(2dvh,50dvh - 481px) auto;
+  width:var(--desktop-menu-width,min(93vw,1320px)); min-height:min(96dvh,962px); margin:max(2dvh,50dvh - 481px) auto;
   border:1px solid #e6c48559; box-shadow:0 24px 96px #0009; background:linear-gradient(135deg,#192e35,#0b1b24);
   border-radius:24px; overflow:hidden; display:flex; flex-direction:column;
 }

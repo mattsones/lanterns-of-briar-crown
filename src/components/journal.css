@@ -1,0 +1,514 @@
+.journal-view {
+  --line: #efd39136;
+  --mint: #9be5c9;
+  --gold: #f6cb82;
+  --panel: #10232d;
+  color: #fff0d4;
+  font:
+    clamp(14px, 1.1vw, 17px) / 1.4 "Segoe UI",
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+.journal-view .checkpoint {
+  font-size: 0.82em;
+  color: #b7cbcb;
+}
+.journal-view .hero-art-frame {
+  aspect-ratio: auto;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.journal-view .hero-art-image {
+  max-height: none;
+}
+.journal-view .thread .row {
+  flex-wrap: wrap;
+}
+.journal-view .ingredients small {
+  display: block;
+  margin-bottom: 0.6em;
+}
+.journal-view .ingredients b {
+  white-space: nowrap;
+}
+.journal-view .next {
+  width: 100%;
+}
+@media (max-width: 1000px) {
+  .journal-view .quest-objective {
+    position: static;
+  }
+}
+.journal-view h1,
+.journal-view h2,
+.journal-view h3 {
+  font:
+    normal 2em/1.12 Georgia,
+    serif;
+  margin: 0;
+  color: #fff1cf;
+}
+.journal-view h2 {
+  font-size: 1.7em;
+}
+.journal-view h3 {
+  font-size: 1.35em;
+}
+.journal-view p {
+  margin: 0.45em 0 0;
+  color: #d5deda;
+}
+.journal-view small {
+  color: var(--gold);
+  letter-spacing: 0.14em;
+  font-size: 0.76em;
+  text-transform: uppercase;
+  font-weight: bold;
+}
+.journal-view button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55em;
+  background: #142e39;
+  border: 1px solid var(--line);
+  color: inherit;
+  font:
+    600 0.94em/1.25 "Segoe UI",
+    sans-serif;
+  padding: 0.7em 1em;
+  border-radius: 12px;
+  cursor: pointer;
+}
+.journal-view button:hover,
+.journal-view button[aria-pressed="true"] {
+  background: linear-gradient(120deg, #594831, #382e21);
+  border-color: #f4ce88b0;
+  color: var(--gold);
+}
+.journal-view svg {
+  width: 1.2em;
+  height: 1.2em;
+}
+.journal-view .row,
+.journal-view .meter,
+.journal-view .sum,
+.journal-view .sum span,
+.journal-view .filters,
+.journal-view .ingredients span,
+.journal-view .painting span,
+.journal-view .done,
+.journal-view .status,
+.journal-view .crest {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+}
+.journal-view .muted {
+  color: #c5d5d7;
+  font-size: 0.96em;
+}
+.journal-view .row,
+.journal-view .meter {
+  justify-content: space-between;
+}
+.journal-view section,
+.journal-view .next {
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--panel);
+  min-width: 0;
+  overflow: hidden;
+}
+.journal-view.profile,
+.journal-view.quests,
+.journal-view .cards,
+.journal-view .stats {
+  display: grid;
+  gap: 1em;
+}
+.journal-view.profile,
+.journal-view.quests {
+  grid-template-columns: 26% 1fr;
+  min-height: 100%;
+}
+.journal-view .column,
+.journal-view.column {
+  display: flex;
+  flex-direction: column;
+  gap: 1em;
+  min-width: 0;
+}
+.journal-view .hero {
+  background:
+    linear-gradient(#14273811, #081b28b0 55%, #0a1e28 78%),
+    url("../../assets/scenes/high-fir-trail-v02.webp") center/cover;
+  display: flex;
+  flex-direction: column;
+  text-align: center;
+}
+.journal-view .hero-art-frame {
+  position: relative;
+  min-height: 190px;
+  flex: 1;
+}
+.journal-view .hero-art-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 10px #071723);
+}
+.journal-view .hero > div:last-child {
+  padding: 0.5em 1.35em 1.25em;
+}
+.journal-view .hero h2 {
+  font-size: 2.15em;
+  margin-top: 0.1em;
+}
+.journal-view .hero p {
+  color: var(--mint);
+  margin: 0.2em 0 0.65em;
+}
+.journal-view .meter {
+  font-size: 0.93em;
+}
+.journal-view progress {
+  height: 0.62em;
+  border: 0;
+  width: 100%;
+  margin: 0.3em 0 0.65em;
+  display: block;
+}
+.journal-view progress,
+.journal-view progress::-webkit-progress-bar {
+  border-radius: 5px;
+  background: #34464b;
+}
+.journal-view progress::-webkit-progress-value {
+  background: #5bcba2;
+  border-radius: 5px;
+}
+.journal-view progress:last-of-type::-webkit-progress-value {
+  background: #77c5e4;
+}
+.journal-view .stats,
+.journal-view .cards {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.journal-view .stats {
+  flex: 1;
+  gap: 0.85em;
+}
+.journal-view .stats section {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0.7em;
+  background: linear-gradient(140deg, #213943, var(--panel));
+}
+.journal-view .crest {
+  gap: 0.85em;
+  margin: 0 0.35em 0.45em;
+}
+.journal-view .crest img {
+  height: clamp(38px, 5.7vh, 67px);
+  width: clamp(38px, 5.7vh, 67px);
+  object-fit: contain;
+}
+.journal-view .stats button {
+  justify-content: space-between;
+  border-color: transparent;
+  border-radius: 9px;
+  background-color: #0a1d2777;
+  padding: 0.4em 0.7em;
+  font-size: 1em;
+  flex: 1;
+  max-height: 3.3em;
+}
+.journal-view .stats button + button {
+  margin-top: 4px;
+}
+.journal-view .stats b {
+  font-size: 1.22em;
+}
+.journal-view .stats em {
+  font-style: normal;
+  color: var(--mint);
+  font-size: 0.86em;
+  margin-right: 0.85em;
+}
+.journal-view .source,
+.journal-view .next {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1em;
+  padding: 1em 1.3em;
+}
+.journal-view .source {
+  background: #183b3d;
+}
+.journal-view .source p {
+  margin: 0.25em 0 0;
+}
+.journal-view .sum {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: 50%;
+  flex: none;
+  color: var(--mint);
+}
+.journal-view .sum img {
+  width: 2.4em;
+  height: 2.4em;
+  object-fit: contain;
+}
+.journal-view .sum b {
+  font-size: 1.3em;
+  color: #ffe3a5;
+}
+.journal-view .next {
+  background:
+    linear-gradient(90deg, #14272d, #1729329c, #0c2029),
+    url("../../assets/scenes/bramblecross-watchhouse-case-wall-scene-v01.webp")
+      center 46% / cover;
+  text-align: left;
+}
+.journal-view .next svg {
+  width: 1.7em;
+  height: 1.7em;
+  color: var(--gold);
+}
+.journal-view .next div {
+  flex: 1;
+}
+.journal-view .next h3 {
+  margin-top: 0.16em;
+}
+.journal-view.quests {
+  grid-template-columns: 36% 1fr;
+  align-items: start;
+}
+.journal-view .painting {
+  height: clamp(180px, 33vh, 375px);
+  position: relative;
+}
+.journal-view .painting img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.journal-view .painting span {
+  position: absolute;
+  bottom: 0.85em;
+  left: 1em;
+  border-radius: 8px;
+  padding: 0.4em 0.75em;
+  background: #081721dc;
+}
+.journal-view .story {
+  padding: 1.4em;
+}
+.journal-view .story h2,
+.journal-view .page h2 {
+  margin: 0.3em 0;
+}
+.journal-view .story p {
+  line-height: 1.6;
+}
+.journal-view .list {
+  display: grid;
+  gap: 0.8em;
+}
+.journal-view .thread {
+  display: grid;
+  grid-template-columns: 5em auto;
+  align-items: center;
+  gap: 1em;
+  padding: 1em;
+}
+.journal-view .token {
+  background: #213a42;
+  overflow: hidden;
+  border-radius: 50%;
+  aspect-ratio: 1;
+  border: 1px solid #d4ae69a8;
+  display: grid;
+  place-items: center;
+}
+.journal-view .token img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 24%;
+}
+.journal-view .token svg {
+  color: var(--gold);
+  width: 50%;
+  height: 50%;
+}
+.journal-view .status,
+.journal-view .done {
+  font-weight: 600;
+  font-size: 0.93em;
+  color: var(--gold);
+}
+.journal-view .done {
+  color: var(--mint);
+}
+.journal-view .empty {
+  padding: 2em;
+  color: #c1d2d8;
+}
+.journal-view .cards section {
+  display: flex;
+  flex-direction: column;
+}
+.journal-view .bottle {
+  display: grid;
+  place-items: center;
+  height: clamp(100px, 19dvh, 205px);
+  background:
+    linear-gradient(#1b2a34a6, #10232deb),
+    url("../../assets/scenes/rootmarket-uneasy-arrival-scene-v01.webp")
+      center/cover;
+}
+.journal-view .bottle > img {
+  width: 100%;
+  height: clamp(90px, 16dvh, 178px);
+  object-fit: contain;
+  filter: drop-shadow(0 7px 6px #03101c);
+}
+.journal-view [data-fitting] {
+  position: relative;
+  display: inline-flex;
+  overflow: hidden;
+}
+.journal-view .page {
+  padding: 1em 1.25em;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+.journal-view .ingredients {
+  margin: 1em 0;
+}
+.journal-view .ingredients .row {
+  border-top: 1px solid var(--line);
+  padding: 0.42em 0;
+}
+.journal-view .ingredients img {
+  width: 2.2em;
+  height: 2.2em;
+  object-fit: contain;
+}
+.journal-view .odds {
+  margin-top: auto;
+  background: #203940;
+  border-radius: 10px;
+  padding: 0.85em;
+  color: #aae8cd;
+  min-height: 6.6em;
+}
+.journal-view .odds p {
+  font-size: 0.93em;
+}
+.journal-view .page > strong {
+  margin-top: 0.8em;
+}
+@media (min-width: 1001px) and (max-height: 780px) {
+  .journal-view .thread { padding-block: 0.7em; }
+  .journal-view .column,
+  .journal-view.column {
+    gap: 0.75em;
+  }
+  .journal-view .page {
+    padding: 0.9em 1em;
+  }
+  .journal-view .ingredients {
+    margin: 0.65em 0;
+  }
+  .journal-view .source,
+  .journal-view .next {
+    padding: 0.8em 1em;
+  }
+  .journal-view .stats section {
+    padding: 0.6em;
+  }
+}
+@media (max-width: 1000px) {
+  .journal-view.profile,
+  .journal-view.quests {
+    grid-template-columns: 1fr;
+  }
+  .journal-view .hero {
+    display: grid;
+    grid-template-columns: 37% 1fr;
+  }
+  .journal-view .stats,
+  .journal-view .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .journal-view .row,
+  .journal-view .source {
+    flex-wrap: wrap;
+  }
+  .journal-view .sum {
+    max-width: none;
+  }
+  .journal-view .crest {
+    gap: 0.3em;
+    margin: 0 0 0.4em;
+  }
+  .journal-view .filters {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 640px) {
+  .journal-view .cards {
+    grid-template-columns: 1fr;
+  }
+  .journal-view .filters button {
+    padding: 0.7em;
+    flex: 1;
+  }
+  .journal-view .stats {
+    gap: 0.4em;
+  }
+  .journal-view .stats section {
+    padding: 0.4em;
+  }
+  .journal-view .stats button {
+    padding: 0.55em 0.4em;
+  }
+  .journal-view .crest small {
+    font-size: 9px;
+    letter-spacing: 0.04em;
+  }
+  .journal-view .crest img {
+    height: 30px;
+    width: 30px;
+  }
+  .journal-view .thread {
+    grid-template-columns: 3.6em auto;
+  }
+  .journal-view .source {
+    display: block;
+  }
+  .journal-view .sum {
+    justify-content: flex-start;
+    margin-top: 0.7em;
+  }
+  .journal-view .hero > div:last-child {
+    padding: 0.6em;
+  }
+  .journal-view .filters {
+    gap: 0.3em;
+  }
+  .journal-view .filters button {
+    white-space: nowrap;
+  }
+}

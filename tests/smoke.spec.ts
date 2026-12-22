@@ -5,6 +5,13 @@ test("player title, saved adventures and character creation have no developer co
   await page.goto("/");
   const checkCopy = async () => expect(await page.locator("body").innerText()).not.toMatch(/playtest|preview|prototype|testing branches|dev tools|graybox/i);
   await expect(page.getByRole("button", {name:"New Adventure"})).toBeVisible();
+  const settings = page.getByRole("button", {name:"Settings",exact:true});
+  await expect(page.getByRole("button", {name:/Music Off/})).toHaveCount(0);
+  await settings.click();
+  await expect(page.getByRole("group", {name:"Settings"}).getByRole("button")).toHaveCount(3);
+  await page.keyboard.press("Escape");
+  await expect(settings).toBeFocused();
+  await expect(settings).toHaveAttribute("aria-expanded","false");
   await checkCopy();
   await page.getByRole("button", {name:"Load Save Slot"}).click();
   await checkCopy();
@@ -60,7 +67,7 @@ test("starts a new adventure and passes built-in QA checks", async ({
   expect(statusBox!.y).toBeGreaterThanOrEqual(mapBox!.y + mapBox!.height);
   await expect(mapStage.getByTestId("map-background")).toBeVisible();
   await page.getByRole("button", {name: "Settings"}).click();
-  await expect(page.getByRole("checkbox", { name: "Show map markers" })).toBeChecked();
+  await expect(page.getByRole("button", { name: /^Map Markers (On|Off)$/ })).toHaveAttribute("aria-pressed", "true");
   await page.keyboard.press("Escape");
   await expect(mapStage.locator('[data-map-marker="home_door"]')).toBeVisible();
   await expect(heroToken).toBeVisible();
@@ -139,13 +146,13 @@ test("starts a new adventure and passes built-in QA checks", async ({
   await expect(page.getByText("Restores 4 HP", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Close", exact: true }).click();
 
-  await page.getByRole("button", {name: "Save & load"}).click();
+  await page.getByRole("button", {name: "Save & Load"}).click();
   await page.getByRole("button", { name: "Save Slot" }).click();
   await expect(page.getByText("Saved adventures")).toBeVisible();
   await desktopReview(page,"saves");
   await page.getByRole("button", { name: "Close" }).click();
 
-  await page.getByRole("button", {name: "Save & load"}).click();
+  await page.getByRole("button", {name: "Save & Load"}).click();
   await page.getByRole("button", { name: "Load Slot" }).click();
   await expect(page.getByText("Saved adventures")).toBeVisible();
   await page.getByRole("button", { name: "Close" }).click();
@@ -284,7 +291,7 @@ test("creator compares starting HP and portraits before starting Chapter 1", asy
 test("saved adventures protect overwrites and load selected slots", async ({page}, info) => {
   test.setTimeout(60000);
   const click = (name: string) => page.getByRole("button", {name, exact:true}).click();
-  const open = async () => { await click("Save & load"); await click("Save Slot"); };
+  const open = async () => { await click("Save & Load"); await click("Save Slot"); };
   const slots = page.locator("[data-save-slot]");
   const modal = page.getByRole("dialog",{name:"Saved adventures"});
   await page.goto("/");
@@ -338,11 +345,11 @@ test("keyboard focus stays in the adventure menu and returns to its opener", asy
   await expect(close).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(opener).toBeFocused();
-  await button("Save & load").click();
+  await button("Save & Load").click();
   await button("Save Slot").click();
   await page.locator("[data-save-slot]").first().click();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog", {name:"Saved adventures"})).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(button("Save & load")).toBeFocused();
+  await expect(button("Save & Load")).toBeFocused();
 });

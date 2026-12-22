@@ -1,5 +1,5 @@
 .adventure-workspace.ally-open {
-  width:min(96vw,1400px); display:grid; grid-template-rows:auto auto minmax(0,1fr); overflow:hidden;
+  width:var(--desktop-menu-width,min(96vw,1400px)); display:grid; grid-template-rows:auto auto minmax(0,1fr); overflow:hidden;
   background:linear-gradient(120deg,#1b3039,#101b26); color:#f6eee1;
   --ally-line:#e9c98a38; --ally-gold:#f6ce88;
   font:clamp(14px,1.07vw,18px)/1.4 "Segoe UI",sans-serif;
@@ -62,7 +62,7 @@
   .ally-painting img {height:10vh}
 }
 @media(max-width:1050px),(max-height:670px) {
-  .adventure-workspace.ally-open {width:100vw}
+  .adventure-workspace.ally-open {width:var(--desktop-menu-width,100vw)}
   .ally-open .adventure-workspace-content {padding:10px}
   .ally-layout,.ally-empty .ally-layout {height:auto;grid-template-columns:1fr;gap:12px}
   .ally-layout .ally-portrait {min-height:430px}

@@ -61,7 +61,7 @@ export function AdventureHeader({ area, chapter, progress, controls, slots, open
   }, [panel]);
   const shortcut = (tab: string) => { setPanel(""); openTab(tab); };
   return <header ref={header} className="travel-header">
-    <img src={new URL("../../assets/icons/ui/briar-crown-primary-mark-v01.png", import.meta.url).href} alt="" />
+    <img src={new URL("../../assets/icons/ui/lantern-v01.png", import.meta.url).href} alt="" />
     <div className="travel-brand">
       {progress ? <button aria-expanded={panel === "chapter"} onClick={() => toggle("chapter")}><span>{chapter}</span> ▾</button> : <small>{chapter}</small>}
       {panel === "chapter" && <div className="travel-pop chapter-hint">{progress}</div>}
@@ -71,7 +71,7 @@ export function AdventureHeader({ area, chapter, progress, controls, slots, open
       <button aria-label="Open quest journal" onClick={() => shortcut("quests")}><BookOpen/> Quests</button>
       <button aria-label="Open inventory" onClick={() => shortcut("inventory")}><Backpack/> Inventory</button>
       <div>
-        <button aria-expanded={panel === "slots"} onClick={() => toggle("slots")}><Save/> Save &amp; load</button>
+        <button aria-expanded={panel === "slots"} onClick={() => toggle("slots")}><Save/> Save &amp; Load</button>
         {panel === "slots" && <div className="travel-pop" onClick={() => {
           header.current?.querySelector<HTMLButtonElement>('[aria-expanded=true]')?.focus();
           setPanel("");
@@ -184,6 +184,7 @@ export function AdventureWorkspace({
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
+      document.body.style.overflow = previousOverflow;
     };
   }, [open]);
 
@@ -194,6 +195,7 @@ export function AdventureWorkspace({
       <div
         ref={drawerRef}
         data-testid="adventure-workspace"
+        data-tab={tab}
         role="dialog"
         aria-modal="true"
         aria-labelledby="adventure-workspace-title"
@@ -203,11 +205,11 @@ export function AdventureWorkspace({
       >
         <header className="adventure-workspace-header">
           <div className="min-w-0">
-            <h2 id="adventure-workspace-title" className="text-2xl font-semibold">{tab==="companion"?"Companion":tab==="inventory"?"Inventory":"Adventure Menu"}</h2>
+            <h2 id="adventure-workspace-title" className="text-2xl font-semibold">{PLAYER_MENU_TABS.find(([id]) => id === tab)?.[1] ?? "Adventure Menu"}</h2>
             <div className="mt-1 truncate text-xs text-white/55">
-              {tab==="companion" ? "Adventure Menu" : tab==="inventory" ? player.name+" · Level "+player.level+" · "+player.hp+"/"+player.maxHp+" HP · "+player.gold+" gold" : companion.recruited
+              {tab === "companion" && companion.recruited
                 ? `${companion.name} · ${companion.role} · HP ${companion.hp}/${companion.maxHp}`
-                : "No active companion"}
+                : `${player.name} · Level ${player.level} · ${player.hp}/${player.maxHp} HP · ${player.gold} gold`}
             </div>
           </div>
           <Button aria-label="Close Adventure Menu" onClick={close}>Close</Button>
@@ -239,64 +241,7 @@ export function AdventureWorkspace({
           ) : null}
         </nav>
 
-        <div className="adventure-workspace-content">{children}</div>
-      </div>
-    </div>
-  );
-}
-
-export function CharacterWorkspace({
-  player,
-  ancestryLabel,
-  raceTrait,
-  heroXpTarget,
-  questJournal,
-  derivedStats,
-  statOrder,
-}) {
-  return (
-    <div className="grid gap-4 xl:grid-cols-[15rem_minmax(0,1fr)]">
-      <div className="rounded-3xl border border-white/10 bg-black/20 p-4 text-center">
-        <HeroArtwork player={player} variant="portrait" className="mx-auto h-64 w-full max-w-52" />
-        <div className="mt-3 text-2xl font-semibold">{player.name}</div>
-        <div className="text-sm text-white/60">Level {player.level} · {ancestryLabel}</div>
-        <div className="mt-1 text-sm text-emerald-300">{raceTrait}</div>
-        <div className="mt-3 text-xs text-white/45">Checkpoint: {player.checkpointLabel}</div>
-      </div>
-
-      <div className="space-y-4">
-        <section className="rounded-3xl border border-white/10 bg-white/5 p-4">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Meter value={player.hp} max={player.maxHp} label="HP" />
-            <Meter
-              value={heroXpTarget ? Math.min(player.xp, heroXpTarget) : player.xp}
-              max={heroXpTarget || player.xp || 1}
-              label={heroXpTarget ? "XP to next level" : "Max-level XP"}
-              colorClass="bg-sky-400"
-            />
-          </div>
-          <div className="mt-4 text-sm text-yellow-300">Gold: {player.gold}</div>
-        </section>
-
-        <section className="rounded-3xl border border-emerald-200/15 bg-emerald-400/10 p-4">
-          <div className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-200/70">Current objective</div>
-          <div className="mt-1 text-lg font-semibold">{questJournal.currentMain.title}</div>
-          <div className="mt-1 text-sm leading-6 text-white/70">{questJournal.currentMain.detail}</div>
-        </section>
-
-        <section>
-          <h3 className="mb-3 text-lg font-semibold">Full character stats</h3>
-          <div className="relative grid grid-cols-3 gap-2 sm:grid-cols-4">
-            {statOrder.map((stat) => (
-              <StatBadge
-                key={stat}
-                label={stat}
-                value={derivedStats[stat]}
-                bonus={Math.max(0, (derivedStats[stat] || 0) - (player.baseStats[stat] || 0))}
-              />
-            ))}
-          </div>
-        </section>
+        <div className="adventure-workspace-content" key={tab}>{children}</div>
       </div>
     </div>
   );

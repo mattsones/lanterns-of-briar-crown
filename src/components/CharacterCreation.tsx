@@ -1,4 +1,6 @@
-import { useState, type ReactNode, type KeyboardEvent } from "react";
+import { useRef, useState, type ReactNode, type KeyboardEvent } from "react";
+import { Shuffle } from "lucide-react";
+import { heroNames } from "../data/heroNames";
 import { DEFAULT_HUMAN_HERITAGE_ID, GENDERS, HUMAN_HERITAGES, RACES, STAT_ORDER, getHumanHeritage } from "../data/character";
 import { attributeHelp } from "../game/attributes";
 import { buildHeroMoves } from "../game/heroMoves";
@@ -50,6 +52,18 @@ export function CharacterCreation({ form, onChange, controls, onBack, onStart }:
   const race = RACES.find(r => r.id === form.raceId) || RACES[0];
   const heritage = getHumanHeritage(form.humanHeritageId);
   const human = race.id === "human";
+  const origin = human ? heritage : race;
+  const remaining = useRef(new Map<string, string[]>());
+  function suggestName() {
+    const key = origin.id + "-" + form.gender;
+    const current = form.name.trim().toLowerCase();
+    const available = (name: string) => name.toLowerCase() !== current;
+    let names = (remaining.current.get(key) || []).filter(available);
+    if (!names.length) names = heroNames[origin.id][form.gender].filter(available);
+    const [name] = names.splice(Math.floor(Math.random() * names.length), 1);
+    remaining.current.set(key, names);
+    onChange({ ...form, name });
+  }
   const hero = buildPlayer(form);
   const [, move] = buildHeroMoves(race.id, hero.level, hero.baseStats);
   const [damage, scaling, ...effects] = move.description.split(" • ");
@@ -59,7 +73,7 @@ export function CharacterCreation({ form, onChange, controls, onBack, onStart }:
       <main>
         <header>
           <div className="title">
-            <img src={new URL("../../assets/icons/ui/briar-crown-primary-mark-v01.png", import.meta.url).href} alt="" />
+            <img src={new URL("../../assets/icons/ui/lantern-v01.png", import.meta.url).href} alt="" />
             <div><small>Lanterns of Briar Crown</small><h1>Create your hero</h1></div>
           </div>
           <div className="tools">
@@ -71,9 +85,13 @@ export function CharacterCreation({ form, onChange, controls, onBack, onStart }:
         <div className="board">
           <div className="panel">
             <div className="pair">
-              <label><span>Name</span>
-                <input autoComplete="off" value={form.name} onChange={e => onChange({ ...form, name: e.target.value })} />
-              </label>
+              <div className="hero-name">
+                <label htmlFor="hero-name"><span>Name</span></label>
+                <input id="hero-name" autoComplete="off" value={form.name} onChange={e => onChange({ ...form, name: e.target.value })} />
+                <button type="button" onClick={suggestName} title={"Suggest a " + origin.name + " name"}>
+                  <Shuffle size={14} aria-hidden="true" />Randomize
+                </button>
+              </div>
               <label><span>Gender</span>
                 <select value={form.gender} onChange={e => onChange({ ...form, gender: e.target.value })}>
                   {GENDERS.map(g => <option key={g}>{g}</option>)}
@@ -94,7 +112,7 @@ export function CharacterCreation({ form, onChange, controls, onBack, onStart }:
             </div>
             {human ? (
               <div id="origin">
-                <div className="row"><small>Human heritage</small><span>Appearance only</span></div>
+                <div className="row"><small>Human heritage</small><span>Appearance &amp; names</span></div>
                 <div className="heritages" role="group" aria-label="Human heritage" onKeyDown={navigateChoices}>
                   {HUMAN_HERITAGES.map(h => (
                     <button key={h.id} aria-pressed={heritage.id === h.id}
@@ -108,7 +126,7 @@ export function CharacterCreation({ form, onChange, controls, onBack, onStart }:
           <figure>
             <HeroArtwork player={hero} variant="full" />
             <figcaption>
-              <h2>{hero.name}</h2>
+              <h2 aria-live="polite">{hero.name}</h2>
               <p>{human ? heritage.name + " Human" : race.name} · Level {hero.level}</p>
             </figcaption>
           </figure>

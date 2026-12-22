@@ -1,4 +1,4 @@
-.adventure-workspace.pack-open{width:min(96vw,1400px);display:grid;grid-template-rows:auto auto minmax(0,1fr);overflow:hidden;background:linear-gradient(120deg,#1b3039,#101b26)}
+.adventure-workspace.pack-open{width:var(--desktop-menu-width,min(96vw,1400px));display:grid;grid-template-rows:auto auto minmax(0,1fr);overflow:hidden;background:linear-gradient(120deg,#1b3039,#101b26)}
 .adventure-workspace.pack-open::before{display:none}
 .pack-open .adventure-workspace-header{background:linear-gradient(90deg,#0e1b21 12%,#0e1b21ce 32%,#0e1b2136 58%,#0e1b21f9 89%),url("../../assets/scenes/rootmarket-uneasy-arrival-scene-v01.webp") 65% 43%/cover}
 .pack-open h2,.pack h3{font:normal clamp(24px,2vw,34px)/1.15 Georgia,serif;color:#fff0cd}
@@ -39,7 +39,7 @@
  .pack-title>span{width:68px;height:68px}
 }
 @media(max-width:1100px){
- .adventure-workspace.pack-open{width:100vw;height:96dvh}
+ .adventure-workspace.pack-open{width:var(--desktop-menu-width,100vw);height:96dvh}
  .pack-list{grid-template-columns:1fr}.pack-layout{grid-template-columns:1fr 1.2fr}
  .pack-filters{gap:5px}.pack button{padding:8px}
 }

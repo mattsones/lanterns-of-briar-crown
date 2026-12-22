@@ -22,8 +22,10 @@
 .hero-creation .board { display:grid; grid-template-columns:1.12fr .9fr 1fr; gap:clamp(12px,1.25vw,24px); min-height:0 }
 .hero-creation .panel,.hero-creation figure { margin:0; border:1px solid var(--line); border-radius:22px; background:linear-gradient(145deg,#1b2e36f7,#0d1c26fa); box-shadow:0 10px 40px #0003 }
 .hero-creation .panel { display:flex; flex-direction:column; gap:clamp(12px,2.2vh,26px); padding:clamp(18px,1.65vw,32px); min-width:0; min-height:0 }
-.hero-creation .pair label:first-child { flex:1; min-width:0 }
-.hero-creation .pair label+label { width:36% }
+.hero-creation .hero-name { flex:1; min-width:0; position:relative }
+.hero-creation .hero-name button { display:flex; align-items:center; gap:5px; position:absolute; right:0; top:-8px; padding:6px 3px; font-size:.85em; color:var(--gold); background:transparent; border-color:transparent }
+.hero-creation .hero-name button:hover { color:#ffe6ac; text-decoration:underline }
+.hero-creation .pair > label { width:36% }
 .hero-creation #races { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:repeat(4,minmax(0,1fr)); gap:clamp(7px,1vh,14px); flex:1 }
 .hero-creation .race { text-align:left; gap:clamp(6px,.74vw,14px); padding:6px 8px; min-width:0; overflow:hidden; border-radius:14px; position:relative }
 .hero-creation .race b { font:600 clamp(16px,1.25vw,22px) Georgia,serif; display:block }
@@ -111,5 +113,5 @@
 .hero-creation .race b { font-size:14px }
 .hero-creation .avatar { width:29px }
 .hero-creation .race em { overflow-wrap:anywhere }
-.hero-creation .pair label+label { width:42% }
+.hero-creation .pair > label { width:39% }
  }

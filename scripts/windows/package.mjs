@@ -7,10 +7,11 @@ const title = "Lanterns of Briar Crown";
 const out = "review-output";
 const dir = join(out, title);
 const archive = join(out, title + " - Chapters 1-5.zip");
-const icon = join(dir, "Crown.ico");
-const pngs = await Promise.all([16,32,48,64,128,256].map(size =>
-  sharp("assets/icons/ui/briar-crown-primary-mark-v01.png")
-    .resize(size,size,{fit:"contain",background:"#122828"}).png().toBuffer()));
+// A new path also avoids reusing the v1 crown from the Windows icon cache.
+const icon = join(dir, "Lantern.ico");
+const pngs = await Promise.all([16,20,24,32,40,48,64,96,128,256].map(size =>
+  sharp("assets/icons/ui/lantern-v01.png")
+    .resize(size,size,{fit:"contain",background:"#00000000"}).png().toBuffer()));
 const header = Buffer.alloc(6 + 16 * pngs.length);
 header.writeUInt16LE(1,2);
 header.writeUInt16LE(pngs.length,4);

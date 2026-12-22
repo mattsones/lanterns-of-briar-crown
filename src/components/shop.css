@@ -3,7 +3,7 @@
   --gap:clamp(14px,1.55vw,30px);
   --gold:#f8ce88;
   margin:auto;
-  width:min(93vw,1320px);
+  width:var(--desktop-menu-width,min(93vw,1320px));
   height:min(96dvh,962px);
   position:absolute;
   inset:0;
@@ -98,7 +98,7 @@
   .trade-stock button {padding:.39em .65em}
 }
 @media(max-width:940px),(max-height:625px) {
-  .trade-shop {position:relative;width:100%;height:auto;--gap:12px}
+  .trade-shop {position:relative;width:var(--desktop-menu-width,100%);height:auto;--gap:12px}
   .trade-grid {grid-template-columns:100%}
   .trade-stock {max-height:26vh}
   .trade-shop .shop-banner {font-size:.85em;padding:.75em;gap:.55em;min-height:0;position:sticky;top:0;z-index:1}
